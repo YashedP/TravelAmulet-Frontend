@@ -2,7 +2,13 @@ import { expect, test } from 'bun:test'
 
 import { getAnswer, getPassage, getPlace } from '@/fixtures/travel'
 
-import { advisoryLabel, climateLine, matchesFor, splitQuote } from './format'
+import {
+  advisoryLabel,
+  climateLine,
+  excerpt,
+  matchesFor,
+  splitQuote,
+} from './format'
 import { askPath, parseAnswerState, travelPaths } from './routes'
 import { removeTrip, restoreTrip, saveTrip, tripsQueryOptions } from './trips'
 import { cutLead, streamAt } from './use-answer-stream'
@@ -79,4 +85,14 @@ test('a trip is saved once, removed, and put back where it was', async () => {
   await restoreTrip(trip)
   expect((await list())[0]?.id).toBe(trip.id)
   await removeTrip(trip.id)
+})
+
+test('a match without exact words shows the start of its passage', () => {
+  const { text } = getPassage('hampi-weather')
+  const start = excerpt(text, '')
+  expect(start.length).toBeLessThan(190)
+  expect(start.endsWith('…”')).toBe(true)
+  expect(text.startsWith(start.slice(1, -2))).toBe(true)
+  expect(excerpt(text, 'strong winds')).toBe('“strong winds”')
+  expect(splitQuote(text, '').before).toBe(text)
 })

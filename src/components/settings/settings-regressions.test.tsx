@@ -218,7 +218,7 @@ test.each([
   ['', 'Change email', '/app/settings', 'security'],
   ['', 'Delete account', '/app/settings', 'security'],
   ['', 'Disconnect', '/app/settings', 'security'],
-  ['tab=sessions', /^Sign out/, '/app/settings?tab=sessions', 'security'],
+  ['tab=sessions', /^Sign out ./, '/app/settings?tab=sessions', 'security'],
 ] as const)(
   'at ?%s, %s asks for a recent sign-in before anything opens',
   async (query, name, return_path, surface) => {

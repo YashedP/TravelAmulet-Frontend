@@ -21,7 +21,12 @@ function ChangesTable({ items }: { items: readonly RecentChange[] }) {
             <th scope="row">
               <a href={change.url}>{change.article}</a>
             </th>
-            <td>{change.note}</td>
+            <td>
+              {change.note ??
+                (change.section
+                  ? `${change.section} section edited`
+                  : 'Edited')}
+            </td>
             <td>{formatBytes(change.bytes)}</td>
             <td>{formatTime(change.at)}</td>
           </tr>

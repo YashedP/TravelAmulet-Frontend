@@ -15,7 +15,7 @@ export const recentChanges: readonly RecentChange[] = [
   {
     article: 'Căușeni',
     section: 'Drink',
-    note: 'Drink section edited',
+    note: null,
     bytes: 3894,
     at: '2026-12-23T08:14:06Z',
     url: diff(5470111),
@@ -31,7 +31,7 @@ export const recentChanges: readonly RecentChange[] = [
   {
     article: 'Luxembourg (city)',
     section: 'Quarters',
-    note: 'Quarters section edited',
+    note: null,
     bytes: 315,
     at: '2026-12-23T07:56:08Z',
     url: diff(5470094),
@@ -55,7 +55,7 @@ export const recentChanges: readonly RecentChange[] = [
   {
     article: 'Căușeni',
     section: 'Eat',
-    note: 'Eat section edited',
+    note: null,
     bytes: 3711,
     at: '2026-12-23T08:10:37Z',
     url: diff(5470104),

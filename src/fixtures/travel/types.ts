@@ -88,7 +88,8 @@ export type RecentChange = {
   article: string
   /** Section named by the editor, when they named one. */
   section: string | null
-  note: string
+  /** The editor's own summary, when they wrote one. */
+  note: string | null
   bytes: number
   at: string
   url: string

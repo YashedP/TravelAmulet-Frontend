@@ -10,7 +10,12 @@ import {
   type Citation,
   type Need,
 } from '@/fixtures/travel'
-import { climateLine, matchesFor, monthLabel } from '@/lib/travel/format'
+import {
+  climateLine,
+  excerpt,
+  matchesFor,
+  monthLabel,
+} from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 import { cn } from '@/lib/utils'
 
@@ -155,7 +160,7 @@ export function AnswerTable({
                   `${place.slug}-match-${at}`,
                   'It matches your question.',
                   cite,
-                  `“${cite.quote}”`,
+                  excerpt(getPassage(cite.passage).text, cite.quote),
                 ),
               )
             const mine = all

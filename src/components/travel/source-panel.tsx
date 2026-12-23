@@ -60,9 +60,11 @@ function Source({ source: { claim, cite } }: { source: OpenSource }) {
       <blockquote cite={passage.url}>
         {before}
         {/* the key draws the marker again for every sentence pressed */}
-        <mark className="ta-mark ta-draw" key={`${cite.passage}${quote}`}>
-          {quote}
-        </mark>
+        {quote && (
+          <mark className="ta-mark ta-draw" key={`${cite.passage}${quote}`}>
+            {quote}
+          </mark>
+        )}
         {after}
       </blockquote>
       <p className="ta-supports">

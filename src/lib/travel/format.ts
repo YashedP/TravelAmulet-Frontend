@@ -94,6 +94,16 @@ export function splitQuote(text: string, quote: string) {
 }
 
 /**
+ * What stands for a match in the list: the words that matched, or the start of
+ * the passage when search knows the passage and not the words.
+ */
+export function excerpt(text: string, quote: string) {
+  if (quote) return `“${quote}”`
+  if (text.length <= 180) return `“${text}”`
+  return `“${text.slice(0, text.lastIndexOf(' ', 180))}…”`
+}
+
+/**
  * What search alone can show for a place: up to three passages that matched,
  * with the words that did. Nothing here needs the model.
  */
