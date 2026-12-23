@@ -115,7 +115,7 @@ test('small headings of the guide are told from text, long passages fold', () =>
   ])
   expect(isLong('short')).toBe(false)
   expect(isLong('x'.repeat(521))).toBe(true)
-  expect(sectionLabel('Get in > By plane')).toBe('Get in › By plane')
+  expect(sectionLabel('Get in > By plane')).toBe('Get in / By plane')
 })
 
 test('climate reads as one month, or as the range of the year', () => {

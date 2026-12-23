@@ -74,7 +74,7 @@ export function AnswerTable({
         >
           {children}{' '}
           <span className="ta-chip">
-            {sectionLabel(passage.section).split(' \u203a ').at(-1)}
+            {sectionLabel(passage.section).split(' / ').at(-1)}
           </span>
         </CiteLink>
       </p>

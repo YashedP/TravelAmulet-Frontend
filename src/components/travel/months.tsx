@@ -89,6 +89,8 @@ export function YearStrip({
             className="ta-cell"
             key={monthNames[month]}
             data-heat={heat(high)}
+            // three digits need smaller ones on a phone
+            data-wide={high > 99 || high < -9 || undefined}
           >
             {monthNames[month]?.slice(0, 3)}
             <b>{high}</b>

@@ -223,6 +223,18 @@ test('a real reply without any climate says so once and folds long passages @pho
   await expectNoDocumentOverflow(page)
 })
 
+test('the best passage stands first and the others wait @phone', async ({
+  page,
+}) => {
+  await page.goto(ask('model away'))
+  const first = page.locator('.ta-matches > li').first()
+  await expect(first.locator('.ta-passage')).toHaveCount(1)
+  await first
+    .getByRole('button', { name: 'Show 2 more passages about Ton Sai' })
+    .click()
+  await expect(first.locator('.ta-passage')).toHaveCount(3)
+})
+
 test('when the model fails, the written text gives way to the matches', async ({
   page,
 }) => {
