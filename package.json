@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "design": "bun design/scripts/server.js",
+    "design:capture": "bun design/round-1/capture.ts",
     "build": "next build",
     "build:verify": "NEXT_PUBLIC_APP_URL=http://127.0.0.1:3100 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8090 next build",
     "test": "bun test",
@@ -80,7 +80,7 @@
     "brace-expansion": "5.0.12",
     "browserslist": "4.29.0",
     "fast-uri": "3.1.9",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "ip-address": "10.7.7",
     "js-yaml": "4.3.2",
     "minimatch": "11.0.10",

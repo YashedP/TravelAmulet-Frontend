@@ -4,8 +4,8 @@ const appPort = process.env.PLAYWRIGHT_APP_PORT ?? '3100'
 const appOrigin = `http://127.0.0.1:${appPort}`
 
 // The default gate runs every test on desktop Chromium and the tests tagged
-// @phone on the iPhone. PLAYWRIGHT_MATRIX=1 (`bun run test:e2e:matrix`, before
-// a release) and visual capture run every test on all four browsers.
+// @phone at an iPhone's size. PLAYWRIGHT_MATRIX=1 (`bun run test:e2e:matrix`, before
+// a release) and visual capture run every test at all three sizes.
 const matrix =
   process.env.PLAYWRIGHT_MATRIX === '1' ||
   process.env.PLAYWRIGHT_CAPTURE === '1'
@@ -63,22 +63,14 @@ export default defineConfig({
           },
         ]
       : []),
-    ...(matrix
-      ? [
-          {
-            name: 'webkit-desktop',
-            use: {
-              ...devices['Desktop Safari'],
-              viewport: { width: 1440, height: 1000 },
-            },
-          },
-        ]
-      : []),
     {
-      name: 'webkit-iphone',
+      // Chromium at an iPhone's size: this project tests in Chromium only
+      name: 'chromium-iphone',
       grep: matrix ? undefined : /@phone/,
       use: {
         ...devices['iPhone 13'],
+        defaultBrowserType: 'chromium',
+        browserName: 'chromium',
       },
     },
   ],
