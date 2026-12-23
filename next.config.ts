@@ -11,10 +11,10 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  images: {
-    minimumCacheTTL: 60 * 60 * 24,
-    qualities: [75, 90],
-  },
+  // The container build asks for a server that carries only what it needs.
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
+  // Nothing goes through the image optimiser, so the container drops it.
+  images: { unoptimized: true },
   turbopack: {
     root: process.cwd(),
   },

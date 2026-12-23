@@ -1,0 +1,15 @@
+# only what the build reads
+*
+!src
+!public
+!design/system
+!package.json
+!bun.lock
+!bunfig.toml
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!components.json
+**/*.test.ts
+**/*.test.tsx
+.env*
