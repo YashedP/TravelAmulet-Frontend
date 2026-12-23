@@ -1,0 +1,321 @@
+/* A full-width table with sortable, resizable columns, shared row states and pagination.
+   Column widths belong to the product's table. */
+.pg-list {
+  &.page {
+    padding-bottom: 84px;
+  } /* room for the floating bar, so it never covers the last row */
+  .toolbar .seg .count {
+    margin-left: 2px;
+  }
+  .toolbar {
+    min-height: 34px;
+  } /* as tall as its tallest control, whether or not that control is showing, so the list below never moves */
+  .toolbar .more {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .toolbar .search {
+    flex: none;
+    width: 240px;
+    margin-right: 4px;
+  }
+  .toolbar [data-list-filter] .badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 11px;
+  }
+  .toolbar [data-list-filter][aria-expanded='true'] {
+    background: var(--on);
+    color: var(--text);
+  }
+
+  /* A real table, drawn with the system's rows: a header that names and sorts the columns, and columns you can drag
+     wider or narrower from the header. The widths are variables on the table, so the header and every row follow. */
+  .scroll {
+    overflow-x: auto;
+    min-width: 0;
+  }
+  > .blk {
+    min-width: 0;
+  }
+  .list {
+    display: grid;
+    min-width: 100%;
+  }
+  .list .row {
+    position: relative;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    height: var(--row);
+    border-radius: var(--r);
+  }
+  .list .row:not(.hd):hover,
+  .list .row:not(.hd):focus-within {
+    background: var(--hover);
+  }
+  .list .row.is-selected {
+    background: var(--on);
+  }
+  .list .row.is-selected:has(+ .is-selected) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .list .row.is-selected + .is-selected {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .list .row > * {
+    min-width: 0;
+  }
+  /* the header: labels in the quiet size, the sortable ones as buttons, and a handle on each column's right edge */
+  .row.hd {
+    height: 30px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .row.hd > * {
+    position: relative;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    padding-right: 20px;
+  }
+  .row.hd button.sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    margin-left: -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .row.hd button.sort:hover,
+  .row.hd button.sort[data-active] {
+    color: var(--text);
+    background: var(--hover);
+  }
+  .row.hd svg.lucide {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+  .rz {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 4px;
+    width: 13px;
+    cursor: col-resize;
+    touch-action: none;
+    border-radius: 4px;
+    outline-offset: -2px;
+  }
+  .rz::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--on);
+    opacity: 0;
+    transition: opacity 110ms ease-out;
+  }
+  .row.hd:hover .rz::after {
+    opacity: 1;
+  }
+  .rz:hover::after,
+  .rz:focus-visible::after,
+  .rz.on::after {
+    opacity: 1;
+    background: var(--text);
+  }
+  &:has(.rz.on),
+  &:has(.rz.on) * {
+    cursor: col-resize !important;
+    user-select: none;
+  }
+  /* the name is the link, and its hit area is the whole row; the row's own controls sit above it */
+  .row:not(.hd) > .c-name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-right: 20px;
+  }
+  .c-name a {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .c-name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r);
+  }
+  .c-name .tag {
+    flex: none;
+  }
+  .c-name .msg {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row.off .c-name a {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .row:hover .check,
+  .row:focus-within .check,
+  .list.has-sel .check {
+    opacity: 1;
+  }
+  .row:hover [data-list-action],
+  .row:focus-within [data-list-action] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (max-width: 900px) {
+    .toolbar .more {
+      margin-left: 0;
+      flex: 1;
+    }
+    .toolbar .search {
+      flex: 1;
+      width: auto;
+      max-width: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .rz,
+    .c-name .msg {
+      display: none;
+    }
+  }
+}
+
+/* What the app needs beyond the mock. */
+.pg-list {
+  /* the table is a real <table>; its row groups take no box, so the rows sit in the grid as in the mock */
+  .list > thead,
+  .list > tbody {
+    display: contents;
+  }
+  .list th {
+    font-weight: 400;
+    text-align: left;
+  }
+
+  /* the search clears with one button inside it, as the page's search did */
+  .search:has(.clear-search) .input {
+    padding-right: 30px;
+  }
+  .clear-search {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .clear-search:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .clear-search svg.lucide {
+    position: static;
+  }
+
+  /* pagination: the page's range, its size, and the cursors */
+  .foot {
+    align-items: center;
+  }
+  .foot .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .foot .select {
+    width: auto;
+    height: 26px;
+    font-size: 13px;
+  }
+
+  /* first load: still bars in the table's own columns */
+  .skel {
+    animation: none;
+    height: 10px;
+  }
+  .name-skeleton,
+  .schedule-skeleton,
+  .response-skeleton,
+  .next-skeleton {
+    display: block;
+  }
+  .name-skeleton {
+    width: 70%;
+  }
+  .schedule-skeleton {
+    width: 60%;
+  }
+  .response-skeleton {
+    width: 55%;
+  }
+  .next-skeleton {
+    width: 70%;
+  }
+  tbody .row:nth-child(3n + 1) .name-skeleton {
+    width: 46%;
+  }
+  tbody .row:nth-child(3n + 2) .name-skeleton {
+    width: 58%;
+  }
+  tbody .row:nth-child(3n + 3) .name-skeleton {
+    width: 38%;
+  }
+
+  [data-error='true'] .empty > svg {
+    color: var(--bad);
+  }
+  .empty .btn {
+    margin-top: 10px;
+  }
+  @media (max-width: 640px) {
+    .foot {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .foot .actions {
+      margin-left: 0;
+    }
+  }
+}

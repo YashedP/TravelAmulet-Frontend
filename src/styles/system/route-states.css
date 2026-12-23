@@ -1,0 +1,296 @@
+.pg-route-state {
+  /* Route states: what a whole page shows while it loads, when it fails, and when the address leads nowhere.
+     The signed-in states are drawn inside the app frame, the public ones on the public page (the product's name on
+     the frost, one flat sheet under it, as on Respond).
+
+     Loading holds the layout of the page it stands in for. The page's title, its section labels and anything else
+     that does not come from the API are drawn as they will be; only what is still loading is a quiet bar, in the
+     place and at the height of the line it stands for. So when the page arrives nothing moves: words appear where
+     the bars were. The bars are still. A shimmer is motion that is neither something the person did nor something
+     that arrived (notes.md, Motion), so there is none.
+
+     Error and not found use the empty-state block, in the place the page's content would start.
+     The Review states row is a tool for this mock. */
+
+  .skel {
+    animation: none;
+  }
+  .sk {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  } /* a line of text: its own height, with the bar inside */
+  .sk .skel {
+    flex: none;
+    max-width: 100%;
+  }
+  .bad .empty > svg.lucide {
+    color: var(--bad);
+  }
+  .empty .code {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .empty .btn {
+    margin-top: 10px;
+  }
+
+  /* the public page: the same shell as Respond */
+  .pub {
+    width: min(100%, 600px);
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding: 10px 12px 10px 18px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .pub .sheet {
+    flex: 1;
+    min-height: 0;
+    border-radius: 14px 14px 0 0;
+  }
+  .pub .page {
+    max-width: none;
+  }
+  .read {
+    display: grid;
+    gap: 6px;
+    padding: 2px 18px;
+  }
+
+  /* the session is still being checked: the frame is drawn, but who is signed in is not known yet */
+  .user.sk-user .avatar {
+    background: var(--on);
+  }
+  .sec-head .aside {
+    padding-right: 12px;
+    white-space: nowrap;
+  }
+  .sec-head .aside b {
+    font-weight: 500;
+    color: var(--text);
+    margin-left: 4px;
+  }
+  @media (max-width: 640px) {
+    .head .actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .pub .sheet {
+      padding: 16px 12px 24px;
+    }
+  }
+
+  .loading-bar {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+  }
+  .loading-bar > .skel {
+    height: 100%;
+    border-radius: inherit;
+  }
+  .sk.w100 .skel {
+    width: 100%;
+  }
+  .account-bar {
+    width: 96px;
+  }
+  .sk {
+    height: 20px;
+  }
+  .sk .skel {
+    width: 100%;
+  }
+  .line19 {
+    height: 19px;
+  }
+  .line22 {
+    height: 22px;
+  }
+  .line23 {
+    height: 23px;
+  }
+  .line24 {
+    height: 24px;
+  }
+  .bar8 .skel {
+    height: 8px;
+  }
+  .bar12 .skel {
+    height: 12px;
+  }
+  .bar14 .skel {
+    height: 14px;
+  }
+  .bar16 .skel {
+    height: 16px;
+  }
+
+  .sk.w22 .skel {
+    width: 22%;
+  }
+
+  .sk.w38 .skel {
+    width: 38%;
+  }
+  .sk.w40 .skel {
+    width: 40%;
+  }
+  .sk.w42 .skel {
+    width: 42%;
+  }
+  .sk.w44 .skel {
+    width: 44%;
+  }
+  .sk.w46 .skel {
+    width: 46%;
+  }
+  .sk.w48 .skel {
+    width: 48%;
+  }
+  .sk.w50 .skel {
+    width: 50%;
+  }
+  .sk.w54 .skel {
+    width: 54%;
+  }
+  .sk.w58 .skel {
+    width: 58%;
+  }
+
+  .sk.w62 .skel {
+    width: 62%;
+  }
+  .sk.w64 .skel {
+    width: 64%;
+  }
+  .sk.w66 .skel {
+    width: 66%;
+  }
+  .sk.w70 .skel {
+    width: 70%;
+  }
+  .sk.w92 .skel {
+    width: 92%;
+  }
+  .px48 {
+    width: 48px;
+  }
+  .px52 {
+    width: 52px;
+  }
+  .px56 {
+    width: 56px;
+  }
+  .px64 {
+    width: 64px;
+  }
+  .px72 {
+    width: 72px;
+  }
+  .px84 {
+    width: 84px;
+  }
+  .px88 {
+    width: 88px;
+  }
+  .sk.px48 {
+    width: auto;
+  }
+  .sk.px48 .skel {
+    width: 48px;
+  }
+  .sk.px52 {
+    width: auto;
+  }
+  .sk.px52 .skel {
+    width: 52px;
+  }
+  .sk.px56 {
+    width: auto;
+  }
+  .sk.px56 .skel {
+    width: 56px;
+  }
+  .sk.px64 {
+    width: auto;
+  }
+  .sk.px64 .skel {
+    width: 64px;
+  }
+  .sk.px72 {
+    width: auto;
+  }
+  .sk.px72 .skel {
+    width: 72px;
+  }
+  .sk.px84 {
+    width: auto;
+  }
+  .sk.px84 .skel {
+    width: 84px;
+  }
+  .sk.px88 {
+    width: auto;
+  }
+  .sk.px88 .skel {
+    width: 88px;
+  }
+
+  /* the entry panel while the session is checked: the shell is the auth screens' own (.pg-auth); on /auth the
+     email screen's words are drawn and only its provider buttons are bars. Elsewhere, auth.html's bars. */
+  .oauth .box,
+  .ld .box {
+    height: 34px;
+    border-radius: var(--r);
+  }
+  /* the field and the button are drawn, not yet live */
+  span.input {
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+  }
+  span.btn {
+    pointer-events: none;
+  }
+  span.input .placeholder {
+    color: rgb(255 255 255 / 0.32);
+  }
+  .ld {
+    display: grid;
+    gap: 16px;
+  }
+  .auth-title {
+    height: 16px;
+    width: 34%;
+  }
+  .auth-subtitle {
+    width: 62%;
+    margin-top: 6px;
+  }
+  .auth-second {
+    margin-top: -8px;
+  }
+  .auth-or {
+    width: 18%;
+  }
+}

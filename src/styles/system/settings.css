@@ -1,0 +1,586 @@
+/* Settings: a list of sections with one open at a time, started from design/system/settings.html (notes.md,
+   "Settings", has what changed since). Every setting has the same shape: its name over its value on the left and one
+   control on the right, so the eye runs down one column to find a setting and across to change it. */
+.pg-settings {
+  /* the list and one section: narrower than a page of cards, its list's words under the title's */
+  &.page {
+    max-width: 900px;
+  }
+  .head {
+    padding-left: 10px;
+  }
+  .set {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .snav {
+    position: sticky;
+    top: 22px;
+    display: grid;
+    gap: 2px;
+  }
+  .snav a {
+    cursor: default;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--r);
+    color: var(--muted);
+  }
+  .snav a:hover {
+    background: var(--hover);
+  }
+  .snav a[aria-current] {
+    background: var(--on);
+    color: var(--title);
+  }
+  .snav-select {
+    display: none;
+  }
+  .groups {
+    display: grid;
+    gap: 10px;
+  }
+  /* settings that belong together: one block, a line each, its name above it unless the section says it */
+  .sblock {
+    scroll-margin-top: 22px;
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sblock-head {
+    display: flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 18px;
+  }
+  .sblock-head h3 {
+    font: var(--section-weight) var(--section-size)/1.2 var(--section-font);
+    letter-spacing: var(--section-track);
+    color: var(--section-color);
+  }
+  .sitems {
+    display: grid;
+    padding: 6px 0;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .sitems-note {
+    padding: 12px 18px;
+  }
+  .sitem {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 24px;
+    align-items: center;
+    padding: 12px 18px;
+    scroll-margin-top: 22px;
+  }
+  .sitem-what {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .sitem-what b {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--title);
+    overflow-wrap: anywhere;
+  }
+  .sitem-what p {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .sitem-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* API keys: a block of its own, what they are for beside the button that makes one, over the list */
+  .srow {
+    scroll-margin-top: 22px;
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .wide-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+  }
+  .wide-head > .btn {
+    flex: none;
+  }
+  .what {
+    display: grid;
+    gap: 3px;
+  }
+  .what h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .what p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .what code {
+    font:
+      12px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+  .how {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .api-keys .toolbar {
+    padding: 0;
+  }
+  .api-keys .toolbar .btn {
+    height: 34px;
+  }
+  .api-keys .search {
+    max-width: none;
+  }
+  /* a quiet control at the end puts its icon or word on the edge */
+  .api-keys .toolbar > .btn:last-child {
+    margin-left: auto;
+    margin-right: -12px;
+  }
+  .api-key-sort:last-child {
+    margin-right: -9px;
+  }
+  .api-keys .search > .btn {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    height: 26px;
+  }
+  .api-key-sort {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  /* two lines a key: its name over how it starts, what it reads over what it changes, when it was last used */
+  .api-keys .tbl td {
+    height: 56px;
+    vertical-align: middle;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .api-keys .tbl .k-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .api-keys .tbl b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--title);
+  }
+  /* in a small window the state goes under the name, which it would leave no room for */
+  @media (max-width: 1160px) {
+    .api-keys .tbl .k-title {
+      flex-wrap: wrap;
+      gap: 0 10px;
+    }
+    .api-keys .tbl b {
+      max-width: 100%;
+    }
+  }
+  .api-keys tr[data-off] b {
+    color: var(--muted);
+  }
+  .api-key-prefix {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      12px/1.5 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    color: var(--muted);
+  }
+  .api-keys [data-c='used'] {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .api-keys .k-expiry {
+    display: block;
+  }
+  .api-keys .k-created {
+    display: none;
+  }
+  /* columns of their own width, so a long name is cut short instead of pushing the rest away */
+  .api-keys .tbl {
+    table-layout: fixed;
+  }
+  .api-keys .tbl th:nth-child(2) {
+    width: 34%;
+  }
+  .api-keys .tbl th:nth-child(3) {
+    width: 130px;
+  }
+  .api-keys .tbl th:nth-child(4) {
+    width: 50px;
+  }
+  /* a row's hover block runs past the edge its words stand on */
+  .api-keys [data-slot='table-container'] {
+    margin: 0 -12px;
+    width: calc(100% + 24px);
+  }
+  /* the menu's dots end on the edge, not their block */
+  .api-keys [data-c='acts'] {
+    text-align: right;
+  }
+  .api-keys [data-c='acts'] .btn {
+    margin-right: -7px;
+  }
+  .api-keys > .foot {
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0;
+  }
+  .api-keys > .foot .acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    margin-right: -10px;
+  }
+  .api-keys > .foot .select {
+    height: 26px;
+    font-size: 13px;
+  }
+  @media (max-width: 1000px) {
+    /* no list beside the section: the title, the select and the settings share the settings' edge */
+    .head,
+    .snav-select {
+      padding: 0 18px;
+    }
+    .set {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .snav {
+      display: none;
+    }
+    .snav-select {
+      display: block;
+    }
+  }
+  @media (max-width: 760px) {
+    .wide-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    /* a phone stacks a key: its name and menu, what it can do, when it was used */
+    .api-keys .tbl,
+    .api-keys .tbl tbody {
+      display: block;
+    }
+    .api-keys .tbl thead {
+      display: none;
+    }
+    .api-keys .tbl tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+      padding: 12px;
+      border-radius: var(--r);
+    }
+    /* the key lights up as one block, not as its four pieces */
+    .api-keys .tbl tbody tr:hover {
+      background: var(--hover);
+    }
+    .api-keys .tbl tbody tr:hover td {
+      background: none;
+    }
+    .api-keys .tbl td {
+      height: auto;
+      width: auto;
+      padding: 0;
+    }
+    .api-keys .tbl [data-c='acts'] {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .api-keys .tbl [data-c='can'],
+    .api-keys .tbl [data-c='used'] {
+      grid-column: 1 / -1;
+    }
+    .api-keys [data-c='used']::before {
+      content: 'Last used ';
+    }
+    .api-keys .k-created {
+      display: block;
+    }
+  }
+  @media (max-width: 640px) {
+    .head,
+    .snav-select {
+      padding: 0;
+    }
+    .sitem {
+      padding: 12px 14px;
+      gap: 12px;
+    }
+    .sitems-note {
+      padding: 12px 14px;
+    }
+    .sblock-head {
+      padding: 0 14px;
+    }
+    .srow {
+      padding: 16px 14px;
+    }
+  }
+}
+
+/* From design/system/overlays.html: the re-authentication gate and window, and the secret shown once. */
+.pg-settings {
+  .gate {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .gate .gi {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r);
+    background: var(--on);
+    color: var(--text);
+  }
+  .gate .gi svg.lucide {
+    width: 16px;
+    height: 16px;
+  }
+  .gate h3 {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--title);
+  }
+  .gate p {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .ra {
+    display: grid;
+    gap: 12px;
+  }
+  .ra .skel {
+    height: 34px;
+    border-radius: var(--r);
+  }
+  .ra .skel:last-child {
+    height: 12px;
+    width: 66%;
+    justify-self: center;
+  }
+  .ra .or {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ra .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .ra .foot .btn,
+  .ra > .btn {
+    height: 32px;
+  }
+  /* the mock's .btn.wide, set from the window since a Button takes no extra class */
+  .ra > .btn {
+    width: 100%;
+  }
+  .secret {
+    display: block;
+    padding: 10px 12px;
+    border-radius: var(--r);
+    background: var(--well);
+    font:
+      12.5px/1.5 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    .gate {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+    .gate .btn {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+}
+
+/* From design/system/route-states.html (Settings, loading): still bars at the height of the line they stand for. */
+.pg-settings {
+  .skel {
+    animation: none;
+  }
+  .sk {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .sk .skel {
+    flex: none;
+    max-width: 100%;
+  }
+  .sk-lead {
+    height: 19px;
+  }
+  [data-w='name'] .skel {
+    width: 34%;
+  }
+  [data-w='email'] .skel {
+    width: 52%;
+  }
+  [data-w='method'] .skel {
+    width: 42%;
+  }
+  [data-w='password'] .skel {
+    width: 18%;
+  }
+  [data-w='provider'] .skel {
+    width: 38%;
+  }
+  .loading-api .sk {
+    height: 56px;
+  }
+  .loading-api .sk .skel {
+    width: 52%;
+  }
+  .bad > .empty > svg.lucide {
+    color: var(--bad);
+  }
+}
+
+/* The same page's pieces inside its windows. */
+.pg-settings.settings-float {
+  display: contents;
+
+  .stack {
+    gap: 14px;
+  }
+  .ra .stack,
+  .ra.stack {
+    gap: 12px;
+  }
+  /* the picture as it is, or as it will be, beside what to do about it */
+  .avatar-choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .avatar-choice .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .avatar-choice .avatar {
+    font-size: 24px;
+  }
+  .avatar-choice .small {
+    overflow-wrap: anywhere;
+  }
+  /* what a new key can do: a line for each part of the product, its two ticks in columns of their own */
+  .perm {
+    display: grid;
+  }
+  .perm-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px 56px;
+    align-items: center;
+    min-height: 34px;
+  }
+  .perm-row > :not(:first-child) {
+    justify-self: stretch;
+    display: grid;
+    place-items: center;
+    min-height: 34px;
+  }
+  .perm-head {
+    min-height: 24px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .perm-head > :not(:first-child) {
+    min-height: 24px;
+  }
+  .perm-name {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .perm-name .small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 640px) {
+    .perm-name {
+      display: grid;
+      gap: 0;
+      padding: 5px 0;
+    }
+  }
+  .perm-field .field {
+    gap: 2px;
+  }
+  .more-options {
+    margin-left: -12px;
+  }
+}
+
+/* what a key can do, in the list and in its window */
+.k-access {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+}
+.k-access > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.k-access dt {
+  color: var(--muted);
+}
+.k-access dd {
+  margin: 0;
+  color: var(--text);
+}

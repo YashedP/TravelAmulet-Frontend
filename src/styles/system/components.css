@@ -1,0 +1,398 @@
+/* Radix and Sonner structure adapters. Visual declarations are copied from the System mocks. */
+@layer components {
+  /* automations.html and route-states.html: as tall as its tallest control,
+     whether or not that control is showing */
+  .toolbar {
+    min-height: 34px;
+  }
+  .system-separator {
+    display: none;
+  }
+  .input[aria-invalid='true'],
+  .field[data-invalid='true'] .input {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
+  }
+  .system-switch {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: var(--on);
+    cursor: pointer;
+  }
+  .system-switch:hover {
+    background: var(--on-hover);
+  }
+  .system-switch[data-state='checked'] {
+    background: var(--accent);
+  }
+  .system-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--text);
+    transition: translate 110ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .system-switch[data-state='checked'] .system-switch-thumb {
+    translate: 14px 0;
+    background: var(--on-accent);
+  }
+  .system-switch:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  /* Radix marks the pressed item of a single-choice group with data-state, not
+     aria-pressed: give it what .seg button[aria-pressed='true'] gives. */
+  .system-toggle[aria-pressed='true'],
+  .system-toggle[data-state='on'] {
+    background: var(--on);
+    color: var(--text);
+  }
+  .seg.slide > button[aria-pressed='true'],
+  .seg.slide > button[data-state='on'] {
+    background: none;
+  }
+  .seg[data-orientation='vertical'],
+  .tabs[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  .tab:disabled,
+  .seg button:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .system-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+  .system-avatar-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .tbl tr[data-state='selected'] td {
+    background: var(--on);
+  }
+  .tbl td[data-tone='muted'] {
+    color: var(--muted);
+  }
+  .system-alert-content {
+    grid-column: 2;
+  }
+  .system-alert-title {
+    font-weight: 500;
+    color: var(--title);
+    grid-column: 2;
+  }
+  .system-alert-description {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 1px;
+    grid-column: 2;
+  }
+  .system-alert-action {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .system-dialog-header {
+    display: contents;
+  }
+  .system-dialog-position {
+    position: fixed;
+    inset: 0;
+    z-index: 51;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    pointer-events: none;
+  }
+  .drawer ~ .system-dialog-position {
+    z-index: 52;
+  }
+  .system-dialog-position > .dialog {
+    position: relative;
+    pointer-events: auto;
+  }
+  .system-float-close {
+    position: absolute;
+    top: 16px;
+    right: calc(20px - 6px);
+  }
+  .dialog:has(.system-float-close) [data-slot='dialog-title'] {
+    padding-right: calc(26px + 12px - 6px);
+  }
+  .drawer .system-drawer-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: calc(30px + 12px);
+  }
+  .drawer .system-float-close {
+    top: 20px;
+    right: 20px;
+  }
+  .drawer [data-slot='sheet-footer'] {
+    margin-top: auto;
+  }
+  .drawer[data-side='left'] {
+    right: auto;
+    left: 8px;
+  }
+  .drawer[data-side='top'] {
+    bottom: auto;
+    left: 8px;
+    width: calc(100vw - 16px);
+  }
+  .drawer[data-side='bottom'] {
+    top: auto;
+    left: 8px;
+    width: calc(100vw - 16px);
+  }
+  .float[data-slot] {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform-origin: var(
+      --radix-popover-content-transform-origin,
+      var(--radix-dropdown-menu-content-transform-origin)
+    );
+  }
+  .menu[data-state='closed'] {
+    animation: menu-out 100ms ease-in both;
+    pointer-events: none;
+  }
+  .system-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r);
+    background: none;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .system-menu-item:hover,
+  .system-menu-item[data-highlighted] {
+    background: var(--hover);
+    outline: 0;
+  }
+  .system-menu-item[data-disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .system-menu-shortcut {
+    margin-left: auto;
+  }
+  .tooltip[data-slot] {
+    position: relative;
+    top: auto;
+    left: auto;
+    animation-delay: 0ms;
+  }
+  .tooltip[data-side='bottom'] {
+    --from: -4px;
+    transform-origin: 50% 0;
+  }
+  .system-accordion-header {
+    margin: 0;
+  }
+  .system-accordion-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: var(--row);
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .system-accordion-trigger:hover {
+    background: var(--hover);
+  }
+  .system-accordion-trigger[data-state='open'] {
+    background: var(--on);
+  }
+  .system-otp-group {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .system-otp-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 44px;
+    border-radius: var(--r);
+    background: var(--well);
+    color: var(--title);
+    font-size: 18px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .system-otp-slot[data-active='true'] {
+    background: rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+  }
+  .system-otp-slot[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
+  }
+  /* auth.html .code: hover, the caret in an empty well */
+  .system-otp-group:hover .system-otp-slot:not([data-active='true']) {
+    background: rgb(255 255 255 / 0.085);
+  }
+  .system-otp-caret {
+    width: 1.5px;
+    height: 20px;
+    border-radius: 1px;
+    background: var(--title);
+    animation: otp-caret 1.06s steps(1) infinite;
+  }
+}
+
+/* Sonner injects unlayered CSS at runtime. These adapters must also be unlayered. */
+[data-sonner-toaster].system-toasts {
+  position: fixed;
+  z-index: 70;
+  right: 16px;
+  bottom: 16px;
+  left: auto;
+  top: auto;
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
+  width: max-content;
+  min-width: 288px;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  font: inherit;
+  transition: none;
+}
+[data-sonner-toaster].system-toasts [data-sonner-toast].system-toast {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  transform: none;
+  transition: none;
+  opacity: 1;
+  order: calc(0 - var(--index));
+}
+[data-sonner-toaster].system-toasts
+  [data-sonner-toast].system-toast[data-removed='true'] {
+  animation: toast-out 160ms ease-in both;
+}
+[data-sonner-toaster].system-toasts .system-toast [data-icon] {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  color: var(--muted);
+}
+[data-sonner-toaster].system-toasts
+  .system-toast[data-type='success']
+  [data-icon] {
+  color: var(--done);
+}
+[data-sonner-toaster].system-toasts
+  .system-toast[data-type='warning']
+  [data-icon] {
+  color: var(--warn);
+}
+[data-sonner-toaster].system-toasts
+  .system-toast[data-type='error']
+  [data-icon] {
+  color: var(--bad);
+}
+/* Sys.toast always draws an icon, 'info' when the toast has no kind. Sonner
+   draws none for a plain toast, so the same Lucide info icon is drawn here. */
+[data-sonner-toaster].system-toasts
+  .system-toast:not(:has(> [data-icon]))::before {
+  content: '';
+  grid-column: 1;
+  grid-row: 1;
+  width: 16px;
+  height: 16px;
+  background: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+}
+[data-sonner-toaster].system-toasts .system-toast [data-content] {
+  display: contents;
+}
+[data-sonner-toaster].system-toasts .system-toast [data-title] {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+}
+[data-sonner-toaster].system-toasts .system-toast [data-description] {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--muted);
+}
+[data-sonner-toaster].system-toasts
+  [data-sonner-toast].system-toast
+  [data-close-button] {
+  position: static;
+  transform: none;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+[data-sonner-toaster].system-toasts
+  [data-sonner-toast].system-toast
+  [data-close-button]:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+[data-sonner-toaster].system-toasts .system-toast [data-button] {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0 calc(26px + 2px) 0 0;
+}
+[data-sonner-toaster].system-toasts
+  .system-toast:not(:has([data-close-button]))
+  [data-button] {
+  margin-right: 0;
+}
+@media (max-width: 640px) {
+  [data-sonner-toaster].system-toasts {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* keyframes sit at the top level: they cannot be nested inside the page rule */
+@keyframes otp-caret {
+  50% {
+    opacity: 0;
+  }
+}

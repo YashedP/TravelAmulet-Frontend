@@ -1,0 +1,254 @@
+.pg-legal {
+  /* Legal documents are listed down the left, with the selected document beside them.
+     Each clause puts its heading on the left and its text on the right in one shared block. */
+  .legal {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: var(--gap);
+    align-items: start;
+    padding-top: 18px;
+  }
+  .lnav {
+    position: sticky;
+    top: calc(var(--pnav) + 22px);
+    display: grid;
+    gap: 2px;
+  }
+  .lnav .small {
+    padding: 4px 9px 6px;
+  }
+  .lnav a {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: var(--r);
+  }
+  .lnav a:hover {
+    background: var(--hover);
+  }
+  .lnav a[aria-current='page'] {
+    background: var(--on);
+  }
+  .lnav a[aria-current='page']:hover {
+    background: var(--on-hover);
+  }
+  .doc {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+  }
+  .doc .head p.small {
+    margin-top: 4px;
+  }
+  .intro {
+    --edge: 18px;
+    padding-inline: var(--edge);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .intro > :not(table) {
+    max-width: 64ch;
+  }
+  :is(.intro, .clause) :is(ul, ol) {
+    display: grid;
+    gap: 6px;
+    max-width: 68ch;
+    padding-left: 18px;
+    line-height: 1.6;
+  }
+  :is(.intro, .clause) ul {
+    list-style: disc;
+  }
+  :is(.intro, .clause) ol {
+    list-style: decimal;
+  }
+  :is(.intro, .clause) li::marker {
+    color: var(--muted);
+  }
+  :is(.intro, .clause) a {
+    color: var(--title);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(255 255 255 / 0.32);
+  }
+  :is(.intro, .clause) a:hover {
+    text-decoration-color: var(--title);
+  }
+  /* a table, as in the docs: one flat block to the cards' edges, its words on the page's text edges */
+  .doc table {
+    border-collapse: separate;
+    border-spacing: 0;
+    padding: 6px;
+    border-radius: var(--r-block);
+    background: var(--block);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .intro table {
+    width: calc(100% + 2 * var(--edge));
+    margin: 18px calc(-1 * var(--edge));
+  }
+  .intro table:last-child {
+    margin-bottom: 0;
+  }
+  /* in a clause there is a block already, so only the words keep the edge */
+  .clause table {
+    width: calc(100% + 36px);
+    margin-inline: -18px;
+  }
+  .doc :is(th, td) {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .doc th {
+    padding-block: 7px 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .doc tbody tr:nth-child(odd) td {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .doc td:first-child {
+    border-radius: var(--r) 0 0 var(--r);
+  }
+  .doc td:last-child {
+    border-radius: 0 var(--r) var(--r) 0;
+  }
+  .clauses {
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+  }
+  .clause {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 6px 32px;
+    padding: 14px 12px 16px;
+  }
+  .clause h2 {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--title);
+  }
+  .clause > div {
+    display: grid;
+    gap: 10px;
+  }
+  .clause p {
+    max-width: 68ch;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* loading, error and not found, in the place the page would be */
+  .skel-head {
+    display: grid;
+    gap: 10px;
+    padding: 6px 0 0 18px;
+  }
+  .skel-rows {
+    display: grid;
+    gap: 22px;
+    padding: 18px;
+  }
+  .skel-rows > div {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 32px;
+  }
+  .skel-rows > div > span:last-child {
+    display: grid;
+    gap: 9px;
+  }
+  .doc .empty .small {
+    margin-bottom: -2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 1000px) {
+    .legal {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 6px;
+    }
+    .lnav {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .lnav .small {
+      display: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .clause,
+    .skel-rows > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    /* everything here is text, so on a phone too it starts where the clauses' text does */
+    .head {
+      padding-left: 18px;
+    }
+    .skel-rows > div > span:first-child {
+      display: none;
+    }
+  }
+}
+.pg-legal {
+  .clause > .clause-heading {
+    display: contents;
+  }
+  .intro :is(p, ul, ol) + :is(p, ul, ol) {
+    margin-top: 10px;
+  }
+  .empty > svg.lucide {
+    color: var(--bad);
+  }
+  .skel-title {
+    width: 220px;
+    height: 18px;
+  }
+  .skel-date {
+    width: 150px;
+  }
+  .skel-intro {
+    padding-left: 18px;
+  }
+  .skel-intro > .skel {
+    width: min(560px, 90%);
+  }
+  .skel-label {
+    width: 120px;
+  }
+  .skel-long {
+    width: 92%;
+  }
+  .skel-short {
+    width: 64%;
+  }
+}
+.pg-legal {
+  :is(
+    .skel-title,
+    .skel-date,
+    .skel-intro,
+    .skel-label,
+    .skel-long,
+    .skel-short
+  ) {
+    display: block;
+  }
+  .skel-title > .skel {
+    height: 100%;
+  }
+}
+.pg-legal .skel {
+  animation: none;
+}

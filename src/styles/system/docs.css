@@ -1,0 +1,691 @@
+.pg-docs {
+  /* Documentation. The list of documents is this surface's navigation, so it sits on the frost exactly where the app's
+     sidebar does, and the reading happens on the one flat sheet beside it. A minimal bar across the top stands in for
+     the public navbar (being rebuilt separately; the two should be unified).
+     The article is a centred column: the text at a reading measure, "On this page" beside it, following the reader.
+
+     Prose. System had no styles for long text, so these are new, and they keep its rules: no lines and no hue, only
+     blocks and space. Paragraph text sits 18px in from the article's edge, the same inset as text inside a block
+     (6px block padding + 12px row padding), so a table's or a code block's edge stands out at the column's edge while
+     every line of text, inside a block or not, starts on one vertical. */
+  & {
+    --top: 52px;
+    --in: 18px;
+    --prose: 15px;
+    --prose-lh: 1.7;
+    --prose-h2: 17px;
+    --prose-h3: 15px;
+    --measure: 656px;
+    --toc: 208px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* ---------- the top bar: on the frost, above the list and the sheet ---------- */
+  .dtop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--top);
+    padding: 0 12px 0 18px;
+  }
+  .dtop .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: calc(var(--sidebar) - 18px);
+    flex: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .dtop .brand svg.lucide {
+    width: 17px;
+    height: 17px;
+  }
+  .dtop nav {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .dtop nav a {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    height: var(--h);
+    padding: 0 12px;
+    border-radius: var(--r);
+    color: var(--muted);
+  }
+  .dtop nav a:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .dtop nav a[aria-current='page'] {
+    background: var(--on);
+    color: var(--text);
+  }
+  .dtop .phone {
+    display: none;
+  }
+
+  /* ---------- the window under the bar ---------- */
+  /* The list of documents is a column of the fixed frame under the bar, as high as the window that is left; it
+     scrolls on its own only if it is longer than that. */
+  .dwin > .side {
+    position: static;
+    height: 100%;
+    padding-top: 2px;
+    overscroll-behavior-y: none;
+  }
+  .dwin .sheet {
+    min-height: calc(100dvh - var(--top));
+    border-radius: 14px 0 0 0;
+    padding-bottom: 64px;
+  }
+  /* the list of documents: the sidebar's own rows, without icons (documents have none). A group that is itself a page
+     (API) is its label made into a link, as in the app. */
+  .side .item {
+    font-size: 14.5px;
+  }
+  .side .group .glink {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    margin: -4px -10px;
+    padding: 0 10px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .side .group .glink:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .side .group .glink[aria-current='page'] {
+    background: var(--on);
+    color: var(--text);
+  }
+
+  /* ---------- the reading column and "On this page" beside it ---------- */
+  .dgrid {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) var(--toc);
+    gap: 48px;
+    justify-content: center;
+    align-items: start;
+  }
+  .browse {
+    display: none;
+  }
+  #doc {
+    min-width: 0;
+    animation: arrive 120ms ease-out both;
+  }
+  #doc.again {
+    animation: none;
+  }
+  .dcrumbs {
+    display: flex;
+    gap: 8px;
+    padding-left: var(--in);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .dcrumbs a:hover {
+    color: var(--text);
+  }
+  .dhead {
+    display: grid;
+    gap: 6px;
+    padding: 10px 0 0 var(--in);
+  }
+  .dhead h1 {
+    font: var(--title-weight) var(--title-size)/1.25 var(--title-font);
+    letter-spacing: var(--title-track);
+    color: var(--title);
+  }
+  .dhead p {
+    font-size: var(--prose);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ---------- prose ---------- */
+  .prose {
+    padding-top: 26px;
+    font-size: var(--prose);
+    line-height: var(--prose-lh);
+    color: var(--text);
+    overflow-wrap: break-word;
+  }
+  .prose > :is(p, h2, h3, ul, ol) {
+    padding-inline: var(--in);
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose p {
+    margin: 0 0 14px;
+  }
+  .prose h2 {
+    margin: 36px 0 8px;
+    font-size: var(--prose-h2);
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    color: var(--title);
+    scroll-margin-top: 22px;
+  }
+  .prose h3 {
+    margin: 26px 0 6px;
+    font-size: var(--prose-h3);
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--title);
+    scroll-margin-top: 22px;
+  }
+  .prose strong {
+    font-weight: 600;
+    color: var(--title);
+  }
+  .prose a {
+    color: var(--title);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(255 255 255 / 0.32);
+  }
+  .prose a:hover {
+    text-decoration-color: var(--title);
+  }
+  /* lists: a quiet round mark for a list, a small tinted figure for steps you follow in order */
+  .prose ul,
+  .prose ol {
+    margin: 0 0 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .prose li {
+    position: relative;
+    padding-left: 30px;
+  }
+  .prose ul > li::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: calc(var(--prose) * var(--prose-lh) / 2 - 2.5px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .prose ol {
+    counter-reset: step;
+  }
+  .prose ol > li {
+    counter-increment: step;
+  }
+  .prose ol > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: calc(var(--prose) * var(--prose-lh) / 2 - 10px);
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.07);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .prose li > :is(ul, ol) {
+    margin: 6px 0 0;
+  }
+  /* inline code: a small tinted block, like a tag, in the title colour */
+  .prose code {
+    padding: 1.5px 5px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.07);
+    font: 500 0.86em/1 var(--mono);
+    color: var(--title);
+    overflow-wrap: anywhere;
+  }
+  /* a code block: one flat block, with its one action (Copy) in its corner */
+  .codeblock {
+    position: relative;
+    margin: 18px 0 20px;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .codeblock pre {
+    margin: 0;
+    padding: 14px 84px 14px var(--in);
+    overflow-x: auto;
+    overflow-y: hidden;
+    font: 400 13px/1.65 var(--mono);
+    color: var(--text);
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  .codeblock pre code {
+    padding: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    overflow-wrap: normal;
+  }
+  .codeblock .btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--block);
+  } /* solid, so code scrolled under it stays hidden */
+  .codeblock .btn:hover {
+    background: linear-gradient(var(--hover), var(--hover)), var(--block);
+  }
+  /* a table: rows in one flat block. No rules: the header is small and quiet, and alternate rows take a faint tint so
+     a row of long cells still reads across. */
+  .tablewrap {
+    margin: 18px 0 20px;
+    padding: 6px;
+    border-radius: var(--r-block);
+    background: var(--block);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  .tablewrap table {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .tablewrap th {
+    padding: 7px 12px 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .tablewrap td {
+    padding: 10px 12px;
+    vertical-align: top;
+  }
+  .tablewrap tbody tr:nth-child(odd) td {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .tablewrap td:first-child {
+    border-radius: var(--r) 0 0 var(--r);
+    white-space: nowrap;
+  }
+  .tablewrap td:last-child {
+    border-radius: 0 var(--r) var(--r) 0;
+  }
+  .tablewrap td:only-child {
+    border-radius: var(--r);
+  }
+  .tablewrap code {
+    font-size: 12.5px;
+  }
+
+  /* ---------- previous and next: two blocks at the foot, as wide as the column between them ---------- */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+    margin-top: 40px;
+  }
+  .pager a {
+    display: grid;
+    gap: 2px;
+    padding: 12px var(--in) 13px;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .pager a:hover {
+    background: linear-gradient(var(--hover), var(--hover)), var(--block);
+  }
+  .pager .small {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pager .small svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+  .pager b {
+    font-weight: 500;
+    color: var(--title);
+  }
+  .pager .next {
+    text-align: right;
+    justify-items: end;
+  }
+
+  /* ---------- on this page: the settings page's section list, in the reading's quieter size ---------- */
+  .toc {
+    position: sticky;
+    top: 22px;
+    display: grid;
+    gap: 2px;
+    max-height: calc(100dvh - var(--top) - 44px);
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+    scrollbar-width: none;
+  }
+  .toc .small {
+    padding: 4px 9px 8px;
+  }
+  /* lists of pages answer like the app's sidebar: the pointer stays an arrow, and a press selects no words */
+  .dwin > .side :is(.item, .glink),
+  .toc a,
+  .lnav a {
+    cursor: default;
+    user-select: none;
+  }
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 5px 9px;
+    border-radius: var(--r);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .toc a.sub {
+    padding-left: 21px;
+  }
+  .toc a:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .toc a[aria-current='location'] {
+    background: var(--on);
+    color: var(--text);
+  }
+
+  /* ---------- narrower windows ---------- */
+  @media (max-width: 1300px) {
+    .dgrid {
+      grid-template-columns: minmax(0, var(--measure));
+    }
+    .toc {
+      display: none;
+    }
+  }
+  @media (max-width: 1000px) {
+    .dtop {
+      padding: 0 8px 0 18px;
+    }
+    .dtop .brand {
+      width: auto;
+      flex: 1;
+    }
+    .dtop nav,
+    .dtop .get {
+      display: none;
+    }
+    .dtop .phone {
+      display: inline-flex;
+    }
+    .dwin .side.is-open {
+      height: 100%;
+      padding-top: 10px;
+    }
+    .dwin .sheet {
+      border-radius: 14px 14px 0 0;
+      min-height: calc(100vh - var(--top));
+    }
+    .browse {
+      display: inline-flex;
+      margin: 0 0 16px 6px;
+    }
+  }
+  @media (max-width: 640px) {
+    & {
+      --in: 12px;
+    }
+    .browse {
+      margin-left: 0;
+    }
+    /* its words start where the text does */
+    .tablewrap :is(th, td):first-child {
+      padding-left: calc(var(--in) - 6px);
+    }
+    /* two columns fit once the first may wrap; more scroll inside the block */
+    .tablewrap table:has(th:nth-child(3)) {
+      min-width: 520px;
+    }
+    .tablewrap table:not(:has(th:nth-child(3))) td:first-child {
+      width: 36%;
+      white-space: normal;
+    }
+    .codeblock pre {
+      padding: 42px var(--in) 14px;
+    } /* too narrow to keep a margin for Copy: the code starts under it */
+    .pager {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .pager .next {
+      text-align: left;
+      justify-items: start;
+    }
+    .pager > span:empty {
+      display: none;
+    }
+  }
+}
+.pg-docs {
+  /* The shared public navbar takes the mock's minimal docs top-bar dimensions. */
+  .pnav {
+    position: static;
+    height: var(--top);
+    background: none;
+    backdrop-filter: none;
+  }
+  .pnav-in {
+    max-width: none;
+    gap: 8px;
+    padding: 0 12px 0 18px;
+  }
+  .pbrand {
+    width: calc(var(--sidebar) - 18px);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    flex: none;
+  }
+  .plinks {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  .plinks a {
+    height: var(--h);
+    padding: 0 12px;
+    color: var(--muted);
+  }
+  .plinks a:hover,
+  .plinks a[aria-current='page'] {
+    color: var(--text);
+  }
+  .dcrumbs .crumbs {
+    padding: 0;
+    margin: 0;
+  }
+  .docs-group,
+  .docs-nav-item {
+    display: contents;
+  }
+  .docs-nested {
+    padding-left: 18px;
+  }
+  .dwin {
+    min-height: 0;
+  }
+  .empty > svg.lucide {
+    color: var(--bad);
+  }
+  .empty .small {
+    margin-bottom: -2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .skel-head {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0 0 var(--in);
+  }
+  .skel-title {
+    width: 220px;
+    height: 18px;
+  }
+  .skel-description {
+    width: 90%;
+    height: 15px;
+  }
+  .skel-body {
+    display: grid;
+    gap: 14px;
+    padding: 26px var(--in);
+  }
+  .skel-body .skel {
+    height: 15px;
+  }
+  .skel-short {
+    width: 64%;
+  }
+  @media (max-width: 1000px) {
+    .pnav-in {
+      padding: 0 8px 0 18px;
+    }
+    .pbrand {
+      width: auto;
+      flex: 1;
+    }
+    .plinks {
+      display: none;
+    }
+    .pnav-menu {
+      display: inline-flex;
+    }
+    .pnav-act > .btn {
+      height: 26px;
+      padding: 0 10px;
+      gap: 6px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+  }
+}
+.drawer[data-side]:has(> .pg-docs.docs-drawer) {
+  /* the list opens as the sidebar itself does: flush left, full height, on the frost (the shared sheet cannot take
+     a class, so its page contents name it) */
+  inset: 0 auto 0 0;
+  width: min(300px, 86vw);
+  border-radius: 0;
+  padding: 0;
+  background: rgb(var(--frost));
+}
+.pg-docs.docs-drawer {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  .side.is-open {
+    position: static;
+    width: 100%;
+    height: 100%;
+    padding-top: 10px;
+    box-shadow: none;
+  }
+}
+.pg-docs {
+  .browse > .btn {
+    vertical-align: top;
+  }
+  :is(.skel-title, .skel-description, .skel-short) {
+    display: block;
+  }
+  :is(.skel-title, .skel-description) > .skel {
+    height: 100%;
+  }
+}
+.pg-docs .skel {
+  animation: none;
+}
+.pg-docs {
+  .pbrand:not(:focus-visible) {
+    border-radius: 0;
+  }
+  .pnav-act {
+    gap: 8px;
+  }
+}
+
+/* ---------- the fixed frame ---------- */
+/* As in the app: the navbar and the list of documents never move. One pane beside the list scrolls the page. The
+   footer is held still at the foot of the window, under the page: the page ends with room as tall as the footer, so at
+   its end the page lifts off the footer. Nothing stretches when pulled past either end. On narrower windows the
+   footer simply follows the page. */
+.pg-docs.docs-frame {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: clip;
+}
+.pg-docs.docs-frame > .pnav {
+  flex: none;
+}
+.pg-docs.docs-frame > .dwin {
+  flex: 1;
+  min-height: 0;
+}
+.pg-docs .docs-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  /* room for the scrollbar on a short page too, kept here and not by the window, which never scrolls in this frame */
+  scrollbar-gutter: stable;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+html:has(.docs-frame) {
+  scrollbar-gutter: auto;
+}
+.pg-docs .docs-pane > .main {
+  position: relative;
+  z-index: 1;
+}
+.pg-docs .dwin .sheet {
+  border-radius: 14px 0 0 14px;
+}
+.pg-docs .docs-reveal {
+  height: var(--foot, 0px);
+}
+.pg-docs .docs-foot {
+  position: fixed;
+  right: var(--bar, 0px);
+  bottom: 0;
+  left: var(--sidebar);
+  z-index: 0;
+}
+@media (max-width: 1000px) {
+  .pg-docs .dwin .sheet {
+    border-radius: 14px 14px 0 0;
+  }
+  .pg-docs .docs-reveal {
+    display: none;
+  }
+  .pg-docs .docs-foot {
+    position: static;
+  }
+}

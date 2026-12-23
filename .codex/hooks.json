@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/zsh .codex/hooks/lint-after-edit.sh",
+            "timeout": 60,
+            "statusMessage": "Running lint after frontend edit"
+          }
+        ]
+      }
+    ]
+  }
+}

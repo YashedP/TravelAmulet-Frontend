@@ -1,0 +1,259 @@
+/* Billing follows the setting rows in settings.html, within the focused account column. */
+.pg-billing {
+  .srow {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 14px 32px;
+    align-items: start;
+    padding: 18px;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .what {
+    display: grid;
+    gap: 3px;
+    align-content: start;
+  }
+  .what h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .what p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .what .tag {
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .how {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .billing-current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    min-height: 26px;
+  }
+  .billing-current h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--title);
+    text-transform: capitalize;
+  }
+  .billing-current-price {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .billing-current .state {
+    margin-left: auto;
+  }
+  .billing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .billing-plans {
+    display: grid;
+    gap: 10px;
+  }
+  .billing-plans-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 34px;
+    padding-inline: 18px;
+  }
+  .billing-plans-head h2 {
+    font: var(--section-weight) var(--section-size)/1.2 var(--section-font);
+    letter-spacing: var(--section-track);
+    color: var(--section-color);
+  }
+  .billing-plan-list {
+    display: grid;
+    gap: 10px;
+  }
+  .billing-saving {
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .billing-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .billing-price strong {
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .billing-features {
+    display: grid;
+  }
+  .billing-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .billing-features svg.lucide {
+    flex: none;
+    color: var(--muted);
+  }
+  .billing-error > .empty > svg.lucide {
+    color: var(--bad);
+  }
+  .skel {
+    animation: none;
+  }
+  .billing-loading-current .skel {
+    width: 160px;
+    height: 18px;
+    max-width: 100%;
+  }
+  .billing-loading-date {
+    display: flex;
+    align-items: center;
+    height: 18px;
+  }
+  .billing-loading-date .skel {
+    width: 200px;
+    height: 12px;
+    max-width: 100%;
+  }
+  .billing-loading-action {
+    height: 30px;
+    margin-top: 2px;
+  }
+  .billing-loading-action .skel {
+    width: 136px;
+    height: 30px;
+    max-width: 100%;
+  }
+  @media (max-width: 760px) {
+    .srow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px 18px;
+    }
+    .billing-current .state {
+      margin-left: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .billing-plans-head {
+      padding-right: 0;
+    }
+  }
+}
+
+/* The landing section uses the kit's section heading and room, with flat plan blocks. */
+.land .pricing {
+  .pricing-interval {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 24px;
+  }
+  .pricing-interval .seg span {
+    margin-left: 6px;
+    color: var(--muted);
+  }
+  .pricing-plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .pricing-plan {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 28px;
+    border-radius: var(--r-block);
+    background: var(--block);
+  }
+  .pricing-plan-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 26px;
+  }
+  .pricing-plan h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--title);
+  }
+  .pricing-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 26px;
+    color: var(--dim);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pricing-price strong {
+    font-size: clamp(32px, 3.5vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    color: var(--title);
+  }
+  .pricing-features {
+    display: grid;
+    gap: 14px;
+    margin-top: 32px;
+  }
+  .pricing-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--dim);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .pricing-features svg.lucide {
+    flex: none;
+    margin-top: 2px;
+    color: var(--muted);
+  }
+  .pricing-action {
+    margin-top: auto;
+    padding-top: 32px;
+  }
+  .pricing-action .btn-xl {
+    width: 100%;
+  }
+  @media (max-width: 980px) {
+    .pricing-plan {
+      padding: 22px;
+    }
+  }
+  @media (max-width: 700px) {
+    .pricing-interval {
+      justify-content: flex-start;
+    }
+    .pricing-plans {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

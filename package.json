@@ -1,0 +1,111 @@
+{
+  "name": "travelamulet-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "design": "bun design/scripts/server.js",
+    "build": "next build",
+    "build:verify": "NEXT_PUBLIC_APP_URL=http://127.0.0.1:3100 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8090 next build",
+    "test": "bun test",
+    "test:e2e": "bun run build:verify && bun run test:e2e:built",
+    "test:e2e:built": "playwright test",
+    "test:e2e:matrix": "bun run build:verify && bun run test:e2e:matrix:built",
+    "test:e2e:matrix:built": "PLAYWRIGHT_MATRIX=1 playwright test",
+    "typecheck": "tsc --noEmit --incremental false",
+    "audit": "bun audit",
+    "security:check": "bun scripts/verify-browser-security.ts",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prepare": "husky",
+    "start": "next start",
+    "verify": "bun run audit && bun test && bun run typecheck && bun run format:check && bun run lint && bun run security:check && bun run build:verify && bun run test:e2e:built && git diff --check",
+    "visual:capture": "PLAYWRIGHT_CAPTURE=1 playwright test"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "prettier --write"
+    ],
+    "*.{json,css,md,mdx}": [
+      "prettier --write"
+    ]
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.4.0",
+    "@tanstack/react-query": "^5.101.2",
+    "@vvo/tzdb": "^6.198.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.23.0",
+    "next": "16.4.6",
+    "radix-ui": "^1.6.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-hook-form": "^7.80.0",
+    "server-only": "^0.0.1",
+    "shadcn": "^4.21.0",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.6.0",
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "21.0.4",
+    "@playwright/test": "1.62.0",
+    "@shadcn/lint": "^0.2.0",
+    "@tailwindcss/postcss": "^4",
+    "@tanstack/eslint-plugin-query": "^5.101.2",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
+    "@types/bun": "1.3.14",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@typescript-eslint/parser": "^8.70.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.8",
+    "prettier": "^3.9.4",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "@hono/node-server": "2.1.11",
+    "baseline-browser-mapping": "2.11.25",
+    "brace-expansion": "5.0.12",
+    "browserslist": "4.29.0",
+    "fast-uri": "3.1.9",
+    "hono": "4.13.23",
+    "ip-address": "10.7.7",
+    "js-yaml": "4.3.2",
+    "minimatch": "11.0.10",
+    "nanoid": "3.3.19",
+    "postcss": "8.5.28",
+    "qs": "6.17.1",
+    "sharp": "0.35.6",
+    "undici": "7.30.1",
+    "proxy-addr": "2.0.8",
+    "source-map-js": "1.2.2",
+    "postcss-selector-parser": "7.2.1",
+    "cross-spawn": "7.1.1",
+    "body-parser": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ws": "8.23.1",
+    "systeminformation": "5.33.31",
+    "zod": "4.6.7"
+  },
+  "ignoreScripts": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "packageManager": "bun@1.3.11"
+}

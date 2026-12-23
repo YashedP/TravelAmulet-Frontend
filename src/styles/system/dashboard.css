@@ -1,0 +1,77 @@
+.pg-dashboard {
+  /* A summary page with a wide main column and a narrow rail.
+     Sections share one layout at every width; blocks size themselves to their content. */
+  & {
+    height: calc(100vh - 46px);
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  & > .grid2 {
+    flex: 1 1 0;
+  }
+  /* Each column gets the width its content needs. */
+  .grid2 {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: var(--gap);
+  }
+  .col {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sec-head .aside {
+    padding-right: 12px;
+    white-space: nowrap;
+  }
+  .sec-head .aside b {
+    font-weight: 500;
+    color: var(--text);
+    margin-left: 4px;
+  }
+
+  /* narrower than a desktop: the page scrolls and the sections stack */
+  @media (max-width: 1160px) {
+    & {
+      height: auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    & > .grid2 {
+      flex: none;
+    }
+    .grid2 {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      gap: 18px;
+    }
+    .col {
+      display: contents;
+    }
+  }
+  @media (max-width: 640px) {
+    .head .actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+}
+
+.pg-dashboard {
+  .skel {
+    animation: none;
+    max-width: 100%;
+    flex: none;
+  }
+}
+.pg-dashboard {
+  .rail {
+    min-width: 0;
+  }
+}

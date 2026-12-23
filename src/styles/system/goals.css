@@ -1,0 +1,252 @@
+/* Goals keeps the System dashboard and list geometry, using the boilerplate's own data and words. */
+.pg-goals-dashboard {
+  > .blk {
+    flex: none;
+  }
+  .goal-totals {
+    gap: 18px;
+  }
+  .goal-total {
+    flex: none;
+    min-height: 64px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+  }
+  .goal-total .display {
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+  .goal-rows {
+    display: grid;
+  }
+  .goal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 116px 160px;
+    align-items: center;
+    gap: 16px;
+    height: var(--row);
+    padding: 0 12px;
+    border-radius: var(--r);
+    color: var(--text);
+  }
+  a.goal-row:hover,
+  a.goal-row:focus-visible {
+    background: var(--hover);
+  }
+  .goal-row-name {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .goal-row-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .goal-row-name > .strong {
+    flex: none;
+    max-width: 100%;
+  }
+  .goal-row-name > .small {
+    display: none;
+  }
+  [data-error='true'] .empty > svg {
+    color: var(--bad);
+  }
+  .goal-total-skeleton {
+    width: 26px;
+    height: 22px;
+  }
+  @media (min-width: 1600px) {
+    .goal-row-name > .small {
+      display: block;
+    }
+  }
+  @media (max-width: 640px) {
+    .goal-row {
+      grid-template-columns: minmax(0, 1fr) 90px 56px;
+      gap: 10px;
+    }
+    .goal-row .goal-progress-track {
+      display: none;
+    }
+  }
+}
+
+.pg-goals {
+  .goal-list {
+    grid-template-columns:
+      var(--goal-name) var(--goal-progress) var(--goal-state)
+      var(--goal-fill) var(--goal-updated);
+    min-width: 650px;
+  }
+  .goal-list .row {
+    padding-left: 12px;
+  }
+  .goal-list .row > * {
+    padding-right: 20px;
+  }
+  .goal-list .row > .goal-name {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    overflow: hidden;
+  }
+  .goal-list .goal-name > a {
+    max-width: 100%;
+    font-weight: 500;
+  }
+  .goal-description {
+    min-width: 0;
+    margin-left: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* the last column ends where the card's text ends, whatever widths the others are given: the room left over sits
+     before it */
+  .goal-list .row > :nth-child(4) {
+    grid-column: 5;
+    justify-content: flex-end;
+    padding-right: 12px;
+    text-align: right;
+  }
+  .goal-list .row.hd > :nth-child(4) button.sort {
+    margin-right: -6px;
+  }
+  .goal-list .row.hd > :nth-child(4) .rz {
+    right: 0;
+    width: 10px;
+  }
+  .goal-value {
+    position: relative;
+  }
+  .goal-updated {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .goal-limit-link {
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .goal-pagination {
+    display: flex;
+    justify-content: center;
+    padding: 12px 6px 6px;
+  }
+  &.goal-create-dialog {
+    display: grid;
+    gap: 14px;
+  }
+  @media (max-width: 1100px) {
+    .goal-description {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .goal-list {
+      min-width: 100%;
+      grid-template-columns: minmax(0, 1fr) 160px 130px 0px 0px;
+    }
+    .goal-list .row > :nth-child(4) {
+      display: none;
+    }
+    .goal-list .row > :nth-child(3) {
+      justify-content: flex-end;
+      padding-right: 12px;
+      text-align: right;
+    }
+  }
+  @media (max-width: 640px) {
+    .goal-list {
+      grid-template-columns: minmax(0, 1fr) 100px 0px 0px 0px;
+    }
+    .goal-list .row > * {
+      padding-right: 12px;
+    }
+    .goal-list .row > :nth-child(3),
+    .goal-list .rz,
+    .goal-list .goal-progress-track {
+      display: none;
+    }
+    .goal-list .row > :nth-child(2),
+    .goal-list .goal-progress-value {
+      justify-content: flex-end;
+    }
+    .goal-list .row.hd > :nth-child(2) button.sort {
+      margin-right: -6px;
+    }
+  }
+}
+
+/* The same progress measure sits in dashboard rows and list columns. */
+.pg-goals,
+.pg-goals-dashboard {
+  .goal-state {
+    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .goal-state > * {
+    vertical-align: middle;
+  }
+  .goal-progress {
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .goal-progress-value {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .goal-progress-track {
+    flex: 1;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--hover);
+  }
+  .goal-progress-track > span {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+    transform: scaleX(var(--goal-progress-value, 0));
+    transform-origin: left;
+  }
+  .goal-progress-count {
+    min-width: 56px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .goal-name-skeleton,
+  .goal-progress-skeleton,
+  .goal-date-skeleton {
+    display: block;
+    height: 10px;
+  }
+  .goal-name-skeleton {
+    width: 65%;
+  }
+  .goal-progress-skeleton {
+    width: 100%;
+  }
+  .goal-date-skeleton {
+    width: 90px;
+  }
+  [class^='goal-'][class$='-skeleton'] > .skel {
+    width: 100%;
+    height: 100%;
+  }
+}

@@ -1,0 +1,77 @@
+/* The authenticated shell stays still while each pane owns its scrolling. */
+.app-viewport {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.app-viewport > .topbar {
+  flex: none;
+}
+.app-viewport > .app {
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+}
+.app-viewport > .app > .main {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  /* room for the scrollbar whether or not there is one, so a long page and a short one stand at the same place */
+  scrollbar-gutter: stable;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  /* the scrollbar's room is part of the sheet */
+  border-radius: 14px 14px 0 0;
+  background: var(--bg);
+}
+@media (min-width: 1001px) {
+  .app-viewport > .app > .main {
+    border-radius: 14px 0 0 14px;
+  }
+}
+/* the pane scrolls, never the window, which so needs no room of its own */
+html:has(.app-viewport) {
+  scrollbar-gutter: auto;
+}
+.app-viewport > .app > .side {
+  height: 100%;
+  overscroll-behavior-y: none;
+}
+.app-viewport > .app > .main > .sheet {
+  min-height: 100%;
+}
+/* the sidebar answers like a list in a desktop app: the pointer stays an arrow, and a press never selects a row's words.
+   The name at its top does not look like a row, so the hand is what says it opens a page */
+.side[data-slot='sidebar'] :is(.item, .brand, .btn) {
+  cursor: default;
+  user-select: none;
+}
+.side[data-slot='sidebar'] .brand {
+  cursor: pointer;
+}
+/* One edge at each side of a page: titles, section labels and controls start where the text of the cards starts and
+   end where it ends, 18px inside the card; only a card reaches the outer edge. A small quiet button's words end on that
+   edge, and its hover block runs past it. A phone has no room for that, so there titles and controls stand at the
+   card's edge, and section labels stay over the cards' text. The frame drawn while the session is checked is the same,
+   so nothing moves when the page arrives. */
+:where(.app > .main > .sheet > .page) {
+  & > .head {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .sec > .sec-head {
+    padding-right: 8px;
+  }
+  & > .alert {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  @media (max-width: 640px) {
+    & > .head {
+      padding-right: 0;
+      padding-left: 0;
+    }
+  }
+}
