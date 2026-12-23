@@ -1,0 +1,35 @@
+/* Direction 2, "Map".
+   The page is a map with a reading panel beside it. Colour is a map's own:
+   water, land, a border line, and one signal red that only marks places. */
+.v2 {
+  --sea: #c5dde6;
+  --land: #f8faf9;
+  --border: #a9b8bd;
+  --river: #9cc3d1;
+  --map-name: #45585f;
+  --panel: #ffffff;
+  --plate: #e6f0f4;
+  --ink: #0f2630;
+  --pin: #c92a1b;
+  --pin-deep: #a81f12;
+
+  --face: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+
+  --t-small: 15px;
+  --t-body: 17px;
+  --t-lead: 19px;
+  --t-place: 24px;
+  --t-title: 28px;
+  --t-home: 42px;
+
+  --radius: 10px;
+  --panel-width: 588px;
+}
+@media (max-width: 1023px) {
+  .v2 {
+    --t-title: 24px;
+    --t-place: 22px;
+    --t-lead: 18px;
+    --t-home: 34px;
+  }
+}

@@ -1,0 +1,35 @@
+/* Direction 1, "Passage".
+   Two voices, two typefaces: the site speaks in Hanken Grotesk, the source
+   speaks in Literata. One colour, the marker, and it only ever means
+   "these words support that sentence". */
+.v1 {
+  --paper: #ffffff;
+  --sheet: #f1f4f3;
+  --ink: #14181a;
+  --soft: #475054;
+  --mark: #ffe15c;
+  --mark-rest: #fff3b8;
+
+  --voice: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --source: var(--font-literata), ui-serif, Georgia, serif;
+
+  --t-small: 15px;
+  --t-body: 17px;
+  --t-lead: 21px;
+  --t-place: 27px;
+  --t-title: 34px;
+  --t-home: 52px;
+
+  --radius: 14px;
+  --measure: 600px;
+  --draw: 620ms;
+  --even: cubic-bezier(0.45, 0, 0.2, 1);
+}
+@media (max-width: 1023px) {
+  .v1 {
+    --t-lead: 19px;
+    --t-place: 24px;
+    --t-title: 26px;
+    --t-home: 38px;
+  }
+}

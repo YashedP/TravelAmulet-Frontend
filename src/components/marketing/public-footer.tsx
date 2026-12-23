@@ -10,6 +10,7 @@ const footerSections = [
   {
     title: 'Resources',
     links: [
+      { label: 'Documentation', href: '/docs' },
       { label: 'Introduction', href: '/docs/introduction' },
       { label: 'Getting Started', href: '/docs/getting-started' },
       { label: 'Features', href: '/docs/features' },
