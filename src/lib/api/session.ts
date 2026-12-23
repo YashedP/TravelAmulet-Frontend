@@ -284,18 +284,21 @@ function refreshCsrfToken(
  * Sends a change with the session's CSRF token, signed in or not. When the
  * token went stale it is read again and the request is sent once more.
  */
-export function sendWithSessionCsrf<T>(
+export async function sendWithSessionCsrf<T>(
   queryClient: QueryClient,
   send: Parameters<typeof sendWithCsrfRecovery<T>>[0],
 ) {
+  const cached = () =>
+    sessionCsrfToken(queryClient.getQueryData<SessionResponse>(sessionQueryKey))
+
+  // A page that opens with a question asks while the frame reads the session.
+  // Two first reads would each set a token, and one of them would be refused.
+  if (!cached()) await ensureSessionCsrfToken(queryClient).catch(() => {})
+
   return sendWithCsrfRecovery(
     send,
-    refreshCsrfToken(
-      () =>
-        sessionCsrfToken(
-          queryClient.getQueryData<SessionResponse>(sessionQueryKey),
-        ),
-      (token) => patchSessionCsrfToken(queryClient, token),
+    refreshCsrfToken(cached, (token) =>
+      patchSessionCsrfToken(queryClient, token),
     ),
   )
 }
