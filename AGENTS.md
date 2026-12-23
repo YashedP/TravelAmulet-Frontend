@@ -1,8 +1,10 @@
 # AGENTS.md
 
-You are working inside the standalone Next.js frontend boilerplate.
+You are working inside the TravelAmulet website, built from the shared Next.js
+frontend boilerplate. A visitor asks in plain English where to travel and gets
+3 to 5 specific places, every claim linked to its source passage.
 
-This nested repo owns frontend routing, UI, client state, browser-side API integration, and frontend documentation. Backend behavior and API contracts live in the Go boilerplate repo and should not be changed from this frontend repo unless the user explicitly asks for backend work.
+This repo owns frontend routing, UI, client state, browser-side API integration, and frontend documentation. Backend behavior and API contracts live in the Go boilerplate repo and should not be changed from this frontend repo unless the user explicitly asks for backend work.
 
 ## Stack
 
@@ -12,11 +14,19 @@ This nested repo owns frontend routing, UI, client state, browser-side API integ
 - TanStack Query for client data fetching and cache management.
 - Cookie-based backend sessions. The backend issues a short-lived signed access token and a rotating refresh token, both as HttpOnly cookies it sets and clears. Frontend code never reads, stores, decodes, or sends a token itself: no `Authorization` headers, no token values in JavaScript, and no browser token storage.
 
-## Required Reading
+## Two Root Layouts
 
-Before changing product flows, app data fetching, or performance behavior, read the relevant docs in `.docs/`:
+- `src/app/(site)/` is the product: the question box, answers and place pages. It loads only `site.css` and the product's own design system in `design/system/`.
+- `src/app/(system)/` holds what came with the boilerplate: sign-in, settings, docs, legal, and the sample goals and billing pages that saved trips will replace. It loads the boilerplate's System styles through `src/app/globals.css`.
+- Styles never cross between the two, so a link from one to the other is a full page load.
 
-- `backend-goals-summary-endpoint-proposal.md` when goal dashboard/stats behavior is involved.
+## Design Round 1
+
+- Three directions share every product route and are chosen with `?v=1`, `?v=2` or `?v=3`. See `design/round-1/README.md`.
+- Tokens and component styles live in `design/system/v1|v2|v3/`, markup in `src/components/directions/v1|v2|v3/`. When one is chosen, delete the other two and the direction switch.
+- `src/components/directions/components.json` points the class lint rule at `site.css`.
+- Sample data is in `src/fixtures/travel/`. Every claim must quote its passage word for word; `fixtures.test.ts` checks it. Never write a claim its passage does not support.
+- Motion is triggered once by an action, never tied to scroll position. Never animate rotation or scale of text.
 
 ## Specialization Workflow
 
@@ -124,8 +134,7 @@ Keep commits phase-sized and reviewable.
 - For contextual forms, define a visibility and payload-normalization matrix before implementation. Hidden controls must not retain behavioral effects in submitted payloads.
 - Validate cross-field rules where users can act on them, while preserving backend validation as authoritative.
 - Date, time, and datetime fields use the shared temporal input: System's own field and window over a hidden native input that keeps the value. Selects use the shared `Select`. Do not show operating-system pickers or add route-specific browser workarounds.
-- The design language is System. Its rules are in `design/system/notes.md` and its mocks in `design/system/` (`bun run design` serves them); the mocks are the source of truth for how a screen looks, and `notes.md` wins where the two disagree. How System is carried into this app is in `docs/design-system.md`.
-- The landing page is the kit in `src/components/landing/`; a product describes its own landing page in `src/components/landing/site.ts` and its mark in `src/components/brand-mark.tsx`.
+- The account pages keep the boilerplate's System styles (`src/styles/system/`) until a direction is chosen. The mark is in `src/components/brand-mark.tsx`.
 - Authenticated pages use shared width and header primitives so loading, error, and content states retain the same horizontal coordinates.
 - Use `data` width for primary product collections and dashboards.
 - Use `workspace` width for broad account shells, with `focused` inner content where appropriate. Settings is `focused`, one section at a time; build each setting with `Setting` from `src/components/settings/setting.tsx`.
@@ -162,13 +171,12 @@ Targeted scripts such as `bun test`, `bun run typecheck`, `bun run lint`, and
 
 The gate's Playwright run (`bun run test:e2e`, or `bun run test:e2e:built`
 after a build) runs every test on desktop Chromium and the tests tagged
-`@phone` in their title on WebKit iPhone, in parallel. Tag a test `@phone`
+`@phone` in their title at an iPhone's size, in parallel. Playwright runs
+Chromium only; never add Firefox or WebKit projects. Tag a test `@phone`
 only when it covers a phone layout the gate must see (navigation drawer, a
-list page, a dialog form, the landing page, no sideways scroll on the main
+list page, a dialog form, the product pages, no sideways scroll on the main
 routes). Before a release, run `bun run test:e2e:matrix` (or
-`bun run test:e2e:matrix:built`), which runs every test on desktop and mobile
-Chromium and WebKit. Tests must stay independent: mock the API per page and
-keep no state between tests. Browser tests assert behaviour; do not add tests
+`bun run test:e2e:matrix:built`), which runs every test at every size. Tests must stay independent: mock the API per page and keep no state between tests. Browser tests assert behaviour; do not add tests
 that only restate a stylesheet value (a size, colour, radius or duration).
 
 Run `bun run lint` after UI changes and resolve shadcn design-system errors.

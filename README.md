@@ -1,15 +1,13 @@
-# Frontend Boilerplate
+# TravelAmulet
 
-Nested Next.js frontend repository for the Go boilerplate backend.
+Ask in plain English where to go. Get a few specific places, with reasons you
+can check and sources you can click.
 
-This app is the faithful Next.js port of the old HTMX/templ Law of 100 product
-surface. It includes public marketing/content routes, auth flows, protected app
-routes, dashboard/goals, settings, billing, shared API infrastructure, and
-cross-origin frontend/API configuration.
+This is the website. It is at the first design round: the product pages run on
+sample data, with real passages, weather and advisories, in three design
+directions.
 
-## Getting Started
-
-Install dependencies and run the development server:
+## Run it
 
 ```bash
 bun install
@@ -19,89 +17,35 @@ SERVER_API_ORIGIN=http://localhost:8090 \
 bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser.
+| Address                                    | Page                                    |
+| ------------------------------------------ | --------------------------------------- |
+| `/?v=1`                                    | Home with the question box              |
+| `/answer?q=climbing&v=1`                   | An answer. Also `q=lakes` and `q=japan` |
+| `/answer?q=climbing&state=streaming&v=1`   | The same answer being written           |
+| `/answer?q=climbing&state=search-only&v=1` | When the AI model is unavailable        |
+| `/answer?ask=anything&v=1`                 | "I don't have good information on that" |
+| `/place/ton-sai?v=1`                       | A place                                 |
 
-Use `.env.example` as the local split frontend/API template. Browser API calls
-use `NEXT_PUBLIC_API_BASE_URL`; server-rendered public content requests use
-`SERVER_API_ORIGIN`.
+Change `v` to 2 or 3 for the other directions. The rounds are described in
+[design/round-1/README.md](design/round-1/README.md), the references in
+[design/references/README.md](design/references/README.md).
 
-Authentication cookies remain host-only to the backend API. The backend sets a
-short-lived access-token cookie and a rotating refresh-token cookie, both
-HttpOnly; frontend code never reads, stores, or sends either token. The
-frontend checks `/v1/session` in the browser for route UX, while every
-protected API endpoint remains the authoritative authorization boundary. No
-browser token storage or shared-domain cookie is required.
+Sign-in, settings, docs and legal pages come from the shared boilerplate and
+need its Go API on the address above. The product pages do not.
 
-When the access token expires, the API client calls `POST /v1/auth/refresh`
-once (shared by every request that hit the expiry) and retries the failed
-request once. `/v1/session` reports `refresh_required` so the first page load
-after time away refreshes before any route boundary decides the user is signed
-out. In development the backend generates a new signing key on every restart,
-so access tokens issued before a restart are refreshed the same way.
-
-A refresh the backend rejects (`invalid_refresh_token`) signs the browser out,
-drops cached account data, and blocks further refreshes until the user is
-signed in again. A refresh refused for a stale CSRF token is sent once more
-with a freshly read token. The backend rate-limits refresh only for a token it
-has already rejected, clearing both auth cookies as it does, so a `429` is
-followed by one plain `/v1/session` read: when that read reports the browser
-signed out with no refresh cookie, the `429` is handled exactly like a rejected
-refresh. Network errors, server errors, and a `429` the session read does not
-explain (for example one from a proxy) keep the user signed in and surface as
-the request's error; after such a `429` the client waits for `Retry-After`, or
-the backend's 15-minute window when that header is not readable, before
-refreshing again. The avatar image, which the browser loads without the API
-client, re-reads the session once after a failed load (refreshing only when
-the backend reports `refresh_required`) and retries the image once. Logging out
-never refreshes and still signs the browser out locally when the logout
-response is lost after the backend ended the session.
-
-Production should use the same split-host model:
-
-- Frontend UI: `https://travelamulet.example.com`
-- Backend API/auth/webhooks/Swagger: `https://travelamulet-api.example.com`
-
-Product documentation belongs to the frontend host at
-`https://travelamulet.example.com/docs`. Backend Swagger belongs to the API host at
-`https://travelamulet-api.example.com/docs`. The frontend host also owns
-`/robots.txt` and `/sitemap.xml` for the public product site.
-
-## Commands
-
-Run the complete release gate before committing or publishing:
+## Check it
 
 ```bash
+bunx playwright install chromium
 bun run verify
 ```
 
-The gate audits dependencies, runs unit tests, typechecks, checks formatting and
-lint, verifies browser storage/security rules, builds with deterministic local
-origins, runs mocked-auth Playwright coverage in Chromium and WebKit, and checks
-the Git diff.
+`verify` audits dependencies, runs unit tests, types, formatting, lint and the
+browser security check, builds, and runs the Playwright tests in Chromium.
 
-Install the Playwright browsers once for local verification:
+## Sources
 
-```bash
-bunx playwright install chromium webkit
-```
-
-Targeted scripts such as `bun test`, `bun run typecheck`, `bun run lint`, and
-`bun run test:e2e` are useful while iterating, but do not replace
-`bun run verify`. Use `bun run visual:capture` for deterministic authenticated
-screenshots stored as ignored Playwright artifacts. The Husky pre-commit hook
-runs `bunx lint-staged`.
-
-## Planning Docs
-
-Living frontend references live in `.docs/`:
-
-- `backend-goals-summary-endpoint-proposal.md`
-
-## Stack
-
-- Next.js App Router
-- React and TypeScript
-- Tailwind CSS v4
-- shadcn/ui with Radix primitives and lucide icons
-- Bun
-- Prettier, ESLint, Husky, lint-staged
+- Travel text: English Wikivoyage contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The excerpts in `src/fixtures/travel/passages.ts` stay under that licence.
+- Weather: [Open-Meteo](https://open-meteo.com), daily values for 2021 to 2025, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Advisories: US Department of State.
+- Map: [Natural Earth](https://www.naturalearthdata.com), public domain.
