@@ -22,8 +22,7 @@ All six design-system rules run as errors, so new violations fail `bun run verif
 The rules apply to `src/**/*.{ts,tsx}`.
 Inside `src/components/ui`, component implementations may define their own appearance and structural values, so `no-restyle`, `no-arbitrary-values`, and `require-static-classes` are disabled.
 The color, inline-style, and unknown-class checks still run there.
-The Anchor outcome chart has a file-scoped `height` and `gridTemplateColumns` exception because both values depend on live data.
-System's own classes from `src/styles/system/` (for example `btn`, `blk`, `rows`, `sec`) are plain CSS and may be used directly in markup; a page's own classes go on its own elements, not on a shared component.
+System's own classes from `src/styles/system/` and the product's from `design/system/` (for example `btn`, `blk`, `rows`, `sec`) are plain CSS and may be used directly in markup; a page's own classes go on its own elements, not on a shared component.
 Status indicator colors use semantic theme tokens rather than raw palette classes.
 Panel sheet headers and footers, muted table cells, error descriptions, and compact popovers use explicit component options.
 

@@ -14,19 +14,28 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 - TanStack Query for client data fetching and cache management.
 - Cookie-based backend sessions. The backend issues a short-lived signed access token and a rotating refresh token, both as HttpOnly cookies it sets and clears. Frontend code never reads, stores, decodes, or sends a token itself: no `Authorization` headers, no token values in JavaScript, and no browser token storage.
 
-## Two Root Layouts
+## Where Things Are
 
-- `src/app/(site)/` is the product: the question box, answers and place pages. It loads only `site.css` and the product's own design system in `design/system/`.
-- `src/app/(system)/` holds what came with the boilerplate: sign-in, settings, docs, legal, and the sample goals and billing pages that saved trips will replace. It loads the boilerplate's System styles through `src/app/globals.css`.
-- Styles never cross between the two, so a link from one to the other is a full page load.
+- `src/app/(site)/`: home, `/answer`, `/place/[slug]`, `/changes`. Open to everyone.
+- `src/app/(app)/app/`: `/app/trips`, `/app/trips/[id]` and `/app/settings` (titled Account), behind the session boundary.
+- `src/app/(auth)`, `(docs)`, `(legal)`: from the shared boilerplate. `/healthz` answers without asking the API.
+- `src/components/travel/`: the product's components. `Shell` is the one frame around every page.
+- `src/lib/travel/`: routes, formatting, the answer stream, saved trips.
 
-## Design Round 1
+## Product Design
 
-- Three directions share every product route and are chosen with `?v=1`, `?v=2` or `?v=3`. See `design/round-1/README.md`.
-- Tokens and component styles live in `design/system/v1|v2|v3/`, markup in `src/components/directions/v1|v2|v3/`. When one is chosen, delete the other two and the direction switch.
-- `src/components/directions/components.json` points the class lint rule at `site.css`.
-- Sample data is in `src/fixtures/travel/`. Every claim must quote its passage word for word; `fixtures.test.ts` checks it. Never write a claim its passage does not support.
+- One design system. Tokens are in `design/system/tokens.css`, component styles in `design/system/components.css`. The account pages keep the boilerplate's structure in `src/styles/system/`, whose own tokens point at the product's.
+- Colour has two jobs and no others: temperature, always with its number printed, and the yellow marker, only on a sentence and the exact source words that support it.
+- An answer is a table of places against needs, with the year last. The source panel opens over the year, so it never covers or moves a sentence. Under 1100 px one need is shown at a time for all places, and the source is a sheet.
+- Every state has a page: written, being written, search only, daily limit, rate limited, loading, error, no information. `?state=` shows each until the API is wired in.
 - Motion is triggered once by an action, never tied to scroll position. Never animate rotation or scale of text.
+- Rounds and their screenshots are in `design/round-1/` and `design/round-2/`, references in `design/references/`. Round 1's other two directions run on the branch `design/round-1`.
+
+## Sample Data And The API
+
+- The product pages run on `src/fixtures/travel/`. Passages, climate, advisories and edits are real; rankings and written answers are samples. Every claim must quote its passage word for word (`fixtures.test.ts`). Never write a claim its passage does not support.
+- `docs/api-needs.md` is what the interface asks of the API, with types in `src/lib/api/travel-types.ts`. After changing the sample data run `bun scripts/api-examples.ts`; a test fails when the document is out of date.
+- Saved trips live in memory (`src/lib/travel/trips.ts`) until the API holds them. Its query keys are the ones to keep.
 
 ## Specialization Workflow
 
@@ -66,38 +75,26 @@ Keep commits phase-sized and reviewable.
 ## Route Ownership
 
 - The frontend host owns product UI routes, product documentation at `/docs`, `/robots.txt`, and `/sitemap.xml`.
-- The backend API host owns `/v1/*`, backend OAuth routes such as `/auth/google` and `/auth/github`, payment webhooks, and backend Swagger at `/docs`.
-- In production, the expected split is frontend UI on `travelamulet.example.com` and backend API/auth/webhooks/Swagger on `travelamulet-api.example.com`.
+- The backend API host owns `/v1/*`, backend OAuth routes such as `/auth/google` and `/auth/github`, and backend Swagger at `/docs`.
+- In production, the expected split is frontend UI on `travelamulet.yashjani.com` and backend API/auth/Swagger on `travelamulet-api.yashjani.com`.
 - Do not route backend Swagger to the frontend host, and do not route frontend product docs to the API host.
 
 ## Data Freshness Rules
 
 - Use domain-specific TanStack Query policy. Do not add one broad global `staleTime` to all queries.
 - Keep backend API authorization authoritative. Frontend auth boundaries use the browser session query because host-only API cookies are not available to the frontend server.
-- Keep authenticated query cache in memory only. Do not persist authenticated user, goals, settings, billing, session, or entitlement data to `localStorage` or `sessionStorage`.
-- Use short stale windows for interactive app data. Goals should start with roughly `30_000` ms for dashboard, list, and detail queries unless a measured reason changes that.
-- Enable background refresh for stale interactive app data where appropriate, especially focus and reconnect refresh for goals.
+- Keep authenticated query cache in memory only. Do not persist authenticated user, trips, settings or session data to `localStorage` or `sessionStorage`.
+- Use short stale windows for interactive app data. Saved trips start with roughly `30_000` ms unless a measured reason changes that.
+- Enable background refresh for stale interactive app data where appropriate, especially focus and reconnect refresh for saved trips.
 - Do not replace usable cached data with full skeleton states during background refetch. Skeletons are for first load when no cached data exists.
 - Mutations must patch or invalidate every affected query. Short stale times are only safe when mutation cache effects are explicit.
 - Keep global retry conservative. Auth/session queries and mutations should not automatically retry. Add small per-query retry only for safe idempotent app-data GETs.
 - Support `AbortSignal` in GET helpers when adding or refactoring API clients so obsolete route-change requests can be cancelled.
 - Do not add polling, SSE, WebSockets, BroadcastChannel, or cross-tab cache sync by default. Add realtime behavior only when product semantics require it.
 
-## Goals Query Rules
-
-- Dashboard stats currently use `listAllGoalsForStats()` as a frontend workaround. Treat this as acceptable short-term, not the long-term API contract.
-- Prefer a backend summary endpoint for long-term dashboard stats: `GET /v1/goals/summary`.
-- Until that endpoint exists, prevent duplicate dashboard/list work with stale times and explicit invalidation.
-- Goal mutations should keep detail, list, and dashboard stats correct:
-  - Create goal: invalidate goals list and dashboard stats.
-  - Update goal metadata: patch detail, invalidate goals list and dashboard stats.
-  - Complete or uncomplete a step: patch or refetch detail, invalidate goals list and dashboard stats.
-  - Update a goal entry note: patch detail; invalidate broader goals queries only if visible list/dashboard fields can change.
-  - Delete goal: invalidate goals list, dashboard stats, and affected detail state.
-
 ## Link Prefetch Rules
 
-- Protected `/app/*` links should default to `prefetch={false}` unless a specific route intentionally opts into prefetch. The sidebar's own pages opt in (`src/components/press-link.tsx`): they are static, so warming them reads no session and calls no API. Keep it that way: read a list's query string with `useSearchParams`, not the page's `searchParams`. Other links between signed-in pages use `WarmLink` (`src/components/warm-link.tsx`), which loads a page, and what the page will read, only once a mouse rests on its link.
+- Protected `/app/*` links should default to `prefetch={false}` unless a specific route intentionally opts into prefetch. Use `SessionBoundaryLink` for them. Lists of static public pages (docs, policies) use `PressLink`.
 - Moving around never waits for the server: change a list's query string with `window.history.pushState` or `replaceState`, not `router.push` or `router.replace`, and open sections, view switches and lists of pages with `onPress` (`src/lib/press.ts`). It acts before the release, so controls that change something keep `onClick`.
 - Auth boundary links should also avoid prefetch when route warming would trigger hidden session checks or redirects.
 - Public marketing/content links may use Next.js default prefetch behavior unless measurement shows a problem.
@@ -134,11 +131,10 @@ Keep commits phase-sized and reviewable.
 - For contextual forms, define a visibility and payload-normalization matrix before implementation. Hidden controls must not retain behavioral effects in submitted payloads.
 - Validate cross-field rules where users can act on them, while preserving backend validation as authoritative.
 - Date, time, and datetime fields use the shared temporal input: System's own field and window over a hidden native input that keeps the value. Selects use the shared `Select`. Do not show operating-system pickers or add route-specific browser workarounds.
-- The account pages keep the boilerplate's System styles (`src/styles/system/`) until a direction is chosen. The mark is in `src/components/brand-mark.tsx`.
 - Authenticated pages use shared width and header primitives so loading, error, and content states retain the same horizontal coordinates.
 - Use `data` width for primary product collections and dashboards.
 - Use `workspace` width for broad account shells, with `focused` inner content where appropriate. Settings is `focused`, one section at a time; build each setting with `Setting` from `src/components/settings/setting.tsx`.
-- Use `focused` width for one item's detail (a goal), standalone forms and narrow account surfaces such as Billing. A route's loading state uses the width of the page it stands for (`src/components/route-state/route-shape.ts`).
+- Use `focused` width for standalone forms and narrow account surfaces. A route's loading state uses the width of the page it stands for (`src/components/route-state/route-shape.ts`).
 
 ## Mutation Contract
 
@@ -196,6 +192,5 @@ Do not commit profiler JSON exports unless the user explicitly asks. They are in
 
 ## Git And Repo Boundary
 
-- The frontend is a nested standalone repo. Run frontend git commands from `frontend/`.
 - Do not modify backend code, backend Swagger, backend migrations, or backend docs from frontend tasks unless explicitly requested.
 - Keep diffs narrow and reviewable. Avoid broad refactors while implementing a phase or follow-up fix.

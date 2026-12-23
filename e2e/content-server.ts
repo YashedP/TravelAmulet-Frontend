@@ -4,7 +4,7 @@
 // their content from the API origin; Playwright's page routes cannot reach a
 // server-side fetch, so this stands in for the API's public content
 // endpoints (`/v1/content/*`) and token-isolated retry controls. It serves
-// no session, account or goal
+// no session, account or trip
 // data: every authenticated request still goes through the browser mocks in
 // `authenticated-app.fixture.ts`.
 import { createServer } from 'node:http'
@@ -17,15 +17,13 @@ const pages = [
     slug: 'introduction',
     path: 'introduction',
     order: 1,
-    description: 'Create trips and track practice.',
+    description: 'Ask a question and save the answer.',
     html_content: [
-      '<p>Trips record progress through one hundred repetitions.</p>',
+      '<p>A trip is an answer you saved.</p>',
       '<h2 id="lifecycle">Lifecycle</h2>',
-      ...paragraphs(
-        'A goal starts active and is completed after one hundred repetitions.',
-      ),
+      ...paragraphs('A trip stays as it was on the day you saved it.'),
       '<h2 id="progress">Progress</h2>',
-      ...paragraphs('Record a repetition and an optional note.'),
+      ...paragraphs('Open a trip to read it again.'),
       '<h2 id="api-keys">API keys</h2>',
       ...paragraphs(
         'API keys grant explicit permissions to trusted integrations.',
@@ -42,16 +40,16 @@ const pages = [
     slug: 'getting-started',
     path: 'getting-started',
     order: 2,
-    description: 'Create an API key and your first goal.',
+    description: 'Create an API key and your first trip.',
     html_content: [
-      '<p>Create a goal from the app, or from a trusted server.</p>',
+      '<p>Save a trip from the app, or from a trusted server.</p>',
       '<h2 id="create-a-key">Create a key</h2>',
       ...paragraphs('Open Settings, then API keys, then Create API key.'),
       '<h2 id="send-a-request">Send a request</h2>',
       '<pre><code>curl -X POST https://api.example.com/v1/trips \\\n  -H "Authorization: Bearer $EXAMPLE_API_KEY"</code></pre>',
-      ...paragraphs('The response holds the goal and its progress.'),
+      ...paragraphs('The response holds the trip.'),
       '<h3 id="progress-to-expect">Progress to expect</h3>',
-      ...paragraphs('A 201 holds the created goal.'),
+      ...paragraphs('A 201 holds the saved trip.'),
       '<h2 id="next-steps">Next steps</h2>',
       ...paragraphs('Read about trips and security.'),
     ].join(''),
@@ -86,7 +84,7 @@ const legal: Record<string, { title: string; text: string }> = {
   },
   privacy: {
     title: 'Privacy Policy',
-    text: 'This app stores your trips and progress.',
+    text: 'This app stores your trips.',
   },
   cookies: {
     title: 'Cookie Policy',
