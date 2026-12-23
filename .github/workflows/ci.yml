@@ -106,7 +106,7 @@ jobs:
             git reset --quiet --hard origin/main
 
             # A slower, older run must not put an older image back.
-            current=$(sed -n -E 's/^ *newTag: "([0-9a-f]{40})"/\1/p' "$file")
+            current=$(sed -n -E 's/^ *newTag: .([0-9a-f]{40}).$/\1/p' "$file")
             if [ -z "$current" ]; then
               echo "::error::expected one image tag in $file"
               exit 1
@@ -116,7 +116,7 @@ jobs:
               exit 0
             fi
 
-            sed -i -E "s/^( *newTag: ).*/\1\"${GITHUB_SHA}\"/" "$file"
+            sed -i -E "s/^( *newTag: ).*/\1'${GITHUB_SHA}'/" "$file"
             git commit --quiet -m "deploy: use image ${GITHUB_SHA} [skip ci]" -- "$file"
             if git push --quiet origin HEAD:main; then
               exit 0
