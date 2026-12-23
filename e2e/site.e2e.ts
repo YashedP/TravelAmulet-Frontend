@@ -296,6 +296,18 @@ test.describe('broken streams', () => {
   })
 })
 
+test('opening an answer’s address reads the session once', async ({ page }) => {
+  let reads = 0
+  await page.route(`${apiOrigin}/v1/session`, async (route) => {
+    reads++
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await route.fulfill({ headers: corsHeaders(appOrigin), json: guestSession })
+  })
+  await page.goto(ask('model away'))
+  await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+  expect(reads).toBe(1)
+})
+
 test('leaving stops the question, and coming back asks it again', async ({
   page,
 }) => {
