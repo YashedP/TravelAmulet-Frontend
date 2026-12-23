@@ -35,6 +35,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 
 ## The API And Sample Data
 
+- `docs/speed.md` holds the speed budget and how to measure it.
 - `docs/api-needs.md` says how the website uses the API, with types in `src/lib/api/travel-types.ts`, browser calls in `src/lib/api/travel.ts` and server calls in `src/lib/api/travel-server.ts`. Components take the API's own shapes.
 - Public pages (home, a place, changes) are read by the website's server. A place page has no `loading.tsx`, so an unknown place is a real 404.
 - **A question is never asked twice on its own.** It costs part of the visitor's allowance: no retry, no refetch. The finished answer's id joins the address, and a reload reads it.

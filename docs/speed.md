@@ -1,0 +1,37 @@
+# Speed budget
+
+Measured with Lighthouse 13 in Chromium, on the built site, with its default phone
+(a slow phone on slow 4G) and desktop.
+
+|                            | Budget                               | Phone, 23 December 2026 | Desktop      |
+| -------------------------- | ------------------------------------ | ----------------------- | ------------ |
+| Main content visible (LCP) | 2.0 s on a phone, 1.0 s on a desktop | 0.9 to 1.0 s            | 0.3 to 0.4 s |
+| Layout shift (CLS)         | 0.02                                 | 0                       | 0            |
+| Main thread blocked (TBT)  | 150 ms                               | 30 to 40 ms             | 0 to 90 ms   |
+| Everything a page sends    | 450 KB                               | 351 to 362 KB           | the same     |
+| JavaScript, compressed     | 250 KB                               | 216 to 218 KB           | the same     |
+| Lighthouse accessibility   | 100                                  | 100                     | 100          |
+
+Pages: home, a place, recent changes. That was the released image in a container on the
+developer's Mac, with the live API.
+
+**On the live address the main thread is blocked for about 1.1 s on a phone** (0.2 s on a
+desktop), which breaks the budget. The rest stays inside it. All of the difference is a script
+that Cloudflare adds to every page: its bot check (`/cdn-cgi/challenge-platform/…`, "JavaScript
+Detections"). It also adds its analytics beacon. Both are settings of the Cloudflare zone, not of
+this repository.
+
+An answer is not in the table, because its time is the search's own: places arrive in about
+2 to 4 seconds. The question and the page's shape stand there at once.
+
+**Memory:** 135 MB after a start, 188 MB after about 240 pages. The container asks for 180 MiB
+and may use 320 MiB.
+
+Measure again:
+
+```bash
+bunx lighthouse@13 https://travelamulet.yashjani.com/ --chrome-flags="--headless=new" \
+  --only-categories=performance,accessibility --view
+```
+
+Add `--preset=desktop` for a desktop. Never use Firefox for this.

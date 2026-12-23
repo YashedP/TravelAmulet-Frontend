@@ -83,7 +83,7 @@ export function formatLocalTime(value: string | number) {
 
 /** The path of headings, `Get in > By plane`, as it is read. */
 export function sectionLabel(section: string) {
-  return section.replaceAll(' > ', ' \u203a ')
+  return section.replaceAll(' > ', ' / ')
 }
 
 export function formatBytes(bytes: number) {

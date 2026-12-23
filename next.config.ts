@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   // The container build asks for a server that carries only what it needs.
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   // Nothing goes through the image optimiser, so the container drops it.
+  poweredByHeader: false,
   images: { unoptimized: true },
   turbopack: {
     root: process.cwd(),

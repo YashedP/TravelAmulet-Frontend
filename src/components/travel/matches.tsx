@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 
-import type { ApiAnswer } from '@/lib/api/travel-types'
+import type { ApiAnswer, ApiPassage } from '@/lib/api/travel-types'
 import { sectionLabel } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 import { cn } from '@/lib/utils'
@@ -64,25 +65,12 @@ export function Matches({
               </p>
             </div>
             <div className="ta-match-says">
-              {matches.map(({ passage_id: id }) => {
-                const passage = answer.passages[id]
-                if (!passage) return null
-                const section = sectionLabel(passage.section)
-                return (
-                  <section key={id}>
-                    <h3>{section}</h3>
-                    <Foldable
-                      text={passage.text}
-                      name={`${passage.article}, ${section}`}
-                    >
-                      <PassageText text={passage.text} />
-                    </Foldable>
-                    <p className="ta-match-source">
-                      <PassageLink passage={passage} />
-                    </p>
-                  </section>
-                )
-              })}
+              <Passages
+                name={place.name}
+                passages={matches.flatMap(
+                  ({ passage_id: id }) => answer.passages[id] ?? [],
+                )}
+              />
             </div>
             {credit && (
               <div className="ta-match-year">
@@ -94,5 +82,53 @@ export function Matches({
       </ol>
       {credit && <ClimateSource climate={credit} />}
     </MonthScope>
+  )
+}
+
+/** The best passage. The others are weaker, so they wait behind a button. */
+function Passages({
+  name,
+  passages,
+}: {
+  name: string
+  passages: readonly ApiPassage[]
+}) {
+  const [all, setAll] = useState(false)
+  const others = passages.length - 1
+  return (
+    <>
+      {(all ? passages : passages.slice(0, 1)).map((passage) => {
+        const section = sectionLabel(passage.section)
+        return (
+          <section key={passage.id}>
+            <h3>{section}</h3>
+            <Foldable
+              text={passage.text}
+              name={`${passage.article}, ${section}`}
+            >
+              <PassageText text={passage.text} />
+            </Foldable>
+            <p className="ta-match-source">
+              <PassageLink passage={passage} />
+            </p>
+          </section>
+        )
+      })}
+      {others > 0 && (
+        <button
+          type="button"
+          className="ta-back"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {all
+            ? 'Show only the best passage'
+            : others === 1
+              ? 'Show 1 more passage'
+              : `Show ${others} more passages`}
+          <span className="sr-only"> about {name}</span>
+        </button>
+      )}
+    </>
   )
 }

@@ -113,7 +113,7 @@ The daily limits give the same page. It is not an error.
 | `advisory_status`              | `ok`, `domestic`, `no_country`, `none_found` (does not mean safe) or `unavailable`                                            |
 | `advisory.issued_at`           | Midnight UTC. Shown in UTC, or it would be a day early in America                                                             |
 | `advisory.stale`               | The list could not be read for some days: the page adds `checked_at`                                                          |
-| `matches`                      | 1 to 3 passages, best first                                                                                                   |
+| `matches`                      | 1 to 3 passages, best first. The page opens with the best one                                                                 |
 
 ### Refusals
 
