@@ -23,6 +23,7 @@ export const contentQueryKeys = {
 
 const jsonContentType = 'application/json'
 const publicContentRevalidateSeconds = 300
+const contentTimeoutMs = 10_000
 
 export const getDocsPage = cache(async (path?: string) => {
   if (!path) {
@@ -36,15 +37,24 @@ export const getLegalPage = cache(async (page: string) => {
   return contentGet<LegalPage>(contentApiPaths.legalPage(encodePath(page)))
 })
 
-async function contentGet<TResponse>(path: string) {
+/**
+ * Public data, read by the website's server and kept for a few minutes.
+ * `fresh` asks the API every time, for a reply that few visitors share.
+ */
+export async function contentGet<TResponse>(
+  path: string,
+  { fresh = false }: { fresh?: boolean } = {},
+) {
   const response = await fetch(contentUrl(path), {
     method: 'GET',
     headers: {
       Accept: jsonContentType,
     },
-    next: {
-      revalidate: publicContentRevalidateSeconds,
-    },
+    // a page says that the API is away instead of waiting for it
+    signal: AbortSignal.timeout(contentTimeoutMs),
+    ...(fresh
+      ? { cache: 'no-store' }
+      : { next: { revalidate: publicContentRevalidateSeconds } }),
   })
 
   if (!response.ok) {

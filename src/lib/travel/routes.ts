@@ -1,67 +1,43 @@
 import { frontendPaths } from '@/config/paths'
-import { allAnswers } from '@/fixtures/travel'
 
-/**
- * How an answer page stands. Until the API is wired in, `?state=` shows each
- * one; `api-needs.md` says which reply leads to which.
- */
-export const answerStates = [
-  'complete',
-  'streaming',
-  'search-only',
-  'limited',
-  'loading',
-  'error',
-  'rate-limited',
-] as const
-export type AnswerState = (typeof answerStates)[number]
+type Param = string | string[] | null | undefined
 
-type Param = string | string[] | undefined
-const first = (value: Param) => (Array.isArray(value) ? value[0] : value)
-
-export function parseAnswerState(value: Param): AnswerState {
-  const state = first(value)
-  return answerStates.find((known) => known === state) ?? 'complete'
-}
+/** The API's limit for a question. */
+export const questionMaxLength = 400
 
 export function paramText(value: Param) {
-  return first(value)?.trim().slice(0, 400) || undefined
+  const text = Array.isArray(value) ? value[0] : value
+  return text?.trim() || undefined
 }
 
-function withQuery(path: string, values: Record<string, string | undefined>) {
+/** A month in an address, 1 to 12, as the month's index. */
+export function paramMonth(value: Param) {
+  const month = Number(paramText(value))
+  return Number.isInteger(month) && month >= 1 && month <= 12 ? month - 1 : null
+}
+
+function withQuery(
+  path: string,
+  values: Record<string, string | number | null | undefined>,
+) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(values))
-    if (value) query.set(key, value)
+    if (value) query.set(key, String(value))
   return query.size ? `${path}?${query}` : path
 }
 
 export const travelPaths = {
   home: frontendPaths.home,
   changes: frontendPaths.changes,
-  answer: (q: string, state?: AnswerState) =>
-    withQuery(frontendPaths.answer, {
-      q,
-      state: state === 'complete' ? undefined : state,
+  /** Asks the question when it opens. */
+  ask: (question: string) => withQuery(frontendPaths.answer, { q: question }),
+  /** Reads a finished answer, and asks again when it is no longer kept. */
+  answer: (id: string, question?: string) =>
+    withQuery(frontendPaths.answer, { q: question, id }),
+  /** `month` counts from 1, as in the API. */
+  place: (id: string, from?: { answer: string; month: number | null }) =>
+    withQuery(frontendPaths.place(id), {
+      answer: from?.answer,
+      month: from?.month,
     }),
-  unanswered: (ask: string) => withQuery(frontendPaths.answer, { ask }),
-  place: (slug: string, q?: string) =>
-    withQuery(frontendPaths.place(slug), { q }),
-}
-
-/**
- * Where a typed question goes while answers are samples: a sample question
- * plays its answer, anything else has no passages and gets the honest state.
- */
-export function askPath(question: string) {
-  const plain = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim()
-  const known = allAnswers.find(
-    (answer) => plain(answer.question) === plain(question),
-  )
-  return known
-    ? travelPaths.answer(known.id, 'streaming')
-    : travelPaths.unanswered(question.trim())
 }

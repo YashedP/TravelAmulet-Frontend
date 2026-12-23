@@ -1,34 +1,32 @@
 import type { MouseEvent, ReactNode } from 'react'
 
-import { getPassage, type Citation } from '@/fixtures/travel'
-
 /**
  * A cited sentence. It is a real link to the source, so it wraps like text and
  * opens in a new tab as links do; a plain press shows the passage in the page.
  */
 export function CiteLink({
-  cite,
+  href,
   active,
   onPick,
-  className,
   children,
 }: {
-  cite: Citation
+  /** Where the passage stands on its own site. */
+  href: string
   active: boolean
-  onPick: () => void
-  className: string
+  /** `keyboard` when no pointer was used. */
+  onPick: (from: HTMLElement, keyboard: boolean) => void
   children: ReactNode
 }) {
   return (
     <a
-      href={getPassage(cite.passage).url}
-      className={className}
+      href={href}
+      className="ta-claim"
       aria-expanded={active}
-      onClick={(event: MouseEvent) => {
+      onClick={(event: MouseEvent<HTMLElement>) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           return
         event.preventDefault()
-        onPick()
+        onPick(event.currentTarget, event.detail === 0)
       }}
     >
       {children}

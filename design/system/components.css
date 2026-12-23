@@ -20,6 +20,22 @@
     text-decoration-thickness: 2px;
   }
 }
+.ta .ta-skip {
+  position: absolute;
+  z-index: 40;
+  top: 8px;
+  left: 8px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ta-ink);
+  color: #fff;
+}
+.ta .ta-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+.ta main:focus {
+  outline: none;
+}
 .ta-page {
   width: min(100% - 40px, 1344px);
   margin-inline: auto;
@@ -56,7 +72,7 @@
   font-size: var(--ta-t-small);
 }
 .ta-foot p {
-  max-width: 640px;
+  max-width: 700px;
 }
 .ta-foot nav {
   display: flex;
@@ -213,6 +229,10 @@
   color: #fff;
   font-weight: 650;
 }
+.ta-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .ta-button:not(:disabled):hover {
   background: #353950;
 }
@@ -233,6 +253,9 @@
   margin-top: 14px;
   font-size: var(--ta-t-lead);
   line-height: 1.45;
+}
+.ta-home-plain {
+  grid-template-columns: minmax(0, 640px);
 }
 .ta-try {
   margin-top: 30px;
@@ -295,7 +318,7 @@
 .ta-recent th a {
   font-weight: 650;
 }
-.ta-recent td:nth-last-child(-n + 2) {
+.ta-recent td:last-child {
   white-space: nowrap;
 }
 .ta-recent td:last-child {
@@ -561,6 +584,93 @@
   text-underline-offset: 0.2em;
 }
 
+/* the guide's own words: paragraphs and lists, folded when they are long */
+.ta-passage > * + * {
+  margin-top: 0.6em;
+}
+.ta-passage ul {
+  display: grid;
+  gap: 0.35em;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.ta-passage[data-folded] {
+  max-height: 7.5lh;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 calc(100% - 2.2lh), transparent);
+}
+.ta-credit {
+  margin-top: 14px;
+  font-size: var(--ta-t-small);
+}
+
+/* search only: each place beside the passages that brought it here */
+.ta-matches-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 16px;
+  margin-top: 26px;
+}
+.ta-matches {
+  margin-top: 18px;
+  border-radius: var(--ta-radius);
+  background: var(--ta-panel);
+}
+.ta-matches > li {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 440px;
+  gap: 16px 36px;
+  padding: 24px;
+}
+.ta-matches-plain > li {
+  grid-template-columns: 300px minmax(0, 74ch);
+  gap: 16px 56px;
+}
+.ta-matches > li + li {
+  border-top: 1px solid var(--ta-rule);
+}
+.ta-matches h2 {
+  font: 700 var(--ta-t-place) / 1.15 var(--ta-head);
+  letter-spacing: -0.02em;
+}
+.ta-matches h3 {
+  margin-bottom: 4px;
+  font: 700 17px / 1.35 var(--ta-head);
+}
+.ta-match-place h2 + p {
+  margin-top: 4px;
+}
+.ta-match-advice {
+  margin-top: 10px;
+  font-size: var(--ta-t-small);
+}
+.ta-match-says section + section {
+  margin-top: 20px;
+}
+.ta-match-says .ta-passage {
+  font-size: 17px;
+  line-height: 1.6;
+}
+.ta-match-source {
+  font-size: var(--ta-t-small);
+}
+
+/* where a place is, from the continent down */
+.ta-above ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 8px;
+}
+.ta-above li + li::before {
+  content: '\203a';
+  margin-right: 8px;
+}
+.ta-above + .ta-question {
+  margin-top: 6px;
+}
+
 /* place page */
 .ta-chart {
   margin-top: 26px;
@@ -697,6 +807,29 @@
 }
 .ta-back {
   min-height: 44px;
+}
+.ta-back + .ta-back {
+  margin-left: 18px;
+}
+.ta-trip-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ta-trip-name label {
+  flex: 1 1 260px;
+}
+.ta-trip-name input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #7b829a;
+  border-radius: 12px;
+  background: var(--ta-panel);
+}
+.ta-trip-name .ta-back {
+  margin: 0;
 }
 .ta-crumb {
   margin-top: 8px;
@@ -905,12 +1038,52 @@
   .ta-says dl > div {
     grid-template-columns: minmax(0, 1fr);
   }
+  .ta-matches-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    justify-content: space-between;
+    margin: 14px -20px 0;
+    padding: 4px 20px;
+    background: var(--ta-ground);
+  }
+  .ta-matches {
+    display: grid;
+    gap: 10px;
+    margin: 8px -8px 0;
+    background: none;
+  }
+  .ta-matches-plain {
+    margin-top: 18px;
+  }
+  .ta-matches > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 14px 12px;
+    border-radius: 14px;
+    background: var(--ta-panel);
+  }
+  .ta-matches > li + li {
+    border: 0;
+  }
+  .ta-match-year {
+    order: 1;
+  }
+  .ta-match-says {
+    order: 2;
+  }
+  .ta-match-says .ta-passage {
+    font-size: var(--ta-t-body);
+  }
   .ta-recent table,
   .ta-recent tbody,
   .ta-recent tr {
     display: block;
   }
   .ta-recent tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
     padding: 12px 16px;
   }
   .ta-recent tr + tr {
@@ -923,8 +1096,8 @@
     display: block;
     padding: 0;
   }
-  .ta-recent td:last-child {
-    text-align: left;
+  .ta-recent th {
+    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

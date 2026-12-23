@@ -1,148 +1,208 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import type { Answer as AnswerData } from '@/fixtures/travel'
-import { answerLimit } from '@/fixtures/travel'
-import { formatTime, monthLabel } from '@/lib/travel/format'
-import { travelPaths, type AnswerState } from '@/lib/travel/routes'
-import { useAnswerStream } from '@/lib/travel/use-answer-stream'
+import type { AnswerView } from '@/lib/api/travel'
+import { formatLocalTime, monthLabel } from '@/lib/travel/format'
+import { travelPaths } from '@/lib/travel/routes'
 
 import { AnswerTable } from './answer-table'
 import { CiteLink } from './cite-link'
+import { Matches } from './matches'
 import { Notice } from './notice'
 import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
 
-type Shown = Extract<
-  AnswerState,
-  'complete' | 'streaming' | 'search-only' | 'limited'
->
+const plural = (count: number) => (count === 1 ? '1 place' : `${count} places`)
 
+/** What a screen reader is told, once for each step and not for each claim. */
+function progress({ stage, answer }: AnswerView) {
+  const found = plural(answer.places.length)
+  if (stage === 'writing' && answer.mode === 'written')
+    return `Found ${found}. Writing the answer.`
+  if (stage === 'done')
+    return answer.mode === 'written'
+      ? `The answer is ready, with ${found}.`
+      : `Found ${found}.`
+  return ''
+}
+
+function SearchOnlyNotice({ answer }: { answer: AnswerView['answer'] }) {
+  const { reason, resets_at: resets } = answer
+  const back = resets
+    ? ` Written answers return at ${formatLocalTime(resets)}.`
+    : ''
+  if (reason === 'daily_limit')
+    return (
+      <Notice title="Today’s limit for written answers is reached.">
+        These are the closest matches in the travel guide.{back}
+      </Notice>
+    )
+  if (reason === 'visitor_limit')
+    return (
+      <Notice title="You have used today’s written answers.">
+        These are the closest matches in the travel guide.{back}
+      </Notice>
+    )
+  return (
+    <Notice title="Written answers are not available yet.">
+      These are the closest matches in the travel guide. Search cannot check a
+      budget, a date or safety, so read before you choose.
+    </Notice>
+  )
+}
+
+/** An answer with places, whole or still arriving. */
 export function Answer({
-  answer,
-  state,
+  view,
+  again,
   saved = false,
 }: {
-  answer: AnswerData
-  state: Shown
+  view: AnswerView
+  /** Asks the question again, when its answer was cut off. */
+  again?: () => void
   /** Opened from saved trips: it is kept already. */
   saved?: boolean
 }) {
-  const searchOnly = state === 'search-only' || state === 'limited'
-  const stream = useAnswerStream(answer, state === 'streaming')
-  const [month, setMonth] = useState<number | null>(answer.month)
+  const { answer, stage } = view
+  const written = answer.mode === 'written'
+  const asked = answer.month === null ? null : answer.month - 1
+  const [month, setMonth] = useState<number | null>(asked)
   const [need, setNeed] = useState<string | null>(null)
   const [source, setSource] = useState<OpenSource | null>(null)
   const open = (next: OpenSource) =>
     setSource(source?.key === next.key ? null : next)
-  const asked = answer.month === null ? null : monthLabel(answer.month)
+  const askedName = asked === null ? null : monthLabel(asked)
   // the question follows the month being looked at
   const now = (text: string) =>
-    asked && month !== null ? text.replace(asked, monthLabel(month)) : text
+    askedName && month !== null
+      ? text.replace(askedName, monthLabel(month))
+      : text
 
   return (
     <>
       <h1 className="ta-question">
-        {searchOnly
-          ? answer.question
-          : answer.phrases.map((phrase) =>
-              phrase.need ? (
+        {written && answer.phrases.length > 0
+          ? answer.phrases.map(({ text, need_id: id }, index) =>
+              id ? (
                 <a
-                  key={phrase.text}
-                  href={`#need-${phrase.need}`}
+                  key={index}
+                  href={`#need-${id}`}
                   className="ta-phrase"
-                  aria-current={need === phrase.need ? 'true' : undefined}
+                  aria-current={need === id ? 'true' : undefined}
                   onClick={(event) => {
                     event.preventDefault()
-                    setNeed(need === phrase.need ? null : phrase.need!)
+                    setNeed(need === id ? null : id)
                   }}
                 >
-                  {now(phrase.text)}
+                  {now(text)}
                 </a>
               ) : (
-                <span key={phrase.text}>{phrase.text}</span>
+                <span key={index}>{text}</span>
               ),
-            )}
+            )
+          : answer.question}
       </h1>
-      {state === 'search-only' && (
-        <Notice title="Written answers are unavailable right now.">
-          These are the places and passages that match best.
-        </Notice>
-      )}
-      {state === 'limited' && (
-        <Notice title="Today’s limit for written answers is reached.">
-          These are search results only. Written answers return at{' '}
-          {formatTime(answerLimit.resetsAt)}.
-        </Notice>
-      )}
-      <p className="ta-status" role="status">
-        {stream.phase === 'searching' && 'Reading the travel guide'}
+      <p className="sr-only" role="status">
+        {progress(view)}
       </p>
-      {!searchOnly && stream.lead.length > 0 && (
-        <p className="ta-lead">
-          {stream.lead.map((segment, index) =>
-            segment.cite ? (
-              <CiteLink
-                key={index}
-                className="ta-claim"
-                cite={segment.cite}
-                active={source?.key === `lead-${index}`}
-                onPick={() =>
-                  open({
-                    key: `lead-${index}`,
-                    claim: segment.text,
-                    cite: segment.cite!,
-                  })
-                }
-              >
-                {segment.text}
-              </CiteLink>
-            ) : (
-              <span key={index}>{segment.text}</span>
-            ),
-          )}
+      {stage === 'cut-off' ? (
+        <Notice
+          alert
+          title="The connection broke before the answer was finished."
+          action={
+            again && (
+              <button type="button" className="ta-button" onClick={again}>
+                Ask again
+              </button>
+            )
+          }
+        >
+          These are the places that were found.
+        </Notice>
+      ) : (
+        !written && <SearchOnlyNotice answer={answer} />
+      )}
+      {written && stage === 'writing' && answer.lead.length === 0 && (
+        <p className="ta-status" aria-hidden="true">
+          Writing the answer
         </p>
       )}
-      {(searchOnly || stream.phase === 'done') && (
+      {written && answer.lead.length > 0 && (
+        <p className="ta-lead">
+          {answer.lead.map(({ index, text, cite }): ReactNode => {
+            const passage = cite && answer.passages[cite.passage_id]
+            if (!cite || !passage) return <span key={index}>{text}</span>
+            const key = `lead-${index}`
+            return (
+              <CiteLink
+                key={index}
+                href={passage.url}
+                active={source?.key === key}
+                onPick={(from, keyboard) =>
+                  open({ key, claim: text, cite, passage, from, keyboard })
+                }
+              >
+                {text}
+              </CiteLink>
+            )
+          })}
+        </p>
+      )}
+      {stage !== 'writing' && (
         <div className="ta-actions">
-          {!searchOnly && !saved && <SaveTrip answer={answer.id} />}
+          {written && !saved && <SaveTrip answerId={answer.id} />}
           <Link href={travelPaths.home}>Ask another question</Link>
+          {answer.cached && (
+            <span>
+              Answered at {formatLocalTime(answer.created_at)}, for the same
+              question
+            </span>
+          )}
         </div>
       )}
-      {month !== answer.month && (
+      {month !== asked && (
         <p className="ta-note">
           Temperatures are for {monthLabel(month)}.
-          {asked && ` The answer was written for ${asked}.`}
+          {askedName &&
+            (written
+              ? ` The answer was written for ${askedName}.`
+              : ` You asked about ${askedName}.`)}
           <button
             type="button"
             className="ta-back"
-            onClick={() => setMonth(answer.month)}
+            onClick={() => setMonth(asked)}
           >
-            Back to {asked ?? 'the whole year'}
+            Back to {askedName ?? 'the whole year'}
           </button>
         </p>
       )}
-      <AnswerTable
-        answer={answer}
-        searchOnly={searchOnly}
-        written={stream.claims}
-        month={month}
-        setMonth={setMonth}
-        need={need}
-        setNeed={setNeed}
-        open={source?.key ?? null}
-        onOpen={open}
-      />
-      {!searchOnly && stream.phase === 'done' && answer.notChecked && (
+      {written ? (
+        <AnswerTable
+          answer={answer}
+          done={stage === 'done'}
+          month={month}
+          setMonth={setMonth}
+          need={need}
+          setNeed={setNeed}
+          open={source?.key ?? null}
+          onOpen={open}
+        />
+      ) : (
+        <Matches answer={answer} month={month} setMonth={setMonth} />
+      )}
+      {written && stage === 'done' && answer.not_checked && (
         <p className="ta-note">
           <span>
-            <b>Not checked:</b> {answer.notChecked}
+            <b>Not checked:</b> {answer.not_checked}
           </span>
         </p>
       )}
-      <SourcePanel source={source} onClose={() => setSource(null)} />
+      <SourcePanel
+        source={written ? source : null}
+        onClose={() => setSource(null)}
+      />
     </>
   )
 }

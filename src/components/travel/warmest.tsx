@@ -3,27 +3,30 @@
 import Link from 'next/link'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { featuredPlaces, getPlace } from '@/fixtures/travel'
+import type { ApiFeaturedPlace } from '@/lib/api/travel-types'
 import { monthNames } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
+import { ClimateSource } from './climate'
 import { MonthScope, MonthStepper, YearStrip } from './months'
-
-const places = featuredPlaces
-  .map(getPlace)
-  .flatMap(({ climate, ...place }) => (climate ? [{ ...place, climate }] : []))
 
 /**
  * A spread of places, warmest first for the chosen month. Choosing another
  * month slides the frames across the year and the rows to their new order.
  */
-export function Warmest({ start }: { start: number }) {
+export function Warmest({
+  places,
+  start,
+}: {
+  places: readonly ApiFeaturedPlace[]
+  start: number
+}) {
   const [month, setMonth] = useState(start)
   const list = useRef<HTMLOListElement>(null)
   const tops = useRef(new Map<string, number>())
   const ranked = [...places].sort(
     (a, b) =>
-      b.climate.months[month]!.highC - a.climate.months[month]!.highC ||
+      b.climate.months[month]!.high_c - a.climate.months[month]!.high_c ||
       a.name.localeCompare(b.name),
   )
 
@@ -60,8 +63,10 @@ export function Warmest({ start }: { start: number }) {
       <MonthScope month={month}>
         <ol ref={list}>
           {ranked.map((place) => (
-            <li key={place.slug} data-place={place.slug}>
-              <Link href={travelPaths.place(place.slug)}>{place.name}</Link>
+            <li key={place.id} data-place={place.id}>
+              <Link prefetch={false} href={travelPaths.place(place.id)}>
+                {place.name}
+              </Link>
               <YearStrip
                 climate={place.climate}
                 month={month}
@@ -71,6 +76,7 @@ export function Warmest({ start }: { start: number }) {
           ))}
         </ol>
       </MonthScope>
+      {places[0] && <ClimateSource climate={places[0].climate} />}
     </section>
   )
 }

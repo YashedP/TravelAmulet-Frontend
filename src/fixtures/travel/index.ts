@@ -37,23 +37,14 @@ export function getPlace(slug: string): Place {
 
 export const placeSlugs: readonly string[] = Object.keys(places)
 
-/** The first answer that ranks a place, for the place page's own question. */
-export function answerForPlace(slug: string, preferred?: string) {
-  const ranks = (answer: Answer) =>
-    answer.places.some((entry) => entry.place === slug)
-  const asked = getAnswer(preferred)
-  return asked && ranks(asked) ? asked : allAnswers.find(ranks)
-}
-
 /** The day someone kept two of the sample answers. */
 export const savedTrips: readonly SavedTrip[] = [
   { id: 'trip-climbing', answer: 'climbing', savedAt: '2026-12-22T18:40:00Z' },
   { id: 'trip-japan', answer: 'japan', savedAt: '2026-12-20T09:15:00Z' },
 ]
 
-/** Sample limits, in the shape the API reports them. */
+/** When the sample's daily limit ends. */
 export const answerLimit = { resetsAt: '2026-12-24T00:00:00Z' } as const
-export const questionLimit = { retryAt: '2026-12-23T14:05:00Z' } as const
 
 /** Places the home page ranks by warmth: a spread of climates. */
 export const featuredPlaces: readonly string[] = [

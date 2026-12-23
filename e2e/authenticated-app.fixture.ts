@@ -1,5 +1,7 @@
 import { expect, test as base, type Route } from '@playwright/test'
 
+import { apiTrip, apiTrips } from '../src/fixtures/travel/api-example'
+
 const apiOrigin = 'http://127.0.0.1:8090'
 const now = '2026-07-25T20:00:00Z'
 
@@ -180,13 +182,25 @@ async function fulfillAPIRequest(route: Route) {
   const request = route.request()
   const url = new URL(request.url())
 
+  // the product's public routes are answered by e2e/travel-api.ts
+  if (/^\/v1\/(answers|places|changes)(\/|$)/.test(url.pathname)) {
+    await route.continue()
+    return true
+  }
+
   if (request.method() !== 'GET') {
     return false
   }
 
+  // a sample trip, for tests that only open the page
+  const trip = apiTrip(url.pathname.replace('/v1/trips/', ''))
+  if (trip) return fulfill(route, trip)
+
   switch (url.pathname) {
     case '/v1/session':
       return fulfill(route, authenticatedSession)
+    case '/v1/trips':
+      return fulfill(route, { items: apiTrips(), next_cursor: null })
     case '/v1/account/sign-in-methods':
       return fulfill(route, {
         password: { enabled: true },

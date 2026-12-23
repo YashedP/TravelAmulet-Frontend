@@ -1,10 +1,4 @@
-import type {
-  Advisory,
-  Answer,
-  Citation,
-  Climate,
-  MonthWeather,
-} from '@/fixtures/travel'
+import type { ApiAdvisory, ApiClimate, ApiMonth } from '@/lib/api/travel-types'
 
 export const monthNames = [
   'January',
@@ -38,21 +32,21 @@ export function wetDaysLabel(days: number) {
  * The climate in words. For one month: "90°F days, 74°F nights, 12 wet days".
  * For the whole year: "Days from 26°F in January to 64°F in July".
  */
-export function climateLine({ months }: Climate, month: number | null) {
+export function climateLine({ months }: ApiClimate, month: number | null) {
   const one = month === null ? undefined : months[month]
   if (one)
-    return `${fahrenheit(one.highC)}°F days, ${fahrenheit(one.lowC)}°F nights, ${wetDaysLabel(one.wetDays)}`
-  const at = (pick: (a: MonthWeather, b: MonthWeather) => boolean) =>
+    return `${fahrenheit(one.high_c)}°F days, ${fahrenheit(one.low_c)}°F nights, ${wetDaysLabel(one.wet_days)}`
+  const at = (pick: (a: ApiMonth, b: ApiMonth) => boolean) =>
     months.reduce(
       (best, weather, index) => (pick(weather, months[best]!) ? index : best),
       0,
     )
-  const coldest = at((a, b) => a.highC < b.highC)
-  const warmest = at((a, b) => a.highC > b.highC)
-  return `Days from ${fahrenheit(months[coldest]!.highC)}°F in ${monthNames[coldest]} to ${fahrenheit(months[warmest]!.highC)}°F in ${monthNames[warmest]}`
+  const coldest = at((a, b) => a.high_c < b.high_c)
+  const warmest = at((a, b) => a.high_c > b.high_c)
+  return `Days from ${fahrenheit(months[coldest]!.high_c)}°F in ${monthNames[coldest]} to ${fahrenheit(months[warmest]!.high_c)}°F in ${monthNames[warmest]}`
 }
 
-export function advisoryLabel({ level, label }: Advisory) {
+export function advisoryLabel({ level, label }: ApiAdvisory) {
   return `Level ${level}: ${label.charAt(0)}${label.slice(1).toLowerCase()}`
 }
 
@@ -77,41 +71,22 @@ export function formatTime(value: string) {
   return `${clock.format(new Date(value))} UTC`
 }
 
+const localClock = new Intl.DateTimeFormat('en', {
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+/** In the visitor's own time zone, so only for text the browser writes. */
+export function formatLocalTime(value: string | number) {
+  return localClock.format(new Date(value))
+}
+
+/** The path of headings, `Get in > By plane`, as it is read. */
+export function sectionLabel(section: string) {
+  return section.replaceAll(' > ', ' \u203a ')
+}
+
 export function formatBytes(bytes: number) {
   const amount = Math.abs(bytes).toLocaleString('en')
   return `${amount} characters ${bytes < 0 ? 'removed' : 'added'}`
-}
-
-/** The passage split around the quoted words. */
-export function splitQuote(text: string, quote: string) {
-  const at = text.indexOf(quote)
-  if (!quote || at < 0) return { before: text, quote: '', after: '' }
-  return {
-    before: text.slice(0, at),
-    quote,
-    after: text.slice(at + quote.length),
-  }
-}
-
-/**
- * What stands for a match in the list: the words that matched, or the start of
- * the passage when search knows the passage and not the words.
- */
-export function excerpt(text: string, quote: string) {
-  if (quote) return `“${quote}”`
-  if (text.length <= 180) return `“${text}”`
-  return `“${text.slice(0, text.lastIndexOf(' ', 180))}…”`
-}
-
-/**
- * What search alone can show for a place: up to three passages that matched,
- * with the words that did. Nothing here needs the model.
- */
-export function matchesFor(answer: Answer, place: string): Citation[] {
-  const entry = answer.places.find((item) => item.place === place)
-  const seen = new Set<string>()
-  return (entry?.claims ?? [])
-    .map((claim) => claim.cite)
-    .filter(({ passage }) => !seen.has(passage) && seen.add(passage))
-    .slice(0, 3)
 }

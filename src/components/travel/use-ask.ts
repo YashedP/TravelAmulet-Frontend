@@ -8,14 +8,16 @@ import {
   type KeyboardEvent,
 } from 'react'
 
-import { askPath } from '@/lib/travel/routes'
+import { questionMaxLength, travelPaths } from '@/lib/travel/routes'
 
 /** The question box: Enter asks, Shift+Enter starts a new line. */
-export function useAsk() {
+export function useAsk(start = '') {
   const router = useRouter()
-  const [question, setQuestion] = useState('')
+  const [question, setQuestion] = useState(start)
   const ask = () => {
-    if (question.trim()) router.push(askPath(question))
+    // new lines are for reading while typing; the API takes one line
+    const text = question.replace(/\s+/g, ' ').trim()
+    if (text) router.push(travelPaths.ask(text))
   }
   return {
     form: {
@@ -38,7 +40,7 @@ export function useAsk() {
           ask()
         }
       },
-      maxLength: 400,
+      maxLength: questionMaxLength,
     },
   }
 }

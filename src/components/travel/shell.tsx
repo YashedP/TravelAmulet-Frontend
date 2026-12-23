@@ -22,6 +22,9 @@ export function Shell({ children }: { children: ReactNode }) {
   })
   return (
     <div className="ta">
+      <a className="ta-skip" href="#content">
+        Skip to the content
+      </a>
       <div className="ta-page">
         <header className="ta-top">
           <Link className="ta-brand" href={frontendPaths.home}>
@@ -42,7 +45,9 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </nav>
         </header>
-        <main>{children}</main>
+        <main id="content" tabIndex={-1}>
+          {children}
+        </main>
         <footer className="ta-foot">
           <Credits />
         </footer>

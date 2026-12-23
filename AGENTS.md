@@ -20,22 +20,27 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 - `src/app/(app)/app/`: `/app/trips`, `/app/trips/[id]` and `/app/settings` (titled Account), behind the session boundary.
 - `src/app/(auth)`, `(docs)`, `(legal)`: from the shared boilerplate. `/healthz` answers without asking the API.
 - `src/components/travel/`: the product's components. `Shell` is the one frame around every page.
-- `src/lib/travel/`: routes, formatting, the answer stream, saved trips.
+- `src/lib/travel/`: routes, formatting, passages. `src/lib/api/travel.ts`: asking, saved trips.
+- `deploy/`: what Argo CD runs. The workflow writes the image tag there.
 
 ## Product Design
 
 - One design system. Tokens are in `design/system/tokens.css`, component styles in `design/system/components.css`. The account pages keep the boilerplate's structure in `src/styles/system/`, whose own tokens point at the product's.
 - Colour has two jobs and no others: temperature, always with its number printed, and the yellow marker, only on a sentence and the exact source words that support it.
 - An answer is a table of places against needs, with the year last. The source panel opens over the year, so it never covers or moves a sentence. Under 1100 px one need is shown at a time for all places, and the source is a sheet.
-- Every state has a page: written, being written, search only, daily limit, rate limited, loading, error, no information. `?state=` shows each until the API is wired in.
+- Every state has a page: written, being written, search only, daily limit, rate limited, cut off, loading, error, no information. The questions in `e2e/travel-api.ts` show each on sample data.
+- **Search only is what the live site shows until a model is connected.** It is a list of places beside the guide's own passages, not a table with one column.
 - Motion is triggered once by an action, never tied to scroll position. Never animate rotation or scale of text.
 - Rounds and their screenshots are in `design/round-1/` and `design/round-2/`, references in `design/references/`. Round 1's other two directions run on the branch `design/round-1`.
 
-## Sample Data And The API
+## The API And Sample Data
 
-- The product pages run on `src/fixtures/travel/`. Passages, climate, advisories and edits are real; rankings and written answers are samples. Every claim must quote its passage word for word (`fixtures.test.ts`). Never write a claim its passage does not support.
-- `docs/api-needs.md` is what the interface asks of the API, with types in `src/lib/api/travel-types.ts`. After changing the sample data run `bun scripts/api-examples.ts`; a test fails when the document is out of date.
-- Saved trips live in memory (`src/lib/travel/trips.ts`) until the API holds them. Its query keys are the ones to keep.
+- `docs/api-needs.md` says how the website uses the API, with types in `src/lib/api/travel-types.ts`, browser calls in `src/lib/api/travel.ts` and server calls in `src/lib/api/travel-server.ts`. Components take the API's own shapes.
+- Public pages (home, a place, changes) are read by the website's server. A place page has no `loading.tsx`, so an unknown place is a real 404.
+- **A question is never asked twice on its own.** It costs part of the visitor's allowance: no retry, no refetch. The finished answer's id joins the address, and a reload reads it.
+- Show the climate's source with its link wherever its numbers stand (`ClimateSource`), and the advisory with its date.
+- `src/fixtures/travel/` holds sample data for tests only; nothing in `src/app` or `src/components` imports it. Passages, climate, advisories and edits are real; rankings and written answers are samples. Every claim must quote its passage word for word (`fixtures.test.ts`). Never write a claim its passage does not support.
+- After changing the sample data run `bun scripts/api-examples.ts`; a test fails when the document is out of date.
 
 ## Specialization Workflow
 

@@ -1,3 +1,8 @@
+import type { Page } from '@playwright/test'
+
+import { allAnswers, getAnswer } from '../src/fixtures/travel'
+import { apiAnswer, apiTrips } from '../src/fixtures/travel/api-example'
+import type { ApiTripSummary } from '../src/lib/api/travel-types'
 import {
   appOrigin,
   expect,
@@ -11,13 +16,99 @@ import {
   isPhone,
 } from './helpers'
 
-const question =
-  'Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone'
+const question = getAnswer('climbing')!.question
+/** Asks a question; e2e/travel-api.ts decides what comes back. */
+const ask = (text: string) => `/answer?${new URLSearchParams({ q: text })}`
+const kept = (id: string) => `/answer?id=ans_${id}`
 
-const asGuest = (page: import('@playwright/test').Page) =>
+const asGuest = (page: Page) =>
   page.route(`${apiOrigin}/v1/session`, (route) =>
     route.fulfill({ headers: corsHeaders(appOrigin), json: guestSession }),
   )
+
+/** Saved trips for one page, as the API keeps them. */
+async function mockTrips(page: Page, start = apiTrips()) {
+  let trips = start
+  const removed = new Map<string, ApiTripSummary>()
+  const calls: string[] = []
+  await page.route(`${apiOrigin}/v1/trips**`, async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const [, , , id, action] = url.pathname.split('/')
+    const method = request.method()
+    calls.push(`${method} ${url.pathname}`)
+    const headers = {
+      ...corsHeaders(appOrigin),
+      'access-control-allow-headers': 'content-type, x-csrf-token',
+      'access-control-allow-methods': 'GET, POST, PATCH, DELETE',
+    }
+    const reply = (status: number, json?: unknown) =>
+      route.fulfill({
+        status,
+        headers: {
+          ...headers,
+          'content-type':
+            status < 400 ? 'application/json' : 'application/problem+json',
+        },
+        body: json === undefined ? '' : JSON.stringify(json),
+      })
+    const problem = (status: number, code: string) =>
+      reply(status, { type: 'about:blank', title: code, status, code })
+    if (method === 'OPTIONS') return reply(204)
+    if (method !== 'GET' && request.headers()['x-csrf-token'] === undefined)
+      return problem(403, 'invalid_csrf_token')
+    const trip = trips.find((item) => item.id === id)
+    if (method === 'GET' && !id)
+      return reply(200, { items: trips, next_cursor: null })
+    if (method === 'POST' && !id) {
+      const answerId = (request.postDataJSON() as { answer_id: string })
+        .answer_id
+      const answer = allAnswers
+        .map(apiAnswer)
+        .find((item) => item.id === answerId)
+      if (!answer) return problem(404, 'answer_not_found')
+      const saved: ApiTripSummary = {
+        ...start[0]!,
+        id: `trip-${answerId}`,
+        name: null,
+        answer_id: answerId,
+        question: answer.question,
+        saved_at: '2026-12-23T15:00:00Z',
+      }
+      trips = [saved, ...trips]
+      return reply(201, saved)
+    }
+    if (method === 'POST' && action === 'restore') {
+      const back = removed.get(id!)
+      if (!back) return problem(404, 'trip_not_found')
+      trips = [back, ...trips]
+      return reply(200, back)
+    }
+    if (!trip) return problem(404, 'trip_not_found')
+    if (method === 'DELETE') {
+      removed.set(trip.id, trip)
+      trips = trips.filter((item) => item !== trip)
+      return reply(204)
+    }
+    if (method === 'PATCH') {
+      const { name } = request.postDataJSON() as { name: string | null }
+      const renamed = { ...trip, name }
+      trips = trips.map((item) => (item === trip ? renamed : item))
+      return reply(200, renamed)
+    }
+    return reply(200, {
+      id: trip.id,
+      name: trip.name,
+      saved_at: trip.saved_at,
+      answer: allAnswers
+        .map(apiAnswer)
+        .find((item) => item.id === trip.answer_id),
+    })
+  })
+  return calls
+}
+
+const h1 = (page: Page) => page.getByRole('heading', { level: 1 })
 
 test('a typed question is answered, and its source opens at the quoted words @phone', async ({
   page,
@@ -26,13 +117,13 @@ test('a typed question is answered, and its source opens at the quoted words @ph
   await page.goto('/')
   await page.getByLabel('Where do you want to go?').fill(question)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/q=climbing&state=streaming/)
-  // places and weather stand before the writing is done
-  await expect(page.getByText('Reading the travel guide')).toBeVisible()
+  await expect(page).toHaveURL(/\/answer\?q=Somewhere/)
   await expect(
     page.getByRole('link', { name: 'Ton Sai', exact: true }),
   ).toBeVisible()
   await expect(page.getByText('Not checked:')).toBeVisible({ timeout: 15_000 })
+  // a reload reads the finished answer instead of asking again
+  await expect(page).toHaveURL(/&id=ans_climbing$/)
 
   const claim = page.getByRole('link', { name: /Bolts rust near the sea/ })
   await claim.click()
@@ -69,7 +160,7 @@ test('a narrow answer compares one criterion for every place @phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/answer?q=climbing')
+  await page.goto(kept('climbing'))
   const shown = page.locator('.ta-need[data-shown]:visible')
   await expect(shown).toHaveCount(5)
   await expect(page.locator('.ta-strip:visible')).toHaveCount(5)
@@ -91,53 +182,213 @@ test('a narrow answer compares one criterion for every place @phone', async ({
   await expectNoDocumentOverflow(page)
 })
 
-test('search-only and the daily limit show quotes and say why @phone', async ({
+test('without the model the guide speaks for itself @phone', async ({
   page,
 }) => {
-  for (const [state, words] of [
-    ['search-only', 'Written answers are unavailable right now.'],
-    ['limited', 'Today’s limit for written answers is reached.'],
+  for (const [text, words] of [
+    ['model away', 'Written answers are not available yet.'],
+    ['daily limit', 'Today’s limit for written answers is reached.'],
+    ['visitor limit', 'You have used today’s written answers.'],
   ]) {
-    await page.goto(`/answer?q=climbing&state=${state}`)
+    await page.goto(ask(text!))
     await expect(page.getByText(words!)).toBeVisible()
-    await expect(page.getByText('Ton Sai fits best.')).toHaveCount(0)
-    await expect(
-      page.getByRole('link', { name: /“Ton Sai offering as many routes/ }),
-    ).toBeVisible()
+    await expect(page.locator('.ta-matches > li')).not.toHaveCount(0)
+    await expect(page.locator('.ta-table, mark')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
-    await expectNoDocumentOverflow(page)
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Open-Meteo.com' }),
+    ).toBeVisible()
+    await expectNoDocumentOverflow(page, text)
   }
 })
 
-test('loading, errors, limits and unanswerable questions each say what happened @phone', async ({
+test('a real reply without any climate says so once and folds long passages @phone', async ({
   page,
 }) => {
-  for (const [path, words] of [
-    ['/answer?q=climbing&state=loading', 'Reading the travel guide'],
-    ['/answer?q=climbing&state=error', 'The answer could not be loaded.'],
-    [
-      '/answer?q=climbing&state=rate-limited',
-      'Too many questions in a short time.',
-    ],
-    [
-      '/answer?ask=Surfing+in+Tokelau%3F',
-      'I don’t have good information on that.',
-    ],
-  ]) {
-    await page.goto(path!)
-    await expect(page.getByText(words!)).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expectNoDocumentOverflow(page, path)
-  }
-  await page.goto('/answer?q=climbing&state=error')
-  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.goto(ask('live search'))
+  const places = page.locator('.ta-matches > li')
+  await expect(places).toHaveCount(5)
+  await expect(
+    page.getByText('Climate is not available for these places yet.'),
+  ).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Next month' })).toHaveCount(0)
+  const first = places.first()
+  const passage = first.locator('.ta-passage')
+  const folded = (await passage.boundingBox())!.height
+  const more = first.getByRole('button', { name: /^Show the whole passage/ })
+  await more.press('Enter')
+  await expect(first.getByRole('button', { name: /^Show less/ })).toBeFocused()
+  expect((await passage.boundingBox())!.height).toBeGreaterThan(folded)
+  await expect(first.getByText(/US State Department/)).toContainText('issued')
+  await expectNoDocumentOverflow(page)
+})
+
+test('when the model fails, the written text gives way to the matches', async ({
+  page,
+}) => {
+  await page.goto(ask('model fails'))
+  await expect(
+    page.getByText('Written answers are not available yet.'),
+  ).toBeVisible()
+  await expect(page.getByText('Ton Sai fits best.')).toHaveCount(0)
+})
+
+test('places stand while the answer is still being written', async ({
+  page,
+}) => {
+  await page.goto(ask('still writing'))
+  await expect(
+    page.getByRole('link', { name: 'Ton Sai', exact: true }),
+  ).toBeVisible()
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
+  await expect(page.locator('td .ta-wait').first()).toBeVisible()
+  await expect(page.locator('p[role="status"]')).toHaveText(
+    /^Found 5 places\. Writing the answer\.$/,
+  )
+  await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
+})
+
+test.describe('broken streams', () => {
+  // the browser reports each broken stream itself
+  test.use({ expected_http_errors: [`${apiOrigin}/v1/answers`] })
+
+  test('a broken stream keeps its places and never asks again on its own', async ({
+    page,
+    allowResponseStatuses,
+  }) => {
+    allowResponseStatuses(404)
+    let asked = 0
+    page.on('request', (request) => {
+      if (request.method() === 'POST') asked++
+    })
+    for (const text of ['breaks after places', 'fails after places']) {
+      asked = 0
+      await page.goto(ask(text))
+      await expect(
+        page.getByText('The connection broke before the answer was finished.'),
+      ).toBeVisible()
+      await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+      await page.waitForTimeout(300)
+      expect(asked).toBe(1)
+      await page.getByRole('button', { name: 'Ask again' }).click()
+      await expect.poll(() => asked).toBe(2)
+    }
+    // nothing had come yet
+    await page.goto(ask('breaks early'))
+    await expect(
+      page.getByText('The connection broke before any place was found.'),
+    ).toBeVisible()
+    // only the end was lost, and the API still has the answer
+    await page.goto(ask('breaks late'))
+    await expect(page.getByText('Not checked:')).toBeVisible()
+  })
+})
+
+test('leaving stops the question, and coming back asks it again', async ({
+  page,
+}) => {
+  const failed: string[] = []
+  page.on('requestfailed', (request) => failed.push(request.method()))
+  await page.goto('/')
+  await page.getByLabel('Where do you want to go?').fill('still writing')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
+  await page.getByRole('link', { name: 'TravelAmulet', exact: true }).click()
+  await expect(h1(page)).toHaveText('Ask in plain English where to go.')
+  await expect.poll(() => failed).toContain('POST')
+  await page.goBack()
+  await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
+})
+
+test('an answer given before says so, and one that is gone is asked again', async ({
+  page,
+  allowResponseStatuses,
+}) => {
+  allowResponseStatuses(404)
+  await page.goto(ask('answered before'))
+  await expect(page.getByText(/^Answered at .*same question$/)).toBeVisible()
+  await page.goto(`${ask(question)}&id=ans_old`)
+  await expect(page.getByText('Not checked:')).toBeVisible()
+  await expect(page).toHaveURL(/&id=ans_climbing$/)
+  await page.goto('/answer?id=ans_old')
+  await expect(h1(page)).toHaveText('This answer is no longer kept')
+  await page.goto('/answer')
+  await expect(h1(page)).toHaveText('Ask a question first')
+})
+
+test('refusals each say what happened and what to do @phone', async ({
+  page,
+  allowResponseStatuses,
+}, testInfo) => {
+  allowResponseStatuses(422, 429, 503)
+  await page.goto(ask('nothing found'))
+  await expect(
+    page.getByText('I don’t have good information on that.'),
+  ).toBeVisible()
+  await page.goto(ask('search away'))
+  await expect(page.getByText('The answer could not be loaded.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  await expectNoDocumentOverflow(page)
+
+  await page.goto(ask('refused'))
+  const box = page.getByLabel('Where do you want to go?')
+  await expect(box).toHaveValue('refused')
+  await expect(box).toHaveAccessibleDescription(
+    'Write the question in one line.',
+  )
+
+  const tooMany = `too many ${testInfo.project.name} ${testInfo.retry} ${Date.now()}`
+  await page.goto(ask(tooMany))
+  await expect(
+    page.getByText('Too many questions in a short time.'),
+  ).toBeVisible()
+  const again = page.getByRole('button', { name: 'Ask again' })
+  // Retry-After was one second
+  await expect(again).toBeEnabled({ timeout: 3000 })
+  await again.click()
+  await expect(page.getByText('Not checked:')).toBeVisible()
+})
+
+test('the source opens and closes from the keyboard @phone', async ({
+  page,
+}, testInfo) => {
+  await page.goto(kept('climbing'))
+  const claim = page
+    .locator('.ta-lead')
+    .getByRole('link', { name: 'over seven hundred bolted routes' })
+  await claim.press('Enter')
+  const source = page.getByRole('dialog', { name: 'Rai Leh' })
+  await expect(
+    source.getByRole('button', { name: 'Close source' }),
+  ).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(
+    source.getByRole('link', { name: 'Open on Wikivoyage' }),
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(source).toHaveCount(0)
+  await expect(claim).toBeFocused()
+  if (isPhone(testInfo)) return
+  // a pointer leaves the reader in the answer
+  await claim.click()
+  await expect(source).toBeVisible()
+  await expect(source.locator(':focus')).toHaveCount(0)
+})
+
+test('the first Tab offers to skip to the content', async ({ page }) => {
+  await page.goto('/changes')
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('link', { name: 'Skip to the content' }),
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
 })
 
 test('choosing a month changes the question, and the home page’s order', async ({
   page,
 }) => {
-  await page.goto('/answer?q=climbing')
+  await page.goto(kept('climbing'))
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'warm in March',
@@ -147,10 +398,14 @@ test('choosing a month changes the question, and the home page’s order', async
     'warm in February',
   )
   await page.goto('/')
+  // the year starts at this month, whichever it is
   const first = page.locator('[data-place]').first()
-  await expect(first).toHaveAttribute('data-place', 'hampi')
+  await page.getByRole('button', { name: 'Next month' }).click()
   const box = (await first.locator('.ta-strip').boundingBox())!
-  await page.mouse.click(box.x + (box.width * 7.5) / 12, box.y + box.height / 2)
+  await page.mouse.click(box.x + (box.width * 1.5) / 12, box.y + box.height / 2)
+  await expect(first).toHaveAttribute('data-place', 'hampi')
+  const now = (await first.locator('.ta-strip').boundingBox())!
+  await page.mouse.click(now.x + (now.width * 7.5) / 12, now.y + now.height / 2)
   await expect(
     page.getByRole('heading', { name: 'Warmest first in August' }),
   ).toBeVisible()
@@ -160,7 +415,7 @@ test('choosing a month changes the question, and the home page’s order', async
 test('a question without a month shows the whole year until one is chosen', async ({
   page,
 }) => {
-  await page.goto('/answer?q=aurora')
+  await page.goto(kept('aurora'))
   await expect(
     page.getByText(/Days from \d+°F in \w+ to 64°F in July/),
   ).toBeVisible()
@@ -172,15 +427,16 @@ test('a question without a month shows the whole year until one is chosen', asyn
 })
 
 test('countries say where their climate was read', async ({ page }) => {
-  await page.goto('/answer?q=surf')
+  await page.goto(kept('surf'))
   await expect(page.getByText('July at La Libertad:')).toBeVisible()
   await expect(page.getByText('July at Santa Catalina:')).toBeVisible()
 })
 
-test('a trip is saved, opened, removed and put back @phone', async ({
+test('a trip is saved, opened, named, removed and put back @phone', async ({
   page,
 }) => {
-  await page.goto('/answer?q=lakes')
+  const calls = await mockTrips(page)
+  await page.goto(kept('lakes'))
   await page.getByRole('button', { name: 'Save trip' }).click()
   await page.getByRole('link', { name: 'your trips' }).click()
   await expect(page).toHaveURL(/\/app\/trips$/)
@@ -192,6 +448,20 @@ test('a trip is saved, opened, removed and put back @phone', async ({
   ).toBeVisible()
   await expect(page.getByText('Bled fits best.')).toBeVisible()
   await page.getByRole('link', { name: 'Saved trips' }).last().click()
+
+  await trips
+    .first()
+    .getByRole('button', { name: /^Rename/ })
+    .click()
+  await page.getByLabel('Name of this trip').fill('Lakes with my sister')
+  await page.keyboard.press('Enter')
+  await expect(
+    trips.first().getByRole('link', { name: 'Lakes with my sister' }),
+  ).toBeVisible()
+  await expect(
+    trips.first().getByRole('button', { name: /^Rename/ }),
+  ).toBeFocused()
+
   await trips
     .first()
     .getByRole('button', { name: /^Remove/ })
@@ -199,14 +469,73 @@ test('a trip is saved, opened, removed and put back @phone', async ({
   await expect(trips).toHaveCount(2)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(trips).toHaveCount(3)
+  expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(2)
   await expectNoDocumentOverflow(page)
+})
+
+test('trips that cannot be saved, read or changed say why', async ({
+  page,
+  allowResponseStatuses,
+}) => {
+  allowResponseStatuses(404, 409, 500)
+  await mockTrips(page)
+  const refuse = (path: string, method: string, status: number, code: string) =>
+    page.route(`${apiOrigin}${path}`, (route) =>
+      route.request().method() === method
+        ? route.fulfill({
+            status,
+            headers: corsHeaders(appOrigin),
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'about:blank',
+              title: code,
+              status,
+              code,
+            }),
+          })
+        : route.fallback(),
+    )
+  await refuse('/v1/trips', 'POST', 409, 'trip_limit_reached')
+  await page.goto(kept('lakes'))
+  await page.getByRole('button', { name: 'Save trip' }).click()
+  await expect(page.getByText(/as many trips as an account/)).toBeVisible()
+
+  await refuse('/v1/trips/*', 'PATCH', 500, 'internal_error')
+  await refuse('/v1/trips/*', 'DELETE', 500, 'internal_error')
+  await page.goto('/app/trips')
+  await page
+    .getByRole('button', { name: /^Rename/ })
+    .first()
+    .click()
+  await page.getByLabel('Name of this trip').fill('Name')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('The name was not saved.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page
+    .getByRole('button', { name: /^Remove/ })
+    .first()
+    .click()
+  await expect(page.getByText('The trip was not removed.')).toBeVisible()
+  await expect(page.locator('.ta-trips > li')).toHaveCount(2)
+
+  await page.goto('/app/trips/unknown')
+  await expect(h1(page)).toHaveText('This trip is not saved')
+  await refuse('/v1/trips?*', 'GET', 500, 'internal_error')
+  await page.goto('/app/trips')
+  await expect(page.getByText('Your trips could not be loaded.')).toBeVisible()
+})
+
+test('no trips yet says how to get one', async ({ page }) => {
+  await mockTrips(page, [])
+  await page.goto('/app/trips')
+  await expect(page.getByText('You have no saved trips.')).toBeVisible()
 })
 
 test('signed out, saving leads to sign-in and trips stay closed', async ({
   page,
 }) => {
   await asGuest(page)
-  await page.goto('/answer?q=lakes')
+  await page.goto(kept('lakes'))
   await page.getByRole('link', { name: 'Sign in to save' }).click()
   await expect(page).toHaveURL(/\/auth$/)
   await page.goto('/app/trips')
@@ -227,7 +556,7 @@ test('a failed session read leaves the product usable and asks once', async ({
       json: {},
     })
   })
-  await page.goto('/answer?q=climbing')
+  await page.goto(kept('climbing'))
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
   await expect(
     page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
@@ -246,17 +575,26 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   allowResponseStatuses,
 }) => {
   allowResponseStatuses(404)
-  await page.goto('/place/hampi')
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Hampi' }),
-  ).toBeVisible()
+  await page.goto('/place/hampi?answer=ans_climbing&month=2')
+  await expect(h1(page)).toHaveText('Hampi')
   await expect(page.locator('mark').first()).toContainText(
     'millions of boulders',
   )
+  await expect(page.getByText('February:')).toBeVisible()
+  await expect(page.getByRole('link', { name: question })).toHaveAttribute(
+    'href',
+    /id=ans_climbing/,
+  )
+  await page.goto('/place/too-large')
+  await expect(page.getByText('No climate for this area.')).toBeVisible()
+  await expect(page.getByText(/one country at a time/)).toBeVisible()
+  expect((await page.goto('/place/atlantis'))?.status()).toBe(404)
   await page.goto('/changes')
-  await expect(
-    page.getByRole('link', { name: 'Sacheon' }).first(),
-  ).toBeVisible()
+  await expect(page.getByText('Sacheon').first()).toBeVisible()
+  const edits = page.locator('.ta-recent tbody tr')
+  await expect(edits).toHaveCount(5)
+  await page.getByRole('button', { name: 'Show older changes' }).click()
+  await expect.poll(() => edits.count()).toBeGreaterThan(5)
   await expectNoDocumentOverflow(page)
   const response = await page.goto('/nowhere')
   expect(response?.status()).toBe(404)
@@ -270,21 +608,23 @@ test('a place, the changes page and a missing page stand in the same frame @phon
 
 test('every page fits every width', async ({ page }) => {
   test.setTimeout(120_000)
+  await mockTrips(page)
   for (const width of [320, 390, 768, 1099, 1100, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     for (const path of [
       '/',
-      '/answer?q=climbing',
-      '/answer?q=japan',
-      '/answer?q=aurora',
-      '/answer?q=surf',
-      '/answer?q=climbing&state=limited',
+      kept('climbing'),
+      kept('japan'),
+      kept('aurora'),
+      kept('surf'),
+      ask('daily limit'),
+      ask('live search'),
       '/place/tromso',
       '/changes',
       '/app/trips',
     ]) {
       await page.goto(path)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(h1(page)).toBeVisible()
       await expectNoDocumentOverflow(page, `${path} at ${width}`)
     }
   }

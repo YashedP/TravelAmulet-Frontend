@@ -207,7 +207,40 @@ export function canRecoverUnauthorized(path: string) {
   )
 }
 
+/**
+ * Sends JSON and hands back the response unread, for replies that arrive in
+ * pieces. A refusal before the first piece throws like every other request.
+ */
+export async function apiStream<TBody>(
+  path: string,
+  options: ApiJsonOptions<TBody>,
+) {
+  const { body, csrfToken, headers, ...requestOptions } = options
+  const nextHeaders = await withCsrfHeader(headers, csrfToken, jsonContentType)
+  nextHeaders.set('Accept', 'text/event-stream')
+
+  return apiResponse(path, {
+    ...requestOptions,
+    method: options.method,
+    headers: nextHeaders,
+    body: JSON.stringify(body),
+  })
+}
+
 async function apiRequest<TResponse>(
+  path: string,
+  init: RequestInit & { method: HttpMethod },
+) {
+  const response = await apiResponse(path, init)
+
+  if (response.status === noContentStatus) {
+    return undefined as TResponse
+  }
+
+  return parseJsonResponse<TResponse>(response)
+}
+
+async function apiResponse(
   path: string,
   init: RequestInit & { method: HttpMethod },
 ) {
@@ -240,11 +273,7 @@ async function apiRequest<TResponse>(
     throw await problemFromResponse(response)
   }
 
-  if (response.status === noContentStatus) {
-    return undefined as TResponse
-  }
-
-  return parseJsonResponse<TResponse>(response)
+  return response
 }
 
 async function parseJsonResponse<TResponse>(response: Response) {

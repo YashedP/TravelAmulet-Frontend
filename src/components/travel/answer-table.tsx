@@ -1,35 +1,23 @@
 'use client'
 
 import Link from 'next/link'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
-import {
-  getPassage,
-  getPlace,
-  type Answer,
-  type Citation,
-  type Need,
-} from '@/fixtures/travel'
-import {
-  climateLine,
-  excerpt,
-  matchesFor,
-  monthLabel,
-} from '@/lib/travel/format'
+import type {
+  ApiAnswer,
+  ApiCite,
+  ApiNeed,
+  ApiPlace,
+} from '@/lib/api/travel-types'
+import { sectionLabel } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 import { cn } from '@/lib/utils'
 
 import { AdvisoryText } from './advisory'
 import { CiteLink } from './cite-link'
-import { MonthScope, MonthStepper, YearStrip } from './months'
+import { ClimateSource, PlaceClimate } from './climate'
+import { MonthScope, MonthStepper } from './months'
 import type { OpenSource } from './source-panel'
-
-/** The one column of an answer that search made without the model. */
-const passagesColumn: Need = {
-  id: 'passages',
-  label: 'What the guide says',
-  kind: 'guide',
-}
 
 /**
  * Places against what was asked. Wide, every criterion is a column and the
@@ -39,8 +27,7 @@ const passagesColumn: Need = {
  */
 export function AnswerTable({
   answer,
-  searchOnly,
-  written,
+  done,
   month,
   setMonth,
   need: chosen,
@@ -48,10 +35,9 @@ export function AnswerTable({
   open,
   onOpen,
 }: {
-  answer: Answer
-  searchOnly: boolean
-  /** Claims written so far, counted across all places. */
-  written: number
+  answer: ApiAnswer
+  /** Nothing more will be written, so an empty cell stays empty. */
+  done: boolean
   month: number | null
   setMonth: (month: number) => void
   need: string | null
@@ -59,38 +45,62 @@ export function AnswerTable({
   open: string | null
   onOpen: (source: OpenSource) => void
 }) {
-  // without the model nothing has been read out of the question
-  const needs: readonly Need[] = searchOnly ? [passagesColumn] : answer.needs
+  const { needs } = answer
   const weather = needs.find((need) => need.kind === 'weather')
   const columns = needs.filter((need) => need !== weather)
   const hasSafety = columns.some((need) => need.kind === 'safety')
   const shown = needs.some((need) => need.id === chosen)
     ? chosen
-    : columns[0]?.id
-  const starts = answer.places.map((_, index) =>
-    answer.places
-      .slice(0, index)
-      .reduce((sum, e) => sum + e.claims.length + (e.caution ? 1 : 0), 0),
-  )
+    : (columns[0] ?? weather)?.id
+  const credit = answer.places.find(({ place }) => place.climate)?.place.climate
 
   const cited = (
     key: string,
     claim: string,
-    cite: Citation,
+    cite: ApiCite,
     children: ReactNode,
-  ) => (
-    <p className="ta-find" key={key}>
-      <CiteLink
-        className="ta-claim"
-        cite={cite}
-        active={open === key}
-        onPick={() => onOpen({ key, claim, cite })}
-      >
-        {children}{' '}
-        <span className="ta-chip">{getPassage(cite.passage).section}</span>
-      </CiteLink>
-    </p>
-  )
+  ) => {
+    const passage = answer.passages[cite.passage_id]
+    // a claim whose source did not come with it cannot be checked
+    if (!passage) return null
+    return (
+      <p className="ta-find" key={key}>
+        <CiteLink
+          href={passage.url}
+          active={open === key}
+          onPick={(from, keyboard) =>
+            onOpen({ key, claim, cite, passage, from, keyboard })
+          }
+        >
+          {children}{' '}
+          <span className="ta-chip">
+            {sectionLabel(passage.section).split(' \u203a ').at(-1)}
+          </span>
+        </CiteLink>
+      </p>
+    )
+  }
+
+  const finds = (place: ApiPlace, need: ApiNeed) => {
+    const found = answer.claims.flatMap((claim, index) =>
+      claim.place_id === place.id && claim.need_id === need.id
+        ? (cited(
+            `claim-${index}`,
+            claim.text,
+            claim.cite,
+            <>
+              {claim.kind === 'caution' && <b>Careful: </b>}
+              {claim.text}
+            </>,
+          ) ?? [])
+        : [],
+    )
+    if (found.length) return found
+    if (!done) return <div className="ta-wait" aria-hidden="true" />
+    return need.kind === 'weather' ? null : (
+      <p className="ta-find">No passage found.</p>
+    )
+  }
 
   return (
     <MonthScope month={month}>
@@ -114,7 +124,10 @@ export function AnswerTable({
           <MonthStepper month={month} setMonth={setMonth} />
         </div>
       </div>
-      <table className={cn('ta-table', columns.length === 1 && 'ta-single')}>
+      <table
+        className={cn('ta-table', columns.length === 1 && 'ta-single')}
+        aria-label="Places against what you asked for"
+      >
         <colgroup>
           <col className="ta-col-place" />
           {columns.map((need) => (
@@ -147,57 +160,29 @@ export function AnswerTable({
             </th>
           </tr>
         </thead>
-        {answer.places.map((entry, index) => {
-          const place = getPlace(entry.place)
-          const all = entry.caution
-            ? [...entry.claims, entry.caution]
-            : entry.claims
-          const count = written - starts[index]!
-          const finds = (need: Need) => {
-            if (searchOnly)
-              return matchesFor(answer, place.slug).map((cite, at) =>
-                cited(
-                  `${place.slug}-match-${at}`,
-                  'It matches your question.',
-                  cite,
-                  excerpt(getPassage(cite.passage).text, cite.quote),
-                ),
-              )
-            const mine = all
-              .map((claim, at) => ({ claim, at }))
-              .filter(({ claim, at }) => claim.need === need.id && at < count)
-            if (mine.length)
-              return mine.map(({ claim, at }) =>
-                cited(
-                  `${place.slug}-${at}`,
-                  claim.text,
-                  claim.cite,
-                  <>
-                    {claim === entry.caution && <b>Careful: </b>}
-                    {claim.text}
-                  </>,
-                ),
-              )
-            if (count < all.length)
-              return <div className="ta-wait" aria-hidden="true" />
-            return need.kind === 'weather' ? null : (
-              <p className="ta-find">No passage found.</p>
-            )
-          }
+        {answer.places.map(({ rank, place }) => {
           return (
-            <tbody className="ta-group" key={place.slug}>
+            <tbody className="ta-group" key={place.id}>
               <tr className="ta-row">
                 <th scope="row">
                   <h2>
-                    {index + 1}{' '}
-                    <Link href={travelPaths.place(place.slug, answer.id)}>
+                    {rank}{' '}
+                    <Link
+                      prefetch={false}
+                      href={travelPaths.place(place.id, {
+                        answer: answer.id,
+                        month: month === null ? null : month + 1,
+                      })}
+                    >
                       {place.name}
                     </Link>
                   </h2>
                   <p className="ta-where">
                     {place.region && (
                       <span>
-                        {place.region}, {place.country}
+                        {[place.region, place.country]
+                          .filter(Boolean)
+                          .join(', ')}
                       </span>
                     )}
                     {place.advisory && (
@@ -224,37 +209,24 @@ export function AnswerTable({
                         <AdvisoryText place={place} />
                       </p>
                     )}
-                    {finds(need)}
+                    {finds(place, need)}
                   </td>
                 ))}
                 <td
                   className="ta-climate"
                   data-lit={(weather && chosen === weather.id) || undefined}
                 >
-                  {place.climate ? (
-                    <Fragment>
-                      <YearStrip
-                        climate={place.climate}
-                        month={month}
-                        setMonth={setMonth}
-                      />
-                      <p className="ta-under">
-                        <b>
-                          {monthLabel(month)}
-                          {place.climate.at && ` at ${place.climate.at}`}:
-                        </b>{' '}
-                        {climateLine(place.climate, month)}
-                      </p>
-                    </Fragment>
-                  ) : (
-                    <p>No climate data for this place.</p>
-                  )}
+                  <PlaceClimate
+                    place={place}
+                    month={month}
+                    setMonth={setMonth}
+                  />
                   {weather && (
                     <div
                       className="ta-need"
                       data-shown={weather.id === shown || undefined}
                     >
-                      {finds(weather)}
+                      {finds(place, weather)}
                     </div>
                   )}
                 </td>
@@ -263,6 +235,7 @@ export function AnswerTable({
           )
         })}
       </table>
+      {credit && <ClimateSource climate={credit} />}
     </MonthScope>
   )
 }

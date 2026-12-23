@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "design:capture": "bun design/round-2/capture.ts",
+    "design:capture": "bun design/capture.ts",
     "build": "next build",
     "build:verify": "NEXT_PUBLIC_APP_URL=http://127.0.0.1:3100 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8090 next build",
     "test": "bun test",
@@ -12,7 +12,7 @@
     "test:e2e:built": "playwright test",
     "test:e2e:matrix": "bun run build:verify && bun run test:e2e:matrix:built",
     "test:e2e:matrix:built": "PLAYWRIGHT_MATRIX=1 playwright test",
-    "typecheck": "tsc --noEmit --incremental false",
+    "typecheck": "next typegen && tsc --noEmit --incremental false",
     "audit": "bun audit",
     "security:check": "bun scripts/verify-browser-security.ts",
     "format": "prettier . --write",
@@ -53,6 +53,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@happy-dom/global-registrator": "21.0.4",
     "@playwright/test": "1.62.0",
     "@shadcn/lint": "^0.2.0",

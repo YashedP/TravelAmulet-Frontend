@@ -280,6 +280,26 @@ function refreshCsrfToken(
   }
 }
 
+/**
+ * Sends a change with the session's CSRF token, signed in or not. When the
+ * token went stale it is read again and the request is sent once more.
+ */
+export function sendWithSessionCsrf<T>(
+  queryClient: QueryClient,
+  send: Parameters<typeof sendWithCsrfRecovery<T>>[0],
+) {
+  return sendWithCsrfRecovery(
+    send,
+    refreshCsrfToken(
+      () =>
+        sessionCsrfToken(
+          queryClient.getQueryData<SessionResponse>(sessionQueryKey),
+        ),
+      (token) => patchSessionCsrfToken(queryClient, token),
+    ),
+  )
+}
+
 function patchSessionCsrfToken(queryClient: QueryClient, csrfToken: string) {
   queryClient.setQueryData<SessionResponse>(sessionQueryKey, (session) =>
     session && session.csrf_token !== csrfToken

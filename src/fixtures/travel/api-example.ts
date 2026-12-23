@@ -3,15 +3,18 @@ import type {
   ApiAnswerEvent,
   ApiChange,
   ApiCite,
+  ApiFeaturedPlace,
+  ApiLimitReason,
   ApiPassage,
   ApiPlace,
+  ApiPlacePage,
+  ApiTrip,
   ApiTripSummary,
 } from '@/lib/api/travel-types'
-import { matchesFor } from '@/lib/travel/format'
-
 import {
   answerLimit,
   changes,
+  featuredPlaces,
   findPlace,
   getAnswer,
   getPassage,
@@ -21,7 +24,7 @@ import {
   type Citation,
 } from './index'
 
-/** The sample answers in the shape the API is asked for. */
+/** The sample answers in the shape the API sends. */
 
 const points = (text: string) => [...text].length
 
@@ -29,6 +32,16 @@ function cite({ passage, quote }: Citation): ApiCite {
   const { text } = getPassage(passage)
   const start = points(text.slice(0, text.indexOf(quote)))
   return { passage_id: passage, start, end: start + points(quote), quote }
+}
+
+/** Up to three passages that a place's claims come from, best first. */
+function matchesFor(answer: Answer, place: string): Citation[] {
+  const entry = answer.places.find((item) => item.place === place)
+  const seen = new Set<string>()
+  return (entry?.claims ?? [])
+    .map((claim) => claim.cite)
+    .filter(({ passage }) => !seen.has(passage) && seen.add(passage))
+    .slice(0, 3)
 }
 
 function apiPassage(id: string): ApiPassage {
@@ -62,15 +75,23 @@ export function apiPlace(slug: string): ApiPlace {
         low_c: month.lowC,
         wet_days: month.wetDays,
       })),
+      first_year: 2021,
+      last_year: 2025,
+      source: 'Open-Meteo.com',
+      source_url: 'https://open-meteo.com/',
     },
+    climate_status: place.climate ? 'ok' : 'unavailable',
     advisory: place.advisory && {
       country: place.advisory.country,
       level: place.advisory.level,
       label: place.advisory.label,
       reason: place.advisory.reason,
-      issued_at: place.advisory.updatedAt,
+      issued_at: `${place.advisory.updatedAt.slice(0, 10)}T00:00:00Z`,
+      checked_at: '2026-12-23T12:43:23Z',
+      stale: false,
       url: place.advisory.url,
     },
+    advisory_status: place.advisory ? 'ok' : 'domestic',
   }
 }
 
@@ -115,6 +136,7 @@ export function apiAnswer(answer: Answer): ApiAnswer {
     })),
     needs: answer.needs.map(({ id, label, kind }) => ({ id, label, kind })),
     created_at: '2026-12-23T14:00:00Z',
+    cached: false,
     outcome: 'answered',
     places,
     passages: Object.fromEntries(
@@ -132,6 +154,11 @@ export function apiAnswer(answer: Answer): ApiAnswer {
 /** The answer taken apart into the events that carry it, in order. */
 export function apiEvents(full: ApiAnswer): ApiAnswerEvent[] {
   const { outcome, places, passages, lead, claims, not_checked, ...head } = full
+  if (outcome === 'no_information')
+    return [
+      { event: 'answer', data: head },
+      { event: 'done', data: { outcome, not_checked } },
+    ]
   return [
     { event: 'answer', data: head },
     { event: 'places', data: { places, passages } },
@@ -141,8 +168,11 @@ export function apiEvents(full: ApiAnswer): ApiAnswerEvent[] {
   ]
 }
 
-/** The same question on a day when the limit is reached. */
-export function apiSearchOnly(answer: Answer): ApiAnswer {
+/** The same question without the model: passages, and not which words matched. */
+export function apiSearchOnly(
+  answer: Answer,
+  reason: ApiLimitReason = 'daily_limit',
+): ApiAnswer {
   const full = apiAnswer(answer)
   const matched = new Set(
     full.places.flatMap((entry) =>
@@ -153,10 +183,14 @@ export function apiSearchOnly(answer: Answer): ApiAnswer {
     ...full,
     id: `${full.id}_search`,
     mode: 'search_only',
-    reason: 'daily_limit',
-    resets_at: answerLimit.resetsAt,
+    reason,
+    resets_at: reason === 'model_unavailable' ? null : answerLimit.resetsAt,
     phrases: [],
     needs: [],
+    places: full.places.map((entry) => ({
+      ...entry,
+      matches: entry.matches.map(({ passage_id }) => ({ passage_id })),
+    })),
     passages: Object.fromEntries(
       Object.entries(full.passages).filter(([id]) => matched.has(id)),
     ),
@@ -173,9 +207,10 @@ export function apiChanges(): ApiChange[] {
       id: change.url.split('=').at(-1)!,
       article: change.article,
       place_id: findPlace(slug) ? slug : null,
-      section: change.section,
-      note: change.note,
-      bytes: change.bytes,
+      // not known until the site follows the guide's edits live
+      section: null,
+      note: null,
+      bytes: null,
       edited_at: change.at,
       url: change.url,
     }
@@ -187,6 +222,7 @@ export function apiTrips(): ApiTripSummary[] {
     const answer = getAnswer(trip.answer)!
     return {
       id: trip.id,
+      name: null,
       saved_at: trip.savedAt,
       answer_id: `ans_${answer.id}`,
       question: answer.question,
@@ -206,6 +242,49 @@ export function apiTrips(): ApiTripSummary[] {
   })
 }
 
+export function apiFeatured(): ApiFeaturedPlace[] {
+  return featuredPlaces.flatMap((slug) => {
+    const { id, name, climate } = apiPlace(slug)
+    return climate ? [{ id, name, climate }] : []
+  })
+}
+
+/** A place's page, marked for the answer the visitor came from. */
+export function apiPlacePage(slug: string, from?: Answer): ApiPlacePage {
+  const { passages } = getPlace(slug)
+  const place = apiPlace(slug)
+  const full = from && apiAnswer(from)
+  return {
+    place,
+    breadcrumb: [
+      { id: null, name: 'World' },
+      ...(place.country && place.country !== place.name
+        ? [{ id: null, name: place.country }]
+        : []),
+      { id: slug, name: place.name },
+    ],
+    passages: passages.map(apiPassage),
+    cites: (full?.claims ?? [])
+      .map((claim) => claim.cite)
+      .filter((cite) => passages.includes(cite.passage_id)),
+    question: full?.question ?? null,
+  }
+}
+
+export function apiTrip(id: string): ApiTrip | undefined {
+  const trip = savedTrips.find((item) => item.id === id)
+  const answer = getAnswer(trip?.answer)
+  return (
+    trip &&
+    answer && {
+      id,
+      name: null,
+      saved_at: trip.savedAt,
+      answer: apiAnswer(answer),
+    }
+  )
+}
+
 /** Every generated block of docs/api-needs.md, by the name of its marker. */
 export function docExamples(): Record<string, string> {
   const climbing = apiAnswer(getAnswer('climbing')!)
@@ -219,12 +298,14 @@ export function docExamples(): Record<string, string> {
       return `id: ${index + 1}\nevent: ${event}\ndata: ${body}`
     })
     .join('\n\n')
+  const page = apiPlacePage('ton-sai', getAnswer('climbing'))
   const json = (value: unknown) =>
     ['```json', JSON.stringify(value, null, 2), '```'].join('\n')
   return {
     stream: ['```text', stream, '```'].join('\n'),
     answer: json(climbing),
     'search-only': json(apiSearchOnly(getAnswer('aurora')!)),
+    place: json({ ...page, passages: page.passages.slice(0, 2) }),
     changes: json({ items: apiChanges().slice(0, 3), next_cursor: 'opaque' }),
     trips: json({ items: apiTrips(), next_cursor: null }),
   }
