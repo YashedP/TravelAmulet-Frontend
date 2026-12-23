@@ -21,7 +21,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { frontendPaths } from '@/config/paths'
@@ -33,17 +32,11 @@ import {
 } from '@/lib/forms/problem'
 import { deleteAccountSchema } from '@/lib/forms/schema'
 
-import {
-  accountDeletionBlocker,
-  accountDeletionBlockerPresentation,
-  type AccountDeletionBlocker,
-  isRecentAuthRequired,
-} from './settings-utils'
+import { isRecentAuthRequired } from './settings-utils'
 
 type DeleteAccountFormValues = z.infer<typeof deleteAccountSchema>
 
 type DangerZoneCardProps = {
-  billingEnabled: boolean
   csrfToken: () => string | null | undefined
   hasCsrfToken: boolean
   recentAuthVerified: boolean
@@ -51,7 +44,6 @@ type DangerZoneCardProps = {
 }
 
 export function DangerZoneCard({
-  billingEnabled,
   csrfToken,
   hasCsrfToken,
   recentAuthVerified,
@@ -61,23 +53,17 @@ export function DangerZoneCard({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [formError, setFormError] = useState<string>()
-  const [deletionBlocker, setDeletionBlocker] =
-    useState<AccountDeletionBlocker>()
   const form = useForm<DeleteAccountFormValues>({
     resolver: zodResolver(deleteAccountSchema),
     defaultValues: {
       delete_confirmation: '' as DeleteAccountFormValues['delete_confirmation'],
     },
   })
-  const deletionBlockerPresentation = deletionBlocker
-    ? accountDeletionBlockerPresentation(deletionBlocker, billingEnabled)
-    : undefined
   const mutation = useMutation({
     mutationFn: (values: DeleteAccountFormValues) =>
       deleteAccount(values, csrfToken),
     onMutate: () => {
       setFormError(undefined)
-      setDeletionBlocker(undefined)
     },
     onSuccess: async () => {
       await clearAuthenticatedSession(queryClient)
@@ -87,14 +73,6 @@ export function DangerZoneCard({
     onError: (error, values) => {
       if (isRecentAuthRequired(error)) {
         requestRecentAuth(() => mutation.mutate(values))
-        return
-      }
-
-      const blocker = accountDeletionBlocker(error)
-
-      if (blocker) {
-        setDeletionBlocker(blocker)
-        setFormError(undefined)
         return
       }
 
@@ -131,7 +109,6 @@ export function DangerZoneCard({
                   '' as DeleteAccountFormValues['delete_confirmation'],
               })
               setFormError(undefined)
-              setDeletionBlocker(undefined)
             }
           }}
         >
@@ -153,16 +130,6 @@ export function DangerZoneCard({
               <FieldError
                 errors={[form.formState.errors.delete_confirmation]}
               />
-              {deletionBlockerPresentation && (
-                <p className="help" role="alert">
-                  {deletionBlockerPresentation.message}{' '}
-                  {deletionBlockerPresentation.showBillingLink ? (
-                    <SessionBoundaryLink href={frontendPaths.appBilling}>
-                      Open billing
-                    </SessionBoundaryLink>
-                  ) : null}
-                </p>
-              )}
               <FieldError>{formError}</FieldError>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={mutation.isPending}>

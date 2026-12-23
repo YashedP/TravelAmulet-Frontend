@@ -1,0 +1,46 @@
+/* TravelAmulet's design system.
+   The question is the head of a table and the year runs through every row.
+   Colour has two jobs and no others:
+   - temperature: blue below about 60°F, grey around it, orange above, always
+     with the number printed in the cell;
+   - the marker: yellow, only on a sentence and on the exact words of the source
+     that support it.
+   Bricolage Grotesque names things, Public Sans says them. */
+:root {
+  --ta-ground: #eff2f7;
+  --ta-panel: #ffffff;
+  --ta-ink: #181a2b;
+  --ta-rule: #d5dae5;
+  --ta-tint: #e3e8f2;
+  --ta-mark: #ffe15c;
+
+  --ta-f0: #7ea6ec;
+  --ta-f1: #9bbbf0;
+  --ta-f2: #b9d0f4;
+  --ta-f3: #d6e2f5;
+  --ta-f4: #e8e9ec;
+  --ta-f5: #fbe0c8;
+  --ta-f6: #fbc79c;
+  --ta-f7: #f8aa6c;
+  --ta-f8: #f28b42;
+
+  --ta-head: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --ta-face: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --ta-t-small: 15px;
+  --ta-t-body: 16px;
+  --ta-t-lead: 20px;
+  --ta-t-place: 22px;
+  --ta-t-title: 40px;
+  --ta-t-home: 48px;
+
+  --ta-radius: 16px;
+  --ta-glide: 420ms cubic-bezier(0.45, 0, 0.2, 1);
+}
+@media (max-width: 1099px) {
+  :root {
+    --ta-t-lead: 18px;
+    --ta-t-title: 28px;
+    --ta-t-home: 36px;
+  }
+}

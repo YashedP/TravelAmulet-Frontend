@@ -58,14 +58,14 @@ test('the navbar action follows the session with the boundary prefetch rule', ()
   const { rerender } = render(<PublicNavbar />)
   const action = () =>
     document.querySelector<HTMLAnchorElement>('.pnav-act > a.btn')!
-  expect(action().textContent).toBe('Get Started')
+  expect(action().textContent).toBe('Sign in')
   expect(action().getAttribute('href')).toBe('/auth')
   expect(action().dataset.prefetch).toBe('false')
   rerender(<PublicNavbar isAuthenticated />)
-  expect(action().textContent).toBe('Dashboard')
-  expect(action().getAttribute('href')).toBe('/app/dashboard')
+  expect(action().textContent).toBe('Saved trips')
+  expect(action().getAttribute('href')).toBe('/app/trips')
   rerender(<PublicNavbar isAuthenticated requiresOnboarding />)
-  expect(action().textContent).toBe('Dashboard')
+  expect(action().textContent).toBe('Saved trips')
   expect(action().getAttribute('href')).toBe('/auth/onboarding')
 })
 

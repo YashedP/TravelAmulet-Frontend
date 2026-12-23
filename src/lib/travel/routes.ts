@@ -1,60 +1,67 @@
+import { frontendPaths } from '@/config/paths'
 import { allAnswers } from '@/fixtures/travel'
 
-export const versions = ['1', '2', '3'] as const
-export type Version = (typeof versions)[number]
-
-export type AnswerState = 'complete' | 'streaming' | 'search-only'
+/**
+ * How an answer page stands. Until the API is wired in, `?state=` shows each
+ * one; `api-needs.md` says which reply leads to which.
+ */
+export const answerStates = [
+  'complete',
+  'streaming',
+  'search-only',
+  'limited',
+  'loading',
+  'error',
+  'rate-limited',
+] as const
+export type AnswerState = (typeof answerStates)[number]
 
 type Param = string | string[] | undefined
-
 const first = (value: Param) => (Array.isArray(value) ? value[0] : value)
-
-export function parseVersion(value: Param): Version {
-  return versions.find((version) => version === first(value)) ?? '1'
-}
 
 export function parseAnswerState(value: Param): AnswerState {
   const state = first(value)
-  return state === 'streaming' || state === 'search-only' ? state : 'complete'
+  return answerStates.find((known) => known === state) ?? 'complete'
 }
 
 export function paramText(value: Param) {
   return first(value)?.trim().slice(0, 400) || undefined
 }
 
-function withQuery(
-  path: string,
-  values: Record<string, string | undefined>,
-): string {
+function withQuery(path: string, values: Record<string, string | undefined>) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(values))
     if (value) query.set(key, value)
-  return `${path}?${query}`
+  return query.size ? `${path}?${query}` : path
 }
 
 export const travelPaths = {
-  home: (v: Version) => withQuery('/', { v }),
-  answer: (v: Version, q: string, state?: AnswerState) =>
-    withQuery('/answer', {
+  home: frontendPaths.home,
+  changes: frontendPaths.changes,
+  answer: (q: string, state?: AnswerState) =>
+    withQuery(frontendPaths.answer, {
       q,
       state: state === 'complete' ? undefined : state,
-      v,
     }),
-  unanswered: (v: Version, ask: string) => withQuery('/answer', { ask, v }),
-  place: (v: Version, slug: string, q?: string) =>
-    withQuery(`/place/${slug}`, { q, v }),
+  unanswered: (ask: string) => withQuery(frontendPaths.answer, { ask }),
+  place: (slug: string, q?: string) =>
+    withQuery(frontendPaths.place(slug), { q }),
 }
 
 /**
- * Where a typed question goes in the mocks: one of the sample questions plays
- * its answer, anything else has no sample passages and gets the honest state.
+ * Where a typed question goes while answers are samples: a sample question
+ * plays its answer, anything else has no passages and gets the honest state.
  */
-export function askPath(v: Version, question: string) {
-  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+export function askPath(question: string) {
+  const plain = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
   const known = allAnswers.find(
-    (answer) => plain(answer.question).trim() === plain(question).trim(),
+    (answer) => plain(answer.question) === plain(question),
   )
   return known
-    ? travelPaths.answer(v, known.id, 'streaming')
-    : travelPaths.unanswered(v, question.trim())
+    ? travelPaths.answer(known.id, 'streaming')
+    : travelPaths.unanswered(question.trim())
 }

@@ -214,17 +214,11 @@ function sessionFixture(csrfToken: string): SessionResponse {
     requires_onboarding: false,
     refresh_required: false,
     csrf_token: csrfToken,
-    entitlements: {
-      goal_limit: 0,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
-      app_name: 'Law of 100',
+      app_name: 'TravelAmulet',
       app_env: 'test',
       app_url: 'http://localhost:8090',
       support_email: 'hello@example.com',
-      billing_enabled: true,
       google_oauth_enabled: true,
       github_oauth_enabled: false,
     },

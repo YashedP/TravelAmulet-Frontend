@@ -28,7 +28,7 @@
     color: var(--bad);
   }
   .empty .code {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -51,14 +51,6 @@
     min-height: 50px;
     padding: 10px 12px 10px 18px;
   }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--title);
-  }
   .pub .sheet {
     flex: 1;
     min-height: 0;
@@ -74,18 +66,6 @@
   }
 
   /* the session is still being checked: the frame is drawn, but who is signed in is not known yet */
-  .user.sk-user .avatar {
-    background: var(--on);
-  }
-  .sec-head .aside {
-    padding-right: 12px;
-    white-space: nowrap;
-  }
-  .sec-head .aside b {
-    font-weight: 500;
-    color: var(--text);
-    margin-left: 4px;
-  }
   @media (max-width: 640px) {
     .head .actions {
       width: 100%;
@@ -111,149 +91,26 @@
   .sk.w100 .skel {
     width: 100%;
   }
-  .account-bar {
-    width: 96px;
-  }
   .sk {
     height: 20px;
   }
   .sk .skel {
     width: 100%;
   }
-  .line19 {
-    height: 19px;
-  }
-  .line22 {
-    height: 22px;
-  }
-  .line23 {
-    height: 23px;
-  }
   .line24 {
     height: 24px;
-  }
-  .bar8 .skel {
-    height: 8px;
-  }
-  .bar12 .skel {
-    height: 12px;
   }
   .bar14 .skel {
     height: 14px;
   }
-  .bar16 .skel {
-    height: 16px;
-  }
-
-  .sk.w22 .skel {
-    width: 22%;
-  }
-
-  .sk.w38 .skel {
-    width: 38%;
-  }
-  .sk.w40 .skel {
-    width: 40%;
-  }
   .sk.w42 .skel {
     width: 42%;
-  }
-  .sk.w44 .skel {
-    width: 44%;
-  }
-  .sk.w46 .skel {
-    width: 46%;
-  }
-  .sk.w48 .skel {
-    width: 48%;
-  }
-  .sk.w50 .skel {
-    width: 50%;
-  }
-  .sk.w54 .skel {
-    width: 54%;
-  }
-  .sk.w58 .skel {
-    width: 58%;
-  }
-
-  .sk.w62 .skel {
-    width: 62%;
   }
   .sk.w64 .skel {
     width: 64%;
   }
-  .sk.w66 .skel {
-    width: 66%;
-  }
-  .sk.w70 .skel {
-    width: 70%;
-  }
   .sk.w92 .skel {
     width: 92%;
-  }
-  .px48 {
-    width: 48px;
-  }
-  .px52 {
-    width: 52px;
-  }
-  .px56 {
-    width: 56px;
-  }
-  .px64 {
-    width: 64px;
-  }
-  .px72 {
-    width: 72px;
-  }
-  .px84 {
-    width: 84px;
-  }
-  .px88 {
-    width: 88px;
-  }
-  .sk.px48 {
-    width: auto;
-  }
-  .sk.px48 .skel {
-    width: 48px;
-  }
-  .sk.px52 {
-    width: auto;
-  }
-  .sk.px52 .skel {
-    width: 52px;
-  }
-  .sk.px56 {
-    width: auto;
-  }
-  .sk.px56 .skel {
-    width: 56px;
-  }
-  .sk.px64 {
-    width: auto;
-  }
-  .sk.px64 .skel {
-    width: 64px;
-  }
-  .sk.px72 {
-    width: auto;
-  }
-  .sk.px72 .skel {
-    width: 72px;
-  }
-  .sk.px84 {
-    width: auto;
-  }
-  .sk.px84 .skel {
-    width: 84px;
-  }
-  .sk.px88 {
-    width: auto;
-  }
-  .sk.px88 .skel {
-    width: 88px;
   }
 
   /* the entry panel while the session is checked: the shell is the auth screens' own (.pg-auth); on /auth the
@@ -273,7 +130,7 @@
     pointer-events: none;
   }
   span.input .placeholder {
-    color: rgb(255 255 255 / 0.32);
+    color: #5a6078;
   }
   .ld {
     display: grid;

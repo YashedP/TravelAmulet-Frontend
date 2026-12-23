@@ -1,5 +1,9 @@
 export const frontendPaths = {
   home: '/',
+  answer: '/answer',
+  place: (slug: string) => `/place/${slug}`,
+  changes: '/changes',
+  healthz: '/healthz',
   docs: '/docs',
   docsPage: (slug: string) => `/docs/${slug}`,
   legalPage: (page: string) => `/legal/${page}`,
@@ -12,12 +16,10 @@ export const frontendPaths = {
   authError: '/auth/error',
   authResetPassword: '/auth/reset-password',
   app: '/app',
-  appDashboard: '/app/dashboard',
-  appGoals: '/app/goals',
-  appGoal: (id: string) => `/app/goals/${id}`,
+  appTrips: '/app/trips',
+  appTrip: (id: string) => `/app/trips/${id}`,
   appSettings: '/app/settings',
   appSettingsApiCredentials: '/app/settings?tab=api-credentials',
-  appBilling: '/app/billing',
 } as const
 
 export const backendOwnedPaths = {
@@ -27,7 +29,6 @@ export const backendOwnedPaths = {
   googleOAuthCallback: '/auth/google/callback',
   githubOAuthStart: '/auth/github',
   githubOAuthCallback: '/auth/github/callback',
-  paymentWebhook: (provider: string) => `/webhooks/payment/${provider}`,
 } as const
 
 const apiPrefix = backendOwnedPaths.apiPrefix
@@ -75,19 +76,6 @@ export const apiPaths = {
   },
   profile: {
     name: `${apiPrefix}/profile/name`,
-  },
-  goals: {
-    list: `${apiPrefix}/goals`,
-    detail: (id: string) => `${apiPrefix}/goals/${id}`,
-    completeEntry: (goalId: string, step: number) =>
-      `${apiPrefix}/goals/${goalId}/entries/${step}/complete`,
-    entry: (goalId: string, step: number) =>
-      `${apiPrefix}/goals/${goalId}/entries/${step}`,
-  },
-  billing: {
-    subscription: `${apiPrefix}/billing/subscription`,
-    checkout: `${apiPrefix}/billing/checkout`,
-    portal: `${apiPrefix}/billing/portal`,
   },
   content: {
     docs: `${apiPrefix}/content/docs`,

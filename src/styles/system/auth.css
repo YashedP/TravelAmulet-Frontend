@@ -1,37 +1,7 @@
 .pg-auth {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  /* ---------- the window: Documentation at the right, as in the app; the mark and the panel centred ---------- */
-  .top {
-    display: flex;
-    justify-content: flex-end;
-    padding: 8px 28px 0;
-  }
-  .stage {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    padding: clamp(28px, 9vh, 112px) 16px 64px;
-  }
-  /* the sidebar's brand row, unchanged: the person meets the same mark they will see at the top of the sidebar */
-  .mark {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: var(--r);
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--title);
-  }
-  .mark:hover {
-    background: var(--hover);
-  }
-
+  display: grid;
+  justify-items: center;
+  padding-top: clamp(16px, 6vh, 72px);
   /* ---------- the panel: the sheet, as large as its content ---------- */
   .entry {
     width: min(400px, 100%);
@@ -58,16 +28,9 @@
   .eh p {
     overflow-wrap: anywhere;
   }
-  .frm {
-    display: grid;
-    gap: 16px;
-  }
   /* buttons in the panel are as tall as its fields, as they are beside a field in Settings */
   .entry .btn:not(.btn-sm) {
-    height: 34px;
-  }
-  .entry .btn.is-busy {
-    pointer-events: none;
+    height: 46px;
   }
   .oauth {
     display: grid;
@@ -75,7 +38,7 @@
   }
   .or {
     text-align: center;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
     line-height: 1;
   }
@@ -95,15 +58,7 @@
   .field > label.label {
     font-weight: 500;
   }
-  .pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
   /* a password, drawn as dots. It is a plain text field: nothing here asks a browser to save it. */
-  .input.mask {
-    -webkit-text-security: disc;
-  }
 
   /* ---------- the email code: one field of eight wells ----------
      One real input holds the value; the eight wells draw it. Each well is the field's own filled well. The box you are
@@ -145,14 +100,14 @@
     user-select: none;
   }
   .code:hover .cell:not(.on) {
-    background: rgb(255 255 255 / 0.085);
+    background: rgb(24 26 43 / 0.085);
   }
   .cell.sel {
     background: var(--on);
   }
   .cell.on {
-    background: rgb(255 255 255 / 0.1);
-    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+    background: rgb(24 26 43 / 0.1);
+    box-shadow: inset 0 0 0 1.5px rgb(24 26 43 / 0.34);
   }
   .code.bad .cell {
     box-shadow: inset 0 0 0 1.5px var(--bad);
@@ -210,9 +165,6 @@
   @media (max-width: 640px) {
     .top {
       padding: 6px 12px 0;
-    }
-    .stage {
-      padding: 20px 12px 40px;
     }
     .entry {
       padding: 20px 16px 22px;

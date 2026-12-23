@@ -12,7 +12,6 @@ const signedOutSession = {
   authenticated: false,
   user: undefined,
   profile: undefined,
-  subscription: undefined,
   recent_auth: { verified: false, expires_at: null },
 }
 
@@ -37,12 +36,12 @@ test('refreshes an expired access token on first load without leaving the app', 
   })
   const refreshes = await mockRefresh(page, () => ({ status: 204 }))
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/trips')
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
+    page.getByRole('heading', { level: 1, name: 'Saved trips' }),
   ).toBeVisible()
-  await expect(page.getByText('Practice jazz standards')).toBeVisible()
+  await expect(page.getByText('Old temples and autumn leaves')).toBeVisible()
   expect(refreshes.calls).toBe(1)
   expect(refreshes.csrfHeaders).toEqual([authenticatedSession.csrf_token])
   expect(visitedPaths).not.toContain('/auth')
@@ -103,7 +102,7 @@ test('treats a rejected refresh as signed out', async ({
     return { status: 401, code: 'invalid_refresh_token' }
   })
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/trips')
 
   await expect(page).toHaveURL(/\/auth$/)
   expect(refreshes.calls).toBe(1)
@@ -137,7 +136,7 @@ test('treats a rate-limited refresh as signed out when the session has ended', a
     }
   })
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/trips')
 
   await expect(page).toHaveURL(/\/auth$/)
   await expect(page.getByText('Session check failed')).toHaveCount(0)
@@ -158,10 +157,10 @@ test('keeps the user signed in when a refresh fails transiently', async ({
     code: 'internal_error',
   }))
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/trips')
 
   await expect(page.getByText('Session check failed')).toBeVisible()
-  await expect(page).toHaveURL(/\/app\/dashboard$/)
+  await expect(page).toHaveURL(/\/app\/trips$/)
   expect(refreshes.calls).toBe(1)
 })
 
@@ -175,7 +174,8 @@ test('signs out when a refresh is rejected on an ordinary request', async ({
     json(route, refreshRejected ? signedOutSession : authenticatedSession),
   )
   await page.route(
-    (url) => url.origin === apiOrigin && url.pathname === '/v1/goals',
+    (url) =>
+      url.origin === apiOrigin && url.pathname === '/v1/account/sessions',
     (route) => problem(route, 401, 'unauthorized'),
   )
   const refreshes = await mockRefresh(page, () => {
@@ -183,7 +183,7 @@ test('signs out when a refresh is rejected on an ordinary request', async ({
     return { status: 401, code: 'invalid_refresh_token' }
   })
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/settings?tab=sessions')
 
   await expect(page).toHaveURL(/\/auth$/)
   expect(refreshes.calls).toBe(1)
@@ -196,16 +196,17 @@ test('sends no further refresh after a rejection while the session cannot be re-
   test.skip(!testInfo.project.name.endsWith('-desktop'))
   allowResponseStatuses(401, 500)
   let refreshRejected = false
-  let goalsRequests = 0
+  let sessionsRequests = 0
   await page.route(`${apiOrigin}/v1/session`, (route) =>
     refreshRejected
       ? problem(route, 500, 'internal_error')
       : json(route, authenticatedSession),
   )
   await page.route(
-    (url) => url.origin === apiOrigin && url.pathname === '/v1/goals',
+    (url) =>
+      url.origin === apiOrigin && url.pathname === '/v1/account/sessions',
     (route) => {
-      goalsRequests += 1
+      sessionsRequests += 1
       return problem(route, 401, 'unauthorized')
     },
   )
@@ -214,15 +215,17 @@ test('sends no further refresh after a rejection while the session cannot be re-
     return { status: 401, code: 'invalid_refresh_token' }
   })
 
-  await page.goto('/app/dashboard')
-  await expect(page.getByText('Dashboard could not load')).toBeVisible()
+  await page.goto('/app/settings?tab=sessions')
+  await expect.poll(() => sessionsRequests).toBeGreaterThan(0)
 
-  // Each client-side navigation sends new goals requests that fail with 401
-  // while the session still cannot be re-read.
-  for (const link of ['Goals', 'Dashboard', 'Goals']) {
-    const before = goalsRequests
-    await page.getByRole('link', { name: link, exact: true }).click()
-    await expect.poll(() => goalsRequests).toBeGreaterThan(before)
+  // Opening the section again asks for the list again and fails with 401 while
+  // the session still cannot be re-read.
+  const sections = page.getByRole('navigation', { name: 'Settings sections' })
+  for (let turn = 0; turn < 2; turn++) {
+    const before = sessionsRequests
+    await sections.getByRole('link', { name: 'API keys', exact: true }).click()
+    await sections.getByRole('link', { name: 'Sessions', exact: true }).click()
+    await expect.poll(() => sessionsRequests).toBeGreaterThan(before)
   }
 
   expect(refreshes.calls).toBe(1)
@@ -300,7 +303,7 @@ test('signs out without a refresh or error toast when the logout response is los
     code: 'invalid_refresh_token',
   }))
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
 
   await expect(page).toHaveURL(/\/auth$/)
@@ -340,12 +343,10 @@ test('recovers the avatar image after its access token expired', async ({
     return { status: 204 }
   })
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/settings')
 
   await expect(
-    page
-      .locator('[data-sidebar-account]')
-      .getByRole('img', { name: 'Robin Park' }),
+    page.locator('main').getByRole('img', { name: 'Robin Park' }),
   ).toBeVisible()
   expect(refreshes.calls).toBe(1)
   expect(avatarRequests).toBe(2)
@@ -367,9 +368,9 @@ test('shows initials for a missing avatar without refreshing or looping', async 
   )
   const refreshes = await mockRefresh(page, () => ({ status: 204 }))
 
-  await page.goto('/app/dashboard')
+  await page.goto('/app/settings')
 
-  const account = page.locator('[data-sidebar-account]')
+  const account = page.locator('#avatar')
   await expect(account.getByText('RP', { exact: true })).toBeVisible()
   await expect.poll(() => avatarRequests).toBe(2)
   await page.waitForTimeout(500)

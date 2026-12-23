@@ -5,11 +5,6 @@ import userEvent from '@testing-library/user-event'
 
 import { sessionQueryKey } from '@/lib/api/session'
 import type { SessionResponse } from '@/lib/api/types'
-import {
-  clearPurchaseIntent,
-  readPurchaseIntent,
-  writePurchaseIntent,
-} from '@/lib/auth/purchase-intent'
 
 const router = {
   push: mock(),
@@ -29,12 +24,10 @@ type FetchRequest = (input: string, init: RequestInit) => Promise<Response>
 beforeEach(() => {
   router.push.mockClear()
   window.location.href = 'https://example.com/auth/onboarding'
-  clearPurchaseIntent()
 })
 
 afterEach(() => {
   globalThis.fetch = originalFetch
-  clearPurchaseIntent()
   window.location.href = originalLocation
 })
 
@@ -83,10 +76,9 @@ test('prevents duplicate submissions and sign out while onboarding is pending', 
   await waitFor(() => expect(submit.getAttribute('data-status')).toBe('done'))
   expect(submit.hasAttribute('disabled')).toBe(true)
   fireEvent.submit(form)
-  await waitFor(
-    () => expect(router.push).toHaveBeenCalledWith('/app/dashboard'),
-    { timeout: 3000 },
-  )
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/app/trips'), {
+    timeout: 3000,
+  })
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
@@ -124,59 +116,39 @@ test('stores the refreshed session when the success display is interrupted', asy
   })
 })
 
-test.each([
-  { billingEnabled: true, purchaseIntent: false, path: '/app/dashboard' },
-  {
-    billingEnabled: true,
-    purchaseIntent: true,
-    path: '/app/billing?plan=pro&interval=yearly',
-  },
-  { billingEnabled: false, purchaseIntent: true, path: '/app/dashboard' },
-])(
-  'saves the name and refreshed session, then routes to $path (billing: $billingEnabled, purchase: $purchaseIntent)',
-  async ({ billingEnabled, purchaseIntent, path }) => {
-    const session = sessionFixture(false)
-    session.public_config.billing_enabled = billingEnabled
-    const fetchMock = mock<FetchRequest>()
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(Response.json(session))
-    globalThis.fetch = fetchMock as unknown as typeof fetch
-    if (purchaseIntent) {
-      writePurchaseIntent({ plan: 'pro', interval: 'yearly' })
-      expect(readPurchaseIntent()).toMatchObject({
-        plan: 'pro',
-        interval: 'yearly',
-      })
-    }
-    const user = userEvent.setup()
-    const queryClient = renderOnboarding()
+test('saves the name and refreshed session, then opens saved trips', async () => {
+  const session = sessionFixture(false)
+  const fetchMock = mock<FetchRequest>()
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json(session))
+  globalThis.fetch = fetchMock as unknown as typeof fetch
+  const user = userEvent.setup()
+  const queryClient = renderOnboarding()
 
-    await user.type(screen.getByLabelText('Name'), '  Casey Example  ')
-    await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.type(screen.getByLabelText('Name'), '  Casey Example  ')
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(path), {
-      timeout: 3000,
-    })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    const [onboardingUrl, onboardingInit] = fetchMock.mock.calls[0]!
-    expect(onboardingUrl).toMatch(/\/v1\/auth\/onboarding$/)
-    expect(onboardingInit.method).toBe('POST')
-    expect(JSON.parse(String(onboardingInit.body))).toEqual({
-      name: 'Casey Example',
-    })
-    expect(new Headers(onboardingInit.headers).get('X-CSRF-Token')).toBe(
-      'csrf-token',
-    )
-    expect(fetchMock.mock.calls[1]).toEqual([
-      expect.stringMatching(/\/v1\/session$/),
-      expect.objectContaining({ method: 'GET' }),
-    ])
-    expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(
-      session,
-    )
-    expect(readPurchaseIntent()).toBeUndefined()
-  },
-)
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/app/trips'), {
+    timeout: 3000,
+  })
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  const [onboardingUrl, onboardingInit] = fetchMock.mock.calls[0]!
+  expect(onboardingUrl).toMatch(/\/v1\/auth\/onboarding$/)
+  expect(onboardingInit.method).toBe('POST')
+  expect(JSON.parse(String(onboardingInit.body))).toEqual({
+    name: 'Casey Example',
+  })
+  expect(new Headers(onboardingInit.headers).get('X-CSRF-Token')).toBe(
+    'csrf-token',
+  )
+  expect(fetchMock.mock.calls[1]).toEqual([
+    expect.stringMatching(/\/v1\/session$/),
+    expect.objectContaining({ method: 'GET' }),
+  ])
+  expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(
+    session,
+  )
+})
 
 test('shows problem field errors on the name without navigating', async () => {
   const fetchMock = mock(async () =>
@@ -247,7 +219,7 @@ test('signs out, clears authenticated cache, and routes back to sign in', async 
   globalThis.fetch = fetchMock as unknown as typeof fetch
   const user = userEvent.setup()
   const queryClient = renderOnboarding()
-  queryClient.setQueryData(['goals'], { items: [] })
+  queryClient.setQueryData(['trips'], { items: [] })
 
   const signOut = screen.getByRole('button', { name: 'Not you? Sign out' })
   await user.click(signOut)
@@ -269,7 +241,7 @@ test('signs out, clears authenticated cache, and routes back to sign in', async 
   expect(
     queryClient.getQueryData<SessionResponse>(sessionQueryKey),
   ).toBeUndefined()
-  expect(queryClient.getQueryData(['goals'])).toBeUndefined()
+  expect(queryClient.getQueryData(['trips'])).toBeUndefined()
 })
 
 function renderOnboarding() {
@@ -295,17 +267,11 @@ function sessionFixture(requiresOnboarding: boolean): SessionResponse {
       created_at: '2026-07-25T15:00:00Z',
       has_password: true,
     },
-    entitlements: {
-      goal_limit: 0,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
       app_name: 'Example App',
       app_env: 'test',
       app_url: 'http://localhost:8090',
       support_email: 'hello@example.com',
-      billing_enabled: true,
       google_oauth_enabled: true,
       github_oauth_enabled: false,
     },

@@ -78,10 +78,10 @@ test('choosing Change also selects Read, removing Read removes Change, and remov
   renderWithCache(<APICredentialsCard {...credentialProps} />)
   await user.click(screen.getByRole('button', { name: 'Create API key' }))
   const read = screen.getByRole<HTMLInputElement>('checkbox', {
-    name: 'Goals read',
+    name: 'Trips read',
   })
   const write = screen.getByRole<HTMLInputElement>('checkbox', {
-    name: 'Goals change',
+    name: 'Trips change',
   })
   await user.click(write)
   expect(read.checked).toBe(true)
@@ -301,8 +301,8 @@ test('a revoked key says so, with what it could do and its last use, and has no 
   renderWithCache(<APICredentialsCard {...credentialProps} />)
   const row = screen.getByText('Example worker').closest('tr')!
   expect(row.textContent).toContain('Revoked')
-  expect(row.textContent).toContain('ReadGoals')
-  expect(row.textContent).toContain('ChangeGoals')
+  expect(row.textContent).toContain('ReadTrips')
+  expect(row.textContent).toContain('ChangeTrips')
   expect(row.querySelector('time')!.dateTime).toBe(apiKey.last_used_at!)
   expect(
     screen.queryByRole('button', { name: 'Actions for Example worker' }) ===
@@ -328,13 +328,11 @@ const session: SessionResponse = {
     created_at: '2026-07-01T12:00:00Z',
     has_password: true,
   },
-  entitlements: { goal_limit: 10, can_export: false, priority_support: false },
   public_config: {
     app_name: 'Example',
     app_env: 'test',
     app_url: 'https://example.com',
     support_email: 'support@example.com',
-    billing_enabled: false,
     google_oauth_enabled: true,
     github_oauth_enabled: false,
   },
@@ -345,7 +343,7 @@ const apiKey: APIKey = {
   name: 'Example worker',
   key_id: 'example',
   key_prefix: 'example',
-  actions: ['goals:read', 'goals:write'],
+  actions: ['trips:read', 'trips:write'],
   status: 'revoked',
   availability: 'revoked',
   last_used_at: '2026-07-02T12:00:00Z',

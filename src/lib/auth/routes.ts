@@ -1,9 +1,5 @@
 import { frontendPaths } from '@/config/paths'
 import type { SessionResponse } from '@/lib/api/types'
-import { isBillingEnabled } from '@/lib/billing/availability'
-
-import { consumePurchaseIntent, purchaseBillingPath } from './purchase-intent'
-
 export function authSuccessPath(session: SessionResponse) {
   if (!session.authenticated) {
     return frontendPaths.auth
@@ -13,7 +9,7 @@ export function authSuccessPath(session: SessionResponse) {
     return frontendPaths.authOnboarding
   }
 
-  return frontendPaths.appDashboard
+  return frontendPaths.appTrips
 }
 
 export function authPostSuccessPath(session: SessionResponse) {
@@ -23,18 +19,14 @@ export function authPostSuccessPath(session: SessionResponse) {
     return defaultPath
   }
 
-  const purchaseIntent = consumePurchaseIntent()
-  const path =
-    purchaseIntent && isBillingEnabled(session)
-      ? purchaseBillingPath(purchaseIntent)
-      : frontendPaths.appDashboard
+  const path = frontendPaths.appTrips
   recentAuthDestination = { path, at: Date.now() }
   return path
 }
 
 // A form that has just signed someone in navigates to the destination above, and the same session update makes the
-// page's guest boundary redirect too. The boundary follows the form's destination (a plan's billing page) instead of
-// sending the person to the dashboard, for a few seconds after the sign-in.
+// page's guest boundary redirect too. The boundary follows the form's destination instead of
+// sending the person somewhere else, for a few seconds after the sign-in.
 const recentAuthDestinationMs = 10_000
 let recentAuthDestination: { path: string; at: number } | null = null
 

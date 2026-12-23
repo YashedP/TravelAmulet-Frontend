@@ -17,7 +17,6 @@ import {
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { buildApiBrowserUrl } from '@/lib/api/client'
-import { clearPurchaseIntent } from '@/lib/auth/purchase-intent'
 import { BrandMark } from '@/components/brand-mark'
 
 const navLinks = [{ label: 'Documentation', href: '/docs' }] as const
@@ -36,9 +35,9 @@ export function PublicNavbar({
   const actionHref = isAuthenticated
     ? requiresOnboarding
       ? frontendPaths.authOnboarding
-      : frontendPaths.appDashboard
+      : frontendPaths.appTrips
     : frontendPaths.auth
-  const actionLabel = isAuthenticated ? 'Dashboard' : 'Get Started'
+  const actionLabel = isAuthenticated ? 'Saved trips' : 'Sign in'
   const apiDocsUrl = buildApiBrowserUrl('/docs/api/')
   const pathname = usePathname()
   const isCurrent = (href: string) => Boolean(pathname?.startsWith(href))
@@ -64,10 +63,7 @@ export function PublicNavbar({
         </nav>
         <div className="pnav-act">
           <Button asChild variant="secondary">
-            <SessionBoundaryLink
-              href={actionHref}
-              onClick={clearPurchaseIntent}
-            >
+            <SessionBoundaryLink href={actionHref}>
               {actionLabel}
             </SessionBoundaryLink>
           </Button>
@@ -130,11 +126,7 @@ export function PublicNavbar({
                 </nav>
                 <SheetClose asChild>
                   <Button asChild>
-                    <SessionBoundaryLink
-                      href={actionHref}
-                      className="wide"
-                      onClick={clearPurchaseIntent}
-                    >
+                    <SessionBoundaryLink href={actionHref} className="wide">
                       {actionLabel}
                     </SessionBoundaryLink>
                   </Button>

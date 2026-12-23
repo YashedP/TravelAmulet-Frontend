@@ -1,9 +1,9 @@
 import type { OAuthProvider } from '@/lib/api/types'
 
-const authReturnIntentKey = 'law100_auth_return'
+const authReturnIntentKey = 'travelamulet_auth_return'
 const authReturnIntentKind = 'auth_return'
 const authReturnIntentTTL = 30 * 60_000
-const recentAuthReturnIntentKey = 'law100_recent_auth_return'
+const recentAuthReturnIntentKey = 'travelamulet_recent_auth_return'
 const recentAuthReturnIntentKind = 'recent_auth_return'
 const recentAuthReturnIntentTTL = 10 * 60_000
 

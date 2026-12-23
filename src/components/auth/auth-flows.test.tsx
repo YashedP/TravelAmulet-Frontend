@@ -281,7 +281,7 @@ describe('password auth flow', () => {
           if (interrupted) {
             expect(router.push).not.toHaveBeenCalled()
           } else {
-            expect(router.push).toHaveBeenCalledWith('/app/dashboard')
+            expect(router.push).toHaveBeenCalledWith('/app/trips')
           }
         },
         { timeout: 3000 },
@@ -335,12 +335,12 @@ describe('browser session boundaries', () => {
       '/auth/onboarding',
     )
     expect(sessionBoundaryRedirect('guest', protectedSession)).toBe(
-      '/app/dashboard',
+      '/app/trips',
     )
     expect(sessionBoundaryRedirect('onboarding', guest)).toBe('/auth')
     expect(sessionBoundaryRedirect('onboarding', onboarding)).toBeNull()
     expect(sessionBoundaryRedirect('onboarding', protectedSession)).toBe(
-      '/app/dashboard',
+      '/app/trips',
     )
     expect(sessionBoundaryRedirect('protected', guest)).toBe('/auth')
     expect(sessionBoundaryRedirect('protected', onboarding)).toBe(
@@ -651,17 +651,11 @@ function sessionFixture(
     requires_onboarding: false,
     refresh_required: false,
     csrf_token: 'csrf-token',
-    entitlements: {
-      goal_limit: 0,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
       app_name: 'Example App',
       app_env: 'test',
       app_url: 'http://localhost:8090',
       support_email: 'hello@example.com',
-      billing_enabled: true,
       google_oauth_enabled: true,
       github_oauth_enabled: false,
     },

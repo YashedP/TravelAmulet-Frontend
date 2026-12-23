@@ -47,7 +47,7 @@ export function RecentAuthCompleteState({
       router.replace(
         intent
           ? withRecentAuthError(intent.return_path, recentAuthError)
-          : frontendPaths.appDashboard,
+          : frontendPaths.appTrips,
       )
       return
     }
@@ -55,7 +55,7 @@ export function RecentAuthCompleteState({
     router.replace(
       recentAuth === 'oauth' && intent
         ? withRecentAuthSuccess(intent.return_path)
-        : frontendPaths.appDashboard,
+        : frontendPaths.appTrips,
     )
   }, [queryClient, recentAuth, recentAuthError, router, sessionQuery.data])
 

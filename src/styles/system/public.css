@@ -53,7 +53,7 @@
   padding: 0 10px;
   margin-left: 8px;
   border-radius: var(--r);
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--title);
 }
@@ -74,7 +74,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text);
 }
 .plinks a:hover {
@@ -119,7 +119,7 @@
   height: 36px;
   padding: 0 12px;
   border-radius: var(--r);
-  font-size: 14.5px;
+  font-size: 16px;
 }
 .pdrawer nav a:hover {
   background: var(--hover);
@@ -145,24 +145,8 @@
   max-width: var(--pcol);
 }
 /* the switch for reviewing the mock: its own quiet row at the very top, never among the page's controls */
-.review {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-}
-.review .seg button {
-  height: 26px;
-  padding: 0 9px;
-  font-size: 13px;
-}
 
 /* a larger button for the page's own calls to action: the height of a field, as on the dashboard's next item */
-.btn-lg {
-  height: 34px;
-  padding: 0 14px;
-}
 
 /* ---------- footer: on the frost, below the sheet ---------- */
 /* the landing page's spacing on every public page, so the footer does not shift when you follow one of its links */
@@ -191,7 +175,7 @@
 }
 .pbuild p {
   max-width: 36ch;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .pbuild .btn {
@@ -204,7 +188,7 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .pbuild .mail:hover {
@@ -218,7 +202,7 @@
 /* a column's heading is the sidebar's group label; its links are the sidebar's rows, their words on the heading's line */
 .pcols h3 {
   padding: 0 10px 8px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -232,7 +216,7 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text);
 }
 .pcols a:hover {
@@ -265,7 +249,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 10px 0 8px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .pcopy a {
@@ -275,7 +259,7 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--title);
 }
@@ -328,15 +312,6 @@
   }
   .pcopy .psocial {
     flex-wrap: wrap;
-  }
-  .review {
-    justify-content: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pfoot .newsletter-done {
-    animation: none;
   }
 }
 .pcopy .psocial {

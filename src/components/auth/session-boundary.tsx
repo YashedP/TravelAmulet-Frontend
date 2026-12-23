@@ -87,7 +87,7 @@ export function sessionBoundaryRedirect(
 
     return session.requires_onboarding
       ? frontendPaths.authOnboarding
-      : (peekRecentAuthDestination() ?? frontendPaths.appDashboard)
+      : (peekRecentAuthDestination() ?? frontendPaths.appTrips)
   }
 
   if (!session.authenticated) {
@@ -95,7 +95,7 @@ export function sessionBoundaryRedirect(
   }
 
   if (mode === 'onboarding') {
-    return session.requires_onboarding ? null : frontendPaths.appDashboard
+    return session.requires_onboarding ? null : frontendPaths.appTrips
   }
 
   return session.requires_onboarding ? frontendPaths.authOnboarding : null

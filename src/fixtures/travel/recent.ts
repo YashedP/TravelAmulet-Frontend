@@ -11,8 +11,6 @@ export const recentChanges: readonly RecentChange[] = [
     bytes: 410,
     at: '2026-12-23T08:38:24Z',
     url: diff(5470143),
-    lat: 14.998, // the town; the article itself carries 14.45, 120.95
-    lon: 120.65,
   },
   {
     article: 'Căușeni',
@@ -21,8 +19,6 @@ export const recentChanges: readonly RecentChange[] = [
     bytes: 3894,
     at: '2026-12-23T08:14:06Z',
     url: diff(5470111),
-    lat: null,
-    lon: null,
   },
   {
     article: 'Sacheon',
@@ -31,8 +27,6 @@ export const recentChanges: readonly RecentChange[] = [
     bytes: 958,
     at: '2026-12-23T08:03:06Z',
     url: diff(5470096),
-    lat: 35.066667,
-    lon: 128.083333,
   },
   {
     article: 'Luxembourg (city)',
@@ -41,8 +35,6 @@ export const recentChanges: readonly RecentChange[] = [
     bytes: 315,
     at: '2026-12-23T07:56:08Z',
     url: diff(5470094),
-    lat: 49.611667,
-    lon: 6.13,
   },
   {
     article: 'Inuvik',
@@ -51,7 +43,29 @@ export const recentChanges: readonly RecentChange[] = [
     bytes: -10,
     at: '2026-12-23T07:51:25Z',
     url: diff(5470092),
-    lat: 68.3617,
-    lon: -133.7306,
+  },
+  {
+    article: 'Bacolor',
+    section: 'Sleep',
+    note: 'Added listing for Vicsville Private Villas & Resort',
+    bytes: 329,
+    at: '2026-12-23T08:30:38Z',
+    url: diff(5470136),
+  },
+  {
+    article: 'Căușeni',
+    section: 'Eat',
+    note: 'Eat section edited',
+    bytes: 3711,
+    at: '2026-12-23T08:10:37Z',
+    url: diff(5470104),
+  },
+  {
+    article: 'Sacheon',
+    section: null,
+    note: 'Expanded guide: history, orientation, climate, bus terminals, new See, Do, Buy, Drink and Sleep listings',
+    bytes: 11151,
+    at: '2026-12-23T07:25:56Z',
+    url: diff(5470071),
   },
 ]

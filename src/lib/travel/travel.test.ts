@@ -1,29 +1,28 @@
 import { expect, test } from 'bun:test'
 
-import { allAnswers, getPlace } from '@/fixtures/travel'
+import { getAnswer, getPassage, getPlace } from '@/fixtures/travel'
 
-import { advisoryLine, splitQuote, weatherLine } from './format'
-import { askPath, parseAnswerState, parseVersion } from './routes'
+import { advisoryLabel, climateLine, matchesFor, splitQuote } from './format'
+import { askPath, parseAnswerState, travelPaths } from './routes'
+import { removeTrip, restoreTrip, saveTrip, tripsQueryOptions } from './trips'
 import { cutLead, streamAt } from './use-answer-stream'
 
-const climbing = allAnswers[0]!
+const climbing = getAnswer('climbing')!
 
-test('reads the direction and state from the address, with safe defaults', () => {
-  expect(parseVersion('2')).toBe('2')
-  expect(parseVersion(['3', '1'])).toBe('3')
-  expect(parseVersion('9')).toBe('1')
-  expect(parseVersion(undefined)).toBe('1')
+test('reads the state from the address, with a safe default', () => {
   expect(parseAnswerState('search-only')).toBe('search-only')
+  expect(parseAnswerState(['limited', 'error'])).toBe('limited')
   expect(parseAnswerState('nonsense')).toBe('complete')
 })
 
 test('a sample question plays its answer and any other gets the honest state', () => {
-  expect(askPath('2', ` ${climbing.question}. `)).toBe(
-    '/answer?q=climbing&state=streaming&v=2',
+  expect(askPath(` ${climbing.question}. `)).toBe(
+    '/answer?q=climbing&state=streaming',
   )
-  expect(askPath('1', 'Surfing in Tokelau?')).toBe(
-    '/answer?ask=Surfing+in+Tokelau%3F&v=1',
+  expect(askPath('Surfing in Tokelau?')).toBe(
+    '/answer?ask=Surfing+in+Tokelau%3F',
   )
+  expect(travelPaths.place('hampi')).toBe('/place/hampi')
 })
 
 test('the stream searches, writes the paragraph, then the claims', () => {
@@ -38,7 +37,7 @@ test('the stream searches, writes the paragraph, then the claims', () => {
   expect(writing.claims).toBe(0)
   const done = streamAt(climbing, Number.MAX_SAFE_INTEGER)
   expect(done.phase).toBe('done')
-  expect(done.lead).toEqual(climbing.lead as never)
+  expect(done.lead).toHaveLength(climbing.lead.length)
 })
 
 test('a half-written segment keeps its citation', () => {
@@ -47,13 +46,37 @@ test('a half-written segment keeps its citation', () => {
   expect(cut.at(-1)?.cite?.passage).toBe('tonsai-season')
 })
 
-test('formats weather, advisory and quotes', () => {
-  const place = getPlace('ton-sai')
-  expect(weatherLine(place, 1)).toBe('90°F days, 74°F nights, 12 wet days')
-  expect(advisoryLine(place)).toBe('Level 1: Exercise normal precautions')
-  expect(splitQuote('one two three', 'two')).toEqual({
-    before: 'one ',
-    quote: 'two',
-    after: ' three',
-  })
+test('climate reads as one month, or as the range of the year', () => {
+  const { climate } = getPlace('ton-sai')
+  expect(climateLine(climate!, 1)).toBe('90°F days, 74°F nights, 12 wet days')
+  expect(climateLine(getPlace('tromso').climate!, null)).toMatch(
+    /^Days from \d+°F in \w+ to 64°F in July$/,
+  )
+  expect(advisoryLabel(getPlace('ton-sai').advisory!)).toBe(
+    'Level 1: Exercise normal precautions',
+  )
+})
+
+test('search alone shows each passage once, and at most three', () => {
+  const matches = matchesFor(climbing, 'ton-sai')
+  expect(matches).toHaveLength(3)
+  expect(new Set(matches.map(({ passage }) => passage)).size).toBe(3)
+  for (const { passage, quote } of matches)
+    expect(splitQuote(getPassage(passage).text, quote).quote).toBe(quote)
+})
+
+test('a trip is saved once, removed, and put back where it was', async () => {
+  const list = () =>
+    tripsQueryOptions('user').queryFn!({} as never) as Promise<
+      readonly { id: string }[]
+    >
+  const before = (await list()).map(({ id }) => id)
+  const trip = await saveTrip('aurora')
+  expect(await saveTrip('aurora')).toEqual(trip)
+  expect((await list())[0]?.id).toBe(trip.id)
+  await removeTrip(trip.id)
+  expect((await list()).map(({ id }) => id)).toEqual(before)
+  await restoreTrip(trip)
+  expect((await list())[0]?.id).toBe(trip.id)
+  await removeTrip(trip.id)
 })

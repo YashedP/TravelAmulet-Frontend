@@ -17,9 +17,9 @@ const pages = [
     slug: 'introduction',
     path: 'introduction',
     order: 1,
-    description: 'Create goals and track practice.',
+    description: 'Create trips and track practice.',
     html_content: [
-      '<p>Goals record progress through one hundred repetitions.</p>',
+      '<p>Trips record progress through one hundred repetitions.</p>',
       '<h2 id="lifecycle">Lifecycle</h2>',
       ...paragraphs(
         'A goal starts active and is completed after one hundred repetitions.',
@@ -48,12 +48,12 @@ const pages = [
       '<h2 id="create-a-key">Create a key</h2>',
       ...paragraphs('Open Settings, then API keys, then Create API key.'),
       '<h2 id="send-a-request">Send a request</h2>',
-      '<pre><code>curl -X POST https://api.example.com/v1/goals \\\n  -H "Authorization: Bearer $EXAMPLE_API_KEY"</code></pre>',
+      '<pre><code>curl -X POST https://api.example.com/v1/trips \\\n  -H "Authorization: Bearer $EXAMPLE_API_KEY"</code></pre>',
       ...paragraphs('The response holds the goal and its progress.'),
       '<h3 id="progress-to-expect">Progress to expect</h3>',
       ...paragraphs('A 201 holds the created goal.'),
       '<h2 id="next-steps">Next steps</h2>',
-      ...paragraphs('Read about goals and security.'),
+      ...paragraphs('Read about trips and security.'),
     ].join(''),
     headings: [
       { id: 'create-a-key', text: 'Create a key', level: 2 },
@@ -86,7 +86,7 @@ const legal: Record<string, { title: string; text: string }> = {
   },
   privacy: {
     title: 'Privacy Policy',
-    text: 'This app stores your goals and progress.',
+    text: 'This app stores your trips and progress.',
   },
   cookies: {
     title: 'Cookie Policy',

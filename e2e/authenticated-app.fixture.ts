@@ -22,27 +22,11 @@ export const authenticatedSession = {
     created_at: now,
     updated_at: now,
   },
-  subscription: {
-    id: 'subscription-playwright',
-    user_id: 'user-playwright',
-    plan_id: 'free',
-    status: 'active',
-    provider: 'none',
-    cancel_at_period_end: false,
-    created_at: now,
-    updated_at: now,
-  },
-  entitlements: {
-    goal_limit: 10,
-    can_export: true,
-    priority_support: false,
-  },
   public_config: {
-    app_name: 'Law of 100',
+    app_name: 'TravelAmulet',
     app_env: 'test',
     app_url: 'http://127.0.0.1:3100',
     support_email: 'support@example.com',
-    billing_enabled: true,
     google_oauth_enabled: false,
     github_oauth_enabled: false,
   },
@@ -52,36 +36,13 @@ export const authenticatedSession = {
   },
 }
 
-export const goals = [
-  {
-    id: 'goal-one',
-    user_id: 'user-playwright',
-    title: 'Practice jazz standards',
-    description: 'Build a repertoire one session at a time.',
-    status: 'active',
-    current_step: 47,
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'goal-two',
-    user_id: 'user-playwright',
-    title: 'Sketch neighborhood architecture',
-    description: 'Complete one observational drawing each day.',
-    status: 'completed',
-    current_step: 100,
-    created_at: now,
-    updated_at: now,
-  },
-]
-
 export const apiKeys = [
   {
     id: 'api-key-worker',
     name: 'Nightly sync worker',
     key_id: 'ak_worker',
     key_prefix: 'gbp_ak2777da68b73633ec1e',
-    actions: ['account:read', 'goals:read'],
+    actions: ['account:read', 'trips:read'],
     status: 'active',
     availability: 'active',
     last_used_at: '2026-07-25T19:45:00Z',
@@ -94,7 +55,7 @@ export const apiKeys = [
     name: 'Reporting integration',
     key_id: 'ak_reporting',
     key_prefix: 'example_reporting_c5a2',
-    actions: ['account:read', 'billing_subscription:read'],
+    actions: ['account:read', 'trips:write'],
     status: 'active',
     availability: 'active',
     expires_at: '2026-12-31T23:59:00Z',
@@ -226,21 +187,6 @@ async function fulfillAPIRequest(route: Route) {
   switch (url.pathname) {
     case '/v1/session':
       return fulfill(route, authenticatedSession)
-    case '/v1/goals':
-      return fulfill(route, {
-        items: goals,
-        limit: Number(url.searchParams.get('limit') ?? 25),
-      })
-    case '/v1/goals/goal-one':
-      return fulfill(route, {
-        goal: goals[0],
-        entries: [],
-      })
-    case '/v1/billing/subscription':
-      return fulfill(route, {
-        subscription: authenticatedSession.subscription,
-        entitlements: authenticatedSession.entitlements,
-      })
     case '/v1/account/sign-in-methods':
       return fulfill(route, {
         password: { enabled: true },

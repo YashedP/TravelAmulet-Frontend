@@ -2,9 +2,14 @@ import { answers, unansweredQuestion, type AnswerId } from './answers'
 import { passages, type PassageId } from './passages'
 import { places } from './places'
 import { recentChanges } from './recent'
-import type { Answer, Passage, Place } from './types'
+import type { Answer, Passage, Place, SavedTrip } from './types'
 
-export { recentChanges, unansweredQuestion }
+export { unansweredQuestion }
+
+/** Newest first. */
+export const changes = [...recentChanges].sort((a, b) =>
+  b.at.localeCompare(a.at),
+)
 export type { AnswerId, PassageId }
 export type * from './types'
 
@@ -39,3 +44,29 @@ export function answerForPlace(slug: string, preferred?: string) {
   const asked = getAnswer(preferred)
   return asked && ranks(asked) ? asked : allAnswers.find(ranks)
 }
+
+/** The day someone kept two of the sample answers. */
+export const savedTrips: readonly SavedTrip[] = [
+  { id: 'trip-climbing', answer: 'climbing', savedAt: '2026-12-22T18:40:00Z' },
+  { id: 'trip-japan', answer: 'japan', savedAt: '2026-12-20T09:15:00Z' },
+]
+
+/** Sample limits, in the shape the API reports them. */
+export const answerLimit = { resetsAt: '2026-12-24T00:00:00Z' } as const
+export const questionLimit = { retryAt: '2026-12-23T14:05:00Z' } as const
+
+/** Places the home page ranks by warmth: a spread of climates. */
+export const featuredPlaces: readonly string[] = [
+  'hampi',
+  'rai-leh',
+  'ton-sai',
+  'waterval-boven',
+  'tenerife',
+  'kamakura',
+  'annecy',
+  'kyoto',
+  'bled',
+  'kandersteg',
+  'nikko',
+  'tromso',
+]

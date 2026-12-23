@@ -214,17 +214,11 @@ function renderAvatar(hasCsrfToken: boolean) {
       created_at: '2026-07-01T12:00:00Z',
       has_password: false,
     },
-    entitlements: {
-      goal_limit: 10,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
       app_name: 'Boilerplate',
       app_env: 'test',
       app_url: 'https://example.com',
       support_email: 'support@example.com',
-      billing_enabled: false,
       google_oauth_enabled: false,
       github_oauth_enabled: false,
     },

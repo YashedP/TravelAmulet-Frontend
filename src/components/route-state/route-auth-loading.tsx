@@ -1,16 +1,14 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { frontendPaths } from '@/config/paths'
-import { siteConfig } from '@/config/site'
+import { Shell } from '@/components/travel/shell'
 
 import { LoadingBar } from './loading-bar'
-import { BrandMark } from '@/components/brand-mark'
 
 /**
  * The entry panel while the session is checked, drawn in the auth screens' own classes. On /auth it is the
@@ -20,19 +18,8 @@ import { BrandMark } from '@/components/brand-mark'
 export function AuthRouteLoading({ label }: { label: string }) {
   const email = usePathname() === frontendPaths.auth
   return (
-    <div className="pg-auth pg-route-state">
-      <header className="top">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={frontendPaths.docs} prefetch={false}>
-            Documentation
-          </Link>
-        </Button>
-      </header>
-      <main className="stage">
-        <Link className="mark" href={frontendPaths.home} prefetch={false}>
-          <BrandMark aria-hidden="true" />
-          {siteConfig.name}
-        </Link>
+    <Shell>
+      <div className="pg-auth pg-route-state">
         {email ? (
           <section
             className="entry"
@@ -92,7 +79,7 @@ export function AuthRouteLoading({ label }: { label: string }) {
             </div>
           </section>
         )}
-      </main>
-    </div>
+      </div>
+    </Shell>
   )
 }

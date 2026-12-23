@@ -219,7 +219,7 @@ test.describe('documentation', () => {
         () => (window as unknown as { copied: string[] }).copied,
       ),
     ).toEqual([
-      'curl -X POST https://api.example.com/v1/goals \\\n  -H "Authorization: Bearer $EXAMPLE_API_KEY"',
+      'curl -X POST https://api.example.com/v1/trips \\\n  -H "Authorization: Bearer $EXAMPLE_API_KEY"',
     ])
     await expect(copy).toHaveText('Copy', { timeout: 3000 })
 
@@ -294,49 +294,4 @@ test('reads docs and legal pages without sideways scrolling @phone', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Getting Started' }),
   ).toBeVisible()
-})
-
-test('resizes a list column from the keyboard and puts it back, keeping nothing in storage', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'Desktop table')
-  await openPage(page, '/app/goals')
-  const header = page.getByRole('columnheader', { name: /^Progress/ })
-  const handle = page.getByRole('separator', { name: 'Resize Progress' })
-  const start = Math.round((await bounds(header)).width)
-  await handle.focus()
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
-  await expect
-    .poll(async () => Math.round((await bounds(header)).width))
-    .toBe(start + 32)
-  // every row follows the header
-  const cell = page.locator('tbody tr').first().getByRole('cell').nth(1)
-  expect(Math.round((await bounds(cell)).width)).toBe(start + 32)
-  await page.keyboard.press('ArrowLeft')
-  await expect
-    .poll(async () => Math.round((await bounds(header)).width))
-    .toBe(start + 16)
-
-  // remembered for the session, in memory
-  await page
-    .getByRole('complementary', { name: 'Sidebar' })
-    .getByRole('link', { name: 'Dashboard', exact: true })
-    .click()
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
-  ).toBeVisible()
-  await page.goBack()
-  await expect
-    .poll(async () => Math.round((await bounds(header)).width))
-    .toBe(start + 16)
-
-  // double-click puts it back
-  await handle.dblclick()
-  await expect
-    .poll(async () => Math.round((await bounds(header)).width))
-    .toBe(start)
-  expect(
-    await page.evaluate(() => [localStorage.length, sessionStorage.length]),
-  ).toEqual([0, 0])
 })

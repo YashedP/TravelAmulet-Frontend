@@ -59,7 +59,7 @@ export function SettingsLoading({ tab }: { tab: SettingsTab }) {
       aria-busy="true"
       aria-label="Loading app"
     >
-      <AppPageHeader title="Settings" description={null} />
+      <AppPageHeader title="Account" description={null} />
       <div className="set">
         <SettingsNavigation current={tab} />
         <div className="groups">

@@ -61,7 +61,7 @@ describe('refresh-exempt requests', () => {
         '/v1/auth/password-reset/email-challenges/challenge-1/verify',
       ),
     ).toBe(false)
-    expect(canRecoverUnauthorized('https://example.com/v1/goals')).toBe(false)
+    expect(canRecoverUnauthorized('https://example.com/v1/trips')).toBe(false)
   })
 
   test('never refreshes for logout, which works with an expired access token', () => {
@@ -69,7 +69,7 @@ describe('refresh-exempt requests', () => {
   })
 
   test('refreshes for signed-in API routes, including recent auth', () => {
-    expect(canRecoverUnauthorized('/v1/goals?limit=25')).toBe(true)
+    expect(canRecoverUnauthorized('/v1/trips?limit=25')).toBe(true)
     expect(canRecoverUnauthorized('/v1/auth/recent/password')).toBe(true)
     expect(canRecoverUnauthorized('/v1/account/sessions/session-1')).toBe(true)
   })
@@ -94,16 +94,15 @@ describe('expired access token on a signed-in request', () => {
     const attempts = new Map<string, number>()
     const calls = installRouter({
       'POST /v1/auth/refresh': () => refresh.promise,
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
-      'GET /v1/billing/subscription': (request) =>
-        expiredOnce(request, attempts),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
+      'GET /v1/changes': (request) => expiredOnce(request, attempts),
       'GET /v1/account/sessions': (request) => expiredOnce(request, attempts),
     })
     signedIn()
 
     const results = Promise.all([
-      apiGet('/v1/goals'),
-      apiGet('/v1/billing/subscription'),
+      apiGet('/v1/trips'),
+      apiGet('/v1/changes'),
       apiGet('/v1/account/sessions'),
     ])
 
@@ -116,8 +115,8 @@ describe('expired access token on a signed-in request', () => {
       { ok: true },
     ])
     expect(calls('POST /v1/auth/refresh')).toBe(1)
-    expect(calls('GET /v1/goals')).toBe(2)
-    expect(calls('GET /v1/billing/subscription')).toBe(2)
+    expect(calls('GET /v1/trips')).toBe(2)
+    expect(calls('GET /v1/changes')).toBe(2)
     expect(calls('GET /v1/account/sessions')).toBe(2)
   })
 
@@ -129,11 +128,11 @@ describe('expired access token on a signed-in request', () => {
         refreshRequest = request
         return new Response(null, { status: 204 })
       },
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
     })
     signedIn()
 
-    await apiGet('/v1/goals')
+    await apiGet('/v1/trips')
 
     expect(refreshRequest?.headers.get('X-CSRF-Token')).toBe('csrf-token')
     expect(refreshRequest?.credentials).toBe('include')
@@ -143,12 +142,12 @@ describe('expired access token on a signed-in request', () => {
   test('a request that still fails after a refresh is not retried again', async () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () => new Response(null, { status: 204 }),
-      'DELETE /v1/goals/goal-1': () => unauthorized(),
+      'DELETE /v1/trips/trip-1': () => unauthorized(),
     })
     signedIn()
 
     await expect(
-      apiEmpty('/v1/goals/goal-1', {
+      apiEmpty('/v1/trips/trip-1', {
         method: 'DELETE',
         csrfToken: 'csrf-token',
       }),
@@ -157,7 +156,7 @@ describe('expired access token on a signed-in request', () => {
       code: 'unauthorized',
     })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
-    expect(calls('DELETE /v1/goals/goal-1')).toBe(2)
+    expect(calls('DELETE /v1/trips/trip-1')).toBe(2)
   })
 
   test('mutations are replayed with the same body after a refresh', async () => {
@@ -165,14 +164,14 @@ describe('expired access token on a signed-in request', () => {
     const attempts = new Map<string, number>()
     installRouter({
       'POST /v1/auth/refresh': () => new Response(null, { status: 204 }),
-      'POST /v1/goals': async (request) => {
+      'POST /v1/trips': async (request) => {
         bodies.push(await request.text())
         return expiredOnce(request, attempts)
       },
     })
     signedIn()
 
-    await apiJson('/v1/goals', {
+    await apiJson('/v1/trips', {
       method: 'POST',
       body: { title: 'Run', description: '' },
       csrfToken: 'csrf-token',
@@ -215,28 +214,28 @@ describe('expired access token on a signed-in request', () => {
   })
 
   test('a 401 that arrives after another refresh finished retries without refreshing again', async () => {
-    const goals = deferred<Response>()
-    let goalsCalls = 0
+    const trips = deferred<Response>()
+    let tripsCalls = 0
     const calls = installRouter({
       'POST /v1/auth/refresh': () => new Response(null, { status: 204 }),
-      'GET /v1/goals': () => {
-        goalsCalls += 1
-        return goalsCalls === 1 ? goals.promise : ok()
+      'GET /v1/trips': () => {
+        tripsCalls += 1
+        return tripsCalls === 1 ? trips.promise : ok()
       },
     })
     signedIn()
 
-    const pendingGoals = apiGet('/v1/goals')
-    await waitFor(() => goalsCalls === 1)
+    const pendingTrips = apiGet('/v1/trips')
+    await waitFor(() => tripsCalls === 1)
     await expect(
       refreshSessionCredentials(
         () => 'csrf-token',
         async () => signedInSession(),
       ),
     ).resolves.toBe('refreshed')
-    goals.resolve(unauthorized())
+    trips.resolve(unauthorized())
 
-    await expect(pendingGoals).resolves.toEqual({ ok: true })
+    await expect(pendingTrips).resolves.toEqual({ ok: true })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
     expect(sessionRefreshGeneration()).toBe(1)
   })
@@ -260,13 +259,13 @@ describe('expired access token on a signed-in request', () => {
 
   test('anonymous visitors never trigger a refresh', async () => {
     const calls = installRouter({
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
     })
     const queryClient = new QueryClient()
     queryClient.setQueryData(sessionQueryKey, sessionFixture())
     uninstall = installSessionRefresh(queryClient)
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     expect(calls('POST /v1/auth/refresh')).toBe(0)
     expect(calls('GET /v1/session')).toBe(0)
   })
@@ -277,7 +276,7 @@ describe('refresh rejected for a real reason', () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () =>
         problem(401, 'invalid_refresh_token', 'Sign in again'),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
     })
     const queryClient = signedIn()
     const invalidateQueries = mock(
@@ -285,10 +284,10 @@ describe('refresh rejected for a real reason', () => {
     )
     queryClient.invalidateQueries = invalidateQueries
 
-    const error = await apiGet('/v1/goals').catch((caught) => caught)
+    const error = await apiGet('/v1/trips').catch((caught) => caught)
 
     expect(error).toMatchObject({ status: 401, code: 'unauthorized' })
-    expect(calls('GET /v1/goals')).toBe(1)
+    expect(calls('GET /v1/trips')).toBe(1)
     expect(invalidateSessionOnUnauthorized(queryClient, error)).toBe(true)
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: sessionQueryKey,
@@ -300,8 +299,8 @@ describe('refresh rejected for a real reason', () => {
       'query',
       (queryClient: QueryClient) =>
         queryClient.fetchQuery({
-          queryKey: ['goals', 'list'],
-          queryFn: ({ signal }) => apiGet('/v1/goals', { signal }),
+          queryKey: ['trips', 'list'],
+          queryFn: ({ signal }) => apiGet('/v1/trips', { signal }),
         }),
     ],
     [
@@ -309,7 +308,7 @@ describe('refresh rejected for a real reason', () => {
       (queryClient: QueryClient) =>
         new MutationObserver(queryClient, {
           mutationFn: () =>
-            apiJson('/v1/goals', {
+            apiJson('/v1/trips', {
               method: 'POST',
               body: { title: 'Run' },
               csrfToken: 'csrf-token',
@@ -320,8 +319,8 @@ describe('refresh rejected for a real reason', () => {
     'a %s 401 whose refresh is rejected ends signed out with cached data dropped',
     async (_, run) => {
       const calls = installRouter({
-        'GET /v1/goals': () => unauthorized(),
-        'POST /v1/goals': () => unauthorized(),
+        'GET /v1/trips': () => unauthorized(),
+        'POST /v1/trips': () => unauthorized(),
         'POST /v1/auth/refresh': () =>
           problem(401, 'invalid_refresh_token', 'Sign in again'),
         'GET /v1/session': () => Response.json(sessionFixture()),
@@ -351,7 +350,7 @@ describe('refresh rejected for a real reason', () => {
       }
 
       expect(queryClient.getQueryData(['account', 'sessions'])).toBeUndefined()
-      expect(queryClient.getQueryData(['goals', 'list'])).toBeUndefined()
+      expect(queryClient.getQueryData(['trips', 'list'])).toBeUndefined()
       expect(calls('POST /v1/auth/refresh')).toBe(1)
       expect(calls('GET /v1/session')).toBe(1)
     },
@@ -362,7 +361,7 @@ describe('refresh rejected for a real reason', () => {
       'GET /v1/session': () => Response.json(sessionFixture()),
     })
     const queryClient = signedIn()
-    queryClient.setQueryData(['goals', 'list'], { items: [] })
+    queryClient.setQueryData(['trips', 'list'], { items: [] })
     queryClient.setQueryData(['account', 'sessions'], { items: [] })
 
     const session = await queryClient.fetchQuery({
@@ -371,7 +370,7 @@ describe('refresh rejected for a real reason', () => {
     })
 
     expect(session.authenticated).toBe(false)
-    expect(queryClient.getQueryData(['goals', 'list'])).toBeUndefined()
+    expect(queryClient.getQueryData(['trips', 'list'])).toBeUndefined()
     expect(queryClient.getQueryData(['account', 'sessions'])).toBeUndefined()
     expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(
       session,
@@ -398,15 +397,15 @@ describe('refresh refused for a stale CSRF token', () => {
           authenticated: false,
           csrf_token: 'fresh-csrf',
         }),
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
     })
     const queryClient = signedIn()
 
-    await expect(apiGet('/v1/goals')).resolves.toEqual({ ok: true })
+    await expect(apiGet('/v1/trips')).resolves.toEqual({ ok: true })
 
     expect(refreshTokens).toEqual(['csrf-token', 'fresh-csrf'])
     expect(calls('GET /v1/session')).toBe(1)
-    expect(calls('GET /v1/goals')).toBe(2)
+    expect(calls('GET /v1/trips')).toBe(2)
     expect(
       queryClient.getQueryData<SessionResponse>(sessionQueryKey)?.csrf_token,
     ).toBe('fresh-csrf')
@@ -418,27 +417,27 @@ describe('refresh refused for a stale CSRF token', () => {
         problem(403, 'invalid_csrf_token', 'Invalid CSRF token'),
       'GET /v1/session': () =>
         Response.json({ ...signedInSession(), csrf_token: 'fresh-csrf' }),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
     })
     const queryClient = signedIn()
 
-    const error = await apiGet('/v1/goals').catch((caught: unknown) => caught)
+    const error = await apiGet('/v1/trips').catch((caught: unknown) => caught)
 
     expect(error).toMatchObject({ status: 403, code: 'invalid_csrf_token' })
     expect(invalidateSessionOnUnauthorized(queryClient, error)).toBe(false)
     expect(calls('POST /v1/auth/refresh')).toBe(2)
     expect(calls('GET /v1/session')).toBe(1)
-    expect(calls('GET /v1/goals')).toBe(1)
+    expect(calls('GET /v1/trips')).toBe(1)
   })
 
   test('other 403s are not retried', async () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () => problem(403, 'forbidden', 'Forbidden'),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
     })
     signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 403 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 403 })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
   })
 
@@ -485,12 +484,12 @@ describe('after a rejected refresh', () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () =>
         problem(401, 'invalid_refresh_token', 'Sign in again'),
-      'GET /v1/goals': () => unauthorized(),
-      'GET /v1/billing/subscription': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
+      'GET /v1/changes': () => unauthorized(),
     })
     signedIn()
 
-    for (const path of ['/v1/goals', '/v1/billing/subscription', '/v1/goals']) {
+    for (const path of ['/v1/trips', '/v1/changes', '/v1/trips']) {
       await expect(apiGet(path)).rejects.toMatchObject({
         status: 401,
         code: 'unauthorized',
@@ -498,21 +497,21 @@ describe('after a rejected refresh', () => {
     }
 
     expect(calls('POST /v1/auth/refresh')).toBe(1)
-    expect(calls('GET /v1/goals')).toBe(2)
+    expect(calls('GET /v1/trips')).toBe(2)
   })
 
   test('a session read that fails keeps refresh blocked', async () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () =>
         problem(401, 'invalid_refresh_token', 'Sign in again'),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
       'GET /v1/session': () => problem(500, 'internal_error', 'Server error'),
     })
     signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     await expect(getSession()).rejects.toMatchObject({ status: 500 })
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
 
     expect(calls('POST /v1/auth/refresh')).toBe(1)
   })
@@ -526,14 +525,14 @@ describe('after a rejected refresh', () => {
           ? problem(401, 'invalid_refresh_token', 'Sign in again')
           : new Response(null, { status: 204 })
       },
-      'GET /v1/goals': () => (refreshCalls < 2 ? unauthorized() : ok()),
+      'GET /v1/trips': () => (refreshCalls < 2 ? unauthorized() : ok()),
       'GET /v1/session': () => Response.json(signedInSession()),
     })
     signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     await expect(getSession()).resolves.toMatchObject({ authenticated: true })
-    await expect(apiGet('/v1/goals')).resolves.toEqual({ ok: true })
+    await expect(apiGet('/v1/trips')).resolves.toEqual({ ok: true })
 
     expect(refreshCalls).toBe(2)
   })
@@ -543,17 +542,17 @@ describe('after a rejected refresh', () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () =>
         problem(401, 'invalid_refresh_token', 'Sign in again'),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
       'GET /v1/session': () => session.promise,
     })
     signedIn()
 
     const staleRead = getSession()
     await waitFor(() => calls('GET /v1/session') === 1)
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     session.resolve(Response.json(signedInSession()))
     await expect(staleRead).resolves.toMatchObject({ authenticated: true })
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
 
     expect(calls('POST /v1/auth/refresh')).toBe(1)
   })
@@ -568,7 +567,7 @@ describe('after a rejected refresh', () => {
           ? problem(401, 'invalid_refresh_token', 'Sign in again')
           : new Response(null, { status: 204 })
       },
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
       'GET /v1/session': () => {
         sessionCalls += 1
         return Response.json(
@@ -580,7 +579,7 @@ describe('after a rejected refresh', () => {
     })
     signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     await expect(getSession()).resolves.toMatchObject({ authenticated: true })
 
     expect(refreshCalls).toBe(2)
@@ -595,13 +594,13 @@ describe('after a rejected refresh', () => {
           ? problem(401, 'invalid_refresh_token', 'Sign in again')
           : new Response(null, { status: 204 })
       },
-      'GET /v1/goals': () => (refreshCalls < 2 ? unauthorized() : ok()),
+      'GET /v1/trips': () => (refreshCalls < 2 ? unauthorized() : ok()),
     })
     const queryClient = signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     setSession(queryClient, signedInSession())
-    await expect(apiGet('/v1/goals')).resolves.toEqual({ ok: true })
+    await expect(apiGet('/v1/trips')).resolves.toEqual({ ok: true })
 
     expect(refreshCalls).toBe(2)
   })
@@ -611,9 +610,9 @@ describe('after a rejected refresh', () => {
     const refresh = rateLimitedRefresh(() => ({ 'Retry-After': '900' }))
     const queryClient = signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 429 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 429 })
     setSession(queryClient, signedInSession())
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
 
     expect(refresh.calls()).toBe(2)
   })
@@ -628,11 +627,11 @@ describe('refresh failing for a transient reason', () => {
     async (_, refreshResponse, status) => {
       const calls = installRouter({
         'POST /v1/auth/refresh': refreshResponse,
-        'GET /v1/goals': () => unauthorized(),
+        'GET /v1/trips': () => unauthorized(),
       })
       const queryClient = signedIn()
 
-      const error: unknown = await apiGet('/v1/goals').catch(
+      const error: unknown = await apiGet('/v1/trips').catch(
         (caught: unknown) => caught,
       )
 
@@ -643,7 +642,7 @@ describe('refresh failing for a transient reason', () => {
         queryClient.getQueryData<SessionResponse>(sessionQueryKey)
           ?.authenticated,
       ).toBe(true)
-      expect(calls('GET /v1/goals')).toBe(1)
+      expect(calls('GET /v1/trips')).toBe(1)
       expect(calls('POST /v1/auth/refresh')).toBe(1)
     },
   )
@@ -661,13 +660,13 @@ describe('refresh failing for a transient reason', () => {
       const refresh = rateLimitedRefresh(retryAfter)
       signedIn()
 
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 429 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 429 })
       clock.advance(59_000)
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 429 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 429 })
       expect(refresh.calls()).toBe(1)
 
       clock.advance(2_000)
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
       expect(refresh.calls()).toBe(2)
     },
   )
@@ -685,17 +684,17 @@ describe('refresh failing for a transient reason', () => {
       const refresh = rateLimitedRefresh(retryAfter)
       signedIn()
 
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 429 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 429 })
       for (const step of [31_000, 5 * 60_000, 9 * 60_000]) {
         clock.advance(step)
-        await expect(apiGet('/v1/goals')).rejects.toMatchObject({
+        await expect(apiGet('/v1/trips')).rejects.toMatchObject({
           status: 429,
         })
       }
       expect(refresh.calls()).toBe(1)
 
       clock.advance(rateLimitFallbackCooldownMs)
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
       expect(refresh.calls()).toBe(2)
     },
   )
@@ -721,7 +720,7 @@ describe('refresh failing for a transient reason', () => {
       )
       const queryClient = signedIn()
 
-      const error = await apiGet('/v1/goals').catch((caught: unknown) => caught)
+      const error = await apiGet('/v1/trips').catch((caught: unknown) => caught)
 
       expect(error).toMatchObject({ status: 429 })
       expect(invalidateSessionOnUnauthorized(queryClient, error)).toBe(false)
@@ -729,7 +728,7 @@ describe('refresh failing for a transient reason', () => {
 
       // The cooldown stands: no refresh and no further session read.
       clock.advance(59_000)
-      await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 429 })
+      await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 429 })
       expect(refresh.calls()).toBe(1)
       expect(refresh.sessionReads()).toBe(1)
     },
@@ -739,8 +738,8 @@ describe('refresh failing for a transient reason', () => {
 describe('refresh rate limited after the backend ended the session', () => {
   test('a request 401 ends signed out with cached data dropped and no further refresh', async () => {
     const calls = installRouter({
-      'GET /v1/goals': () => unauthorized(),
-      'GET /v1/billing/subscription': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
+      'GET /v1/changes': () => unauthorized(),
       'POST /v1/auth/refresh': () =>
         problem(429, 'rate_limited', 'Slow down', { 'Retry-After': '900' }),
       'GET /v1/session': () => Response.json(sessionFixture()),
@@ -757,8 +756,8 @@ describe('refresh rate limited after the backend ended the session', () => {
     try {
       await expect(
         queryClient.fetchQuery({
-          queryKey: ['goals', 'list'],
-          queryFn: ({ signal }) => apiGet('/v1/goals', { signal }),
+          queryKey: ['trips', 'list'],
+          queryFn: ({ signal }) => apiGet('/v1/trips', { signal }),
         }),
       ).rejects.toMatchObject({ status: 401, code: 'unauthorized' })
       await waitFor(
@@ -774,7 +773,7 @@ describe('refresh rate limited after the backend ended the session', () => {
     // One read decided the 429; one more is the session query re-read.
     expect(calls('GET /v1/session')).toBe(2)
 
-    await expect(apiGet('/v1/billing/subscription')).rejects.toMatchObject({
+    await expect(apiGet('/v1/changes')).rejects.toMatchObject({
       status: 401,
     })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
@@ -784,16 +783,16 @@ describe('refresh rate limited after the backend ended the session', () => {
   test('concurrent 401s share the refresh and its single session read', async () => {
     const refresh = deferred<Response>()
     const calls = installRouter({
-      'GET /v1/goals': () => unauthorized(),
-      'GET /v1/billing/subscription': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
+      'GET /v1/changes': () => unauthorized(),
       'POST /v1/auth/refresh': () => refresh.promise,
       'GET /v1/session': () => Response.json(sessionFixture()),
     })
     signedIn()
 
     const results = Promise.allSettled([
-      apiGet('/v1/goals'),
-      apiGet('/v1/billing/subscription'),
+      apiGet('/v1/trips'),
+      apiGet('/v1/changes'),
     ])
     await waitFor(() => calls('POST /v1/auth/refresh') === 1)
     refresh.resolve(problem(429, 'rate_limited', 'Slow down'))
@@ -894,12 +893,12 @@ describe('signing out', () => {
     const calls = installRouter({
       'POST /v1/auth/refresh': () =>
         problem(401, 'invalid_refresh_token', 'Sign in again'),
-      'GET /v1/goals': () => unauthorized(),
+      'GET /v1/trips': () => unauthorized(),
       'POST /v1/auth/logout': () => new Response(null, { status: 204 }),
     })
     const queryClient = signedIn()
 
-    await expect(apiGet('/v1/goals')).rejects.toMatchObject({ status: 401 })
+    await expect(apiGet('/v1/trips')).rejects.toMatchObject({ status: 401 })
     await expect(signOutBrowserSession(queryClient)).resolves.toBe(undefined)
     expect(calls('POST /v1/auth/logout')).toBe(1)
     expect(calls('POST /v1/auth/refresh')).toBe(1)
@@ -932,14 +931,14 @@ describe('signing out', () => {
         problem(500, 'internal_error', 'Server error'),
       'GET /v1/session': () => Response.json(signedInSession()),
       'POST /v1/auth/refresh': () => new Response(null, { status: 204 }),
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
     })
     const queryClient = signedIn()
 
     await expect(signOutBrowserSession(queryClient)).rejects.toMatchObject({
       status: 500,
     })
-    await expect(apiGet('/v1/goals')).resolves.toEqual({ ok: true })
+    await expect(apiGet('/v1/trips')).resolves.toEqual({ ok: true })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
   })
 
@@ -988,12 +987,12 @@ describe('signing out', () => {
         order.push('logout sent')
         return new Response(null, { status: 204 })
       },
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
-      'GET /v1/billing/subscription': () => unauthorized(),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
+      'GET /v1/changes': () => unauthorized(),
     })
     const queryClient = signedIn()
 
-    const goals = apiGet('/v1/goals')
+    const trips = apiGet('/v1/trips')
     await waitFor(() => calls('POST /v1/auth/refresh') === 1)
     const signOut = signOutBrowserSession(queryClient)
     await new Promise((resolve) => setTimeout(resolve, 5))
@@ -1001,11 +1000,11 @@ describe('signing out', () => {
     refresh.resolve(new Response(null, { status: 204 }))
 
     await expect(signOut).resolves.toBe(undefined)
-    await goals
+    await trips
     expect(order).toEqual(['refresh settled', 'logout sent'])
 
     // Once signing out has begun, later 401s do not start a refresh.
-    await expect(apiGet('/v1/billing/subscription')).rejects.toMatchObject({
+    await expect(apiGet('/v1/changes')).rejects.toMatchObject({
       status: 401,
     })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
@@ -1047,7 +1046,7 @@ describe('session reads that require a refresh', () => {
         )
       },
       'POST /v1/auth/refresh': () => refresh.promise,
-      'GET /v1/goals': (request) => expiredOnce(request, attempts),
+      'GET /v1/trips': (request) => expiredOnce(request, attempts),
     })
     const queryClient = signedIn()
 
@@ -1055,16 +1054,16 @@ describe('session reads that require a refresh', () => {
       ...sessionQueryOptions(),
       staleTime: 0,
     })
-    const goals = apiGet('/v1/goals')
+    const trips = apiGet('/v1/trips')
 
     await waitFor(
       () =>
-        calls('POST /v1/auth/refresh') === 1 && calls('GET /v1/goals') === 1,
+        calls('POST /v1/auth/refresh') === 1 && calls('GET /v1/trips') === 1,
     )
     refresh.resolve(new Response(null, { status: 204 }))
 
     await expect(session).resolves.toMatchObject({ authenticated: true })
-    await expect(goals).resolves.toEqual({ ok: true })
+    await expect(trips).resolves.toEqual({ ok: true })
     expect(calls('POST /v1/auth/refresh')).toBe(1)
   })
 
@@ -1142,7 +1141,7 @@ function fakeClock() {
 }
 
 /**
- * First refresh is rate limited; later ones succeed; goals always 401. The
+ * First refresh is rate limited; later ones succeed; trips always 401. The
  * session read after the 429 reports `session` (by default still holding a
  * refresh cookie, as when a proxy rather than the backend limited the call).
  */
@@ -1159,7 +1158,7 @@ function rateLimitedRefresh(
         ? problem(429, 'rate_limited', 'Slow down', headers())
         : new Response(null, { status: 204 })
     },
-    'GET /v1/goals': () => unauthorized(),
+    'GET /v1/trips': () => unauthorized(),
     'GET /v1/session': session,
   })
 
@@ -1256,17 +1255,11 @@ function sessionFixture(): SessionResponse {
     requires_onboarding: false,
     refresh_required: false,
     csrf_token: 'csrf-token',
-    entitlements: {
-      goal_limit: 0,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
-      app_name: 'Law of 100',
+      app_name: 'TravelAmulet',
       app_env: 'test',
       app_url: 'http://localhost:8090',
       support_email: 'hello@example.com',
-      billing_enabled: true,
       google_oauth_enabled: true,
       github_oauth_enabled: false,
     },

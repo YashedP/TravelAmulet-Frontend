@@ -78,17 +78,17 @@ test('documentation keeps its navigation while switching articles and follows th
   expect(await footer.boundingBox()).toEqual(footBefore)
 })
 
-test('the documentation navbar offers Dashboard to someone signed in', async ({
+test('the documentation navbar offers saved trips to someone signed in', async ({
   page,
 }) => {
   await page.goto('/docs/getting-started')
   await expect(page.locator('.dhead h1')).toHaveText('Getting Started')
   const banner = page.getByRole('banner')
   await expect(
-    banner.getByRole('link', { name: 'Dashboard', exact: true }),
+    banner.getByRole('link', { name: 'Saved trips', exact: true }),
   ).toBeVisible()
   await expect(
-    banner.getByRole('link', { name: 'Get Started', exact: true }),
+    banner.getByRole('link', { name: 'Sign in', exact: true }),
   ).toHaveCount(0)
 })
 
@@ -117,41 +117,6 @@ test('legal navigation stays mounted while its article changes', async ({
       .getByRole('navigation', { name: 'Legal pages' })
       .getByRole('link', { name: 'Privacy Policy' }),
   ).toHaveAttribute('aria-current', 'page')
-})
-
-test('settings scrolls independently and resets its main pane on route navigation', async ({
-  page,
-}) => {
-  // short enough for one section to need scrolling
-  await page.setViewportSize({ width: 1440, height: 500 })
-  await page.goto('/app/settings')
-  await expect(
-    page.getByRole('heading', { name: 'Settings', exact: true }),
-  ).toBeVisible()
-  const main = page.locator('.app-viewport > .app > .main')
-  // the section arrives after the header; scroll once the pane can scroll
-  await expect
-    .poll(() =>
-      main.evaluate((element) => {
-        element.scrollTop = element.scrollHeight
-        return element.scrollTop
-      }),
-    )
-    .toBeGreaterThan(0)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  await expect(
-    page
-      .locator('.app-viewport .side')
-      .getByRole('link', { name: 'Dashboard', exact: true }),
-  ).toBeInViewport()
-  await page
-    .locator('.app-viewport .side')
-    .getByRole('link', { name: 'Dashboard', exact: true })
-    .click()
-  await expect(
-    page.getByRole('heading', { name: 'Dashboard', exact: true }),
-  ).toBeVisible()
-  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(0)
 })
 
 test('entering documentation from a scrolled public page starts at the article and keeps the footer below the viewport @phone', async ({

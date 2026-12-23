@@ -5,9 +5,6 @@
   .toolbar {
     min-height: 34px;
   }
-  .system-separator {
-    display: none;
-  }
   .input[aria-invalid='true'],
   .field[data-invalid='true'] .input {
     box-shadow: inset 0 0 0 1.5px var(--bad);
@@ -59,8 +56,7 @@
   .seg.slide > button[data-state='on'] {
     background: none;
   }
-  .seg[data-orientation='vertical'],
-  .tabs[data-orientation='vertical'] {
+  .seg[data-orientation='vertical'] {
     flex-direction: column;
   }
   .tab:disabled,
@@ -96,7 +92,7 @@
     grid-column: 2;
   }
   .system-alert-description {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
     margin-top: 1px;
     grid-column: 2;
@@ -183,7 +179,7 @@
     border-radius: var(--r);
     background: none;
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     cursor: pointer;
   }
   .system-menu-item:hover,
@@ -208,29 +204,6 @@
     --from: -4px;
     transform-origin: 50% 0;
   }
-  .system-accordion-header {
-    margin: 0;
-  }
-  .system-accordion-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: var(--row);
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--r);
-    background: none;
-    text-align: left;
-    cursor: pointer;
-  }
-  .system-accordion-trigger:hover {
-    background: var(--hover);
-  }
-  .system-accordion-trigger[data-state='open'] {
-    background: var(--on);
-  }
   .system-otp-group {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -251,15 +224,15 @@
     user-select: none;
   }
   .system-otp-slot[data-active='true'] {
-    background: rgb(255 255 255 / 0.1);
-    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+    background: rgb(24 26 43 / 0.1);
+    box-shadow: inset 0 0 0 1.5px rgb(24 26 43 / 0.34);
   }
   .system-otp-slot[aria-invalid='true'] {
     box-shadow: inset 0 0 0 1.5px var(--bad);
   }
   /* auth.html .code: hover, the caret in an empty well */
   .system-otp-group:hover .system-otp-slot:not([data-active='true']) {
-    background: rgb(255 255 255 / 0.085);
+    background: rgb(24 26 43 / 0.085);
   }
   .system-otp-caret {
     width: 1.5px;

@@ -1,4 +1,10 @@
-import type { MonthWeather, Place } from '@/fixtures/travel'
+import type {
+  Advisory,
+  Answer,
+  Citation,
+  Climate,
+  MonthWeather,
+} from '@/fixtures/travel'
 
 export const monthNames = [
   'January',
@@ -15,32 +21,42 @@ export const monthNames = [
   'December',
 ] as const
 
-export function fahrenheit(celsius: number) {
-  return Math.round((celsius * 9) / 5 + 32)
+/** A month's name, or the whole year when none is chosen. */
+export function monthLabel(month: number | null) {
+  return month === null ? 'Whole year' : (monthNames[month] ?? '')
 }
 
-export function monthWeather(place: Place, month: number): MonthWeather {
-  const weather = place.weather[month]
-  if (!weather) throw new RangeError(`No month ${month}`)
-  return weather
+export function fahrenheit(celsius: number) {
+  return Math.round((celsius * 9) / 5 + 32)
 }
 
 export function wetDaysLabel(days: number) {
   return days === 1 ? '1 wet day' : `${days} wet days`
 }
 
-/** "90°F days, 74°F nights, 12 wet days" */
-export function weatherLine(place: Place, month: number) {
-  const { highC, lowC, wetDays } = monthWeather(place, month)
-  return `${fahrenheit(highC)}°F days, ${fahrenheit(lowC)}°F nights, ${wetDaysLabel(wetDays)}`
+/**
+ * The climate in words. For one month: "90°F days, 74°F nights, 12 wet days".
+ * For the whole year: "Days from 26°F in January to 64°F in July".
+ */
+export function climateLine({ months }: Climate, month: number | null) {
+  const one = month === null ? undefined : months[month]
+  if (one)
+    return `${fahrenheit(one.highC)}°F days, ${fahrenheit(one.lowC)}°F nights, ${wetDaysLabel(one.wetDays)}`
+  const at = (pick: (a: MonthWeather, b: MonthWeather) => boolean) =>
+    months.reduce(
+      (best, weather, index) => (pick(weather, months[best]!) ? index : best),
+      0,
+    )
+  const coldest = at((a, b) => a.highC < b.highC)
+  const warmest = at((a, b) => a.highC > b.highC)
+  return `Days from ${fahrenheit(months[coldest]!.highC)}°F in ${monthNames[coldest]} to ${fahrenheit(months[warmest]!.highC)}°F in ${monthNames[warmest]}`
 }
 
-export function advisoryLine(place: Place) {
-  const { level, label } = place.advisory
+export function advisoryLabel({ level, label }: Advisory) {
   return `Level ${level}: ${label.charAt(0)}${label.slice(1).toLowerCase()}`
 }
 
-const date = new Intl.DateTimeFormat('en', {
+const day = new Intl.DateTimeFormat('en', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -48,7 +64,17 @@ const date = new Intl.DateTimeFormat('en', {
 })
 
 export function formatDay(value: string) {
-  return date.format(new Date(value))
+  return day.format(new Date(value))
+}
+
+const clock = new Intl.DateTimeFormat('en', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+export function formatTime(value: string) {
+  return `${clock.format(new Date(value))} UTC`
 }
 
 export function formatBytes(bytes: number) {
@@ -59,10 +85,23 @@ export function formatBytes(bytes: number) {
 /** The passage split around the quoted words. */
 export function splitQuote(text: string, quote: string) {
   const at = text.indexOf(quote)
-  if (at < 0) return { before: text, quote: '', after: '' }
+  if (!quote || at < 0) return { before: text, quote: '', after: '' }
   return {
     before: text.slice(0, at),
     quote,
     after: text.slice(at + quote.length),
   }
+}
+
+/**
+ * What search alone can show for a place: up to three passages that matched,
+ * with the words that did. Nothing here needs the model.
+ */
+export function matchesFor(answer: Answer, place: string): Citation[] {
+  const entry = answer.places.find((item) => item.place === place)
+  const seen = new Set<string>()
+  return (entry?.claims ?? [])
+    .map((claim) => claim.cite)
+    .filter(({ passage }) => !seen.has(passage) && seen.add(passage))
+    .slice(0, 3)
 }

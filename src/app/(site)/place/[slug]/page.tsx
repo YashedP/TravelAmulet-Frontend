@@ -1,30 +1,31 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { V1Place } from '@/components/directions/v1/place'
-import { V2Place } from '@/components/directions/v2/place'
-import { V3Place } from '@/components/directions/v3/place'
+import { PlacePage } from '@/components/travel/place'
 import { answerForPlace, findPlace } from '@/fixtures/travel'
-import { paramText, parseVersion } from '@/lib/travel/routes'
-
-const views = { '1': V1Place, '2': V2Place, '3': V3Place }
+import { paramText } from '@/lib/travel/routes'
 
 export async function generateMetadata({
   params,
 }: PageProps<'/place/[slug]'>): Promise<Metadata> {
   const place = findPlace((await params).slug)
-  return place ? { title: `${place.name}, ${place.country}` } : {}
+  if (!place) return {}
+  return {
+    title: place.region ? `${place.name}, ${place.country}` : place.name,
+  }
 }
 
-export default async function PlacePage({
+export default async function PlaceRoute({
   params,
   searchParams,
 }: PageProps<'/place/[slug]'>) {
   const place = findPlace((await params).slug)
   if (!place) notFound()
-  const { v, q } = await searchParams
-  const answer = answerForPlace(place.slug, paramText(q))
-  if (!answer) notFound()
-  const View = views[parseVersion(v)]
-  return <View place={place} answer={answer} />
+  const { q } = await searchParams
+  return (
+    <PlacePage
+      place={place}
+      answer={answerForPlace(place.slug, paramText(q))}
+    />
+  )
 }

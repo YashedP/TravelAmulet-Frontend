@@ -128,9 +128,8 @@ type APICredentialsCardProps = {
 
 const apiKeyActionOrder: APIKeyAction[] = [
   'account:read',
-  'billing_subscription:read',
-  'goals:read',
-  'goals:write',
+  'trips:read',
+  'trips:write',
 ]
 
 const permissionResources: Array<{
@@ -138,7 +137,7 @@ const permissionResources: Array<{
   label: string
   description: string
   read: APIKeyAction
-  /** Includes read: the API lets a key that changes goals read them too. */
+  /** Includes read: the API lets a key that changes trips read them too. */
   write?: APIKeyAction
 }> = [
   {
@@ -148,17 +147,11 @@ const permissionResources: Array<{
     read: 'account:read',
   },
   {
-    id: 'billing',
-    label: 'Billing',
-    description: 'Subscription and plan status',
-    read: 'billing_subscription:read',
-  },
-  {
-    id: 'goals',
-    label: 'Goals',
-    description: 'Goals and progress data',
-    read: 'goals:read',
-    write: 'goals:write',
+    id: 'trips',
+    label: 'Trips',
+    description: 'Saved trips',
+    read: 'trips:read',
+    write: 'trips:write',
   },
 ]
 

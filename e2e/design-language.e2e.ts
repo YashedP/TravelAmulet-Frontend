@@ -8,17 +8,15 @@ import {
   apiOrigin,
   corsHeaders,
   expectNoDocumentOverflow,
-  isPhone,
   openPage,
 } from './helpers'
 
 const guest = guestSession
 const surfaces = [
-  '/app/dashboard',
-  '/app/goals',
-  '/app/goals/goal-one',
+  '/app/trips',
+  '/app/trips/trip-japan',
   '/app/settings',
-  '/app/billing',
+  '/docs/introduction',
 ]
 
 test('opens every main route without sideways scrolling @phone', async ({
@@ -29,53 +27,6 @@ test('opens every main route without sideways scrolling @phone', async ({
     await page.waitForLoadState('networkidle')
     await expectNoDocumentOverflow(page, path)
   }
-})
-
-test('opens the navigation drawer and follows a link @phone', async ({
-  page,
-}, testInfo) => {
-  if (!isPhone(testInfo))
-    await page.setViewportSize({ width: 390, height: 844 })
-  await openPage(page, '/app/dashboard')
-  const trigger = page.getByRole('button', { name: 'Open navigation' })
-  await trigger.click()
-  const drawer = page.getByRole('dialog', { name: 'Sidebar' })
-  await expect(drawer).toBeVisible()
-  await expect(
-    drawer.getByRole('link', { name: 'Dashboard', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(drawer).toBeHidden()
-  await trigger.click()
-  await drawer.getByRole('link', { name: 'Goals', exact: true }).click()
-  await expect(page).toHaveURL(/\/app\/goals$/)
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Law of 100' }),
-  ).toBeVisible()
-  await expect(drawer).toBeHidden()
-  await expectNoDocumentOverflow(page)
-})
-
-test('keeps the final navigation choice during rapid route changes', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'Uses the desktop sidebar')
-  await openPage(page, '/app/dashboard')
-  const side = page.getByRole('complementary', { name: 'Sidebar' })
-  await side
-    .getByRole('link', { name: 'Goals', exact: true })
-    .click({ noWaitAfter: true })
-  await side
-    .getByRole('link', { name: 'Settings', exact: true })
-    .click({ noWaitAfter: true })
-  await side.getByRole('link', { name: 'Dashboard', exact: true }).click()
-  await expect(page).toHaveURL(/\/app\/dashboard$/)
-  await expect(
-    side.getByRole('link', { name: 'Dashboard', exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
-  await expect(
-    page.getByRole('heading', { name: 'Dashboard', level: 1 }),
-  ).toBeVisible()
 })
 
 test('keeps every entry panel contained on narrow screens', async ({
@@ -100,18 +51,4 @@ test('keeps every entry panel contained on narrow screens', async ({
       }
     }
   }
-})
-
-test('returns focus to the phone navigation trigger after Escape @phone', async ({
-  page,
-}, testInfo) => {
-  if (!isPhone(testInfo))
-    await page.setViewportSize({ width: 390, height: 844 })
-  await openPage(page, '/app/dashboard')
-  const trigger = page.getByRole('button', { name: 'Open navigation' })
-  await trigger.click()
-  await expect(page.getByRole('dialog', { name: 'Sidebar' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Sidebar' })).toBeHidden()
-  await expect(trigger).toBeFocused()
 })

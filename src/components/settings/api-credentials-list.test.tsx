@@ -92,16 +92,16 @@ test('the size of a page and its neighbours show once there is another page', as
   expect(screen.getByText('1–1 of 40')).toBeTruthy()
 })
 
-test('a key that changes goals reads them too', async () => {
-  await list([makeKey({ actions: ['account:read', 'goals:write'] })])
+test('a key that changes trips reads them too', async () => {
+  await list([makeKey({ actions: ['account:read', 'trips:write'] })])
   const row = within(screen.getByText('Example worker').closest('tr')!)
   expect(row.getAllByRole('term').map((term) => term.textContent)).toEqual([
     'Read',
     'Change',
   ])
   expect(row.getAllByRole('definition').map((d) => d.textContent)).toEqual([
-    'Account, goals',
-    'Goals',
+    'Account, trips',
+    'Trips',
   ])
 })
 
@@ -116,9 +116,9 @@ test('creating a key sends what was ticked, in order, with read under change', a
     await dialog.findByText('Choose at least one permission.'),
   ).toBeTruthy()
   expect(sent).toEqual([])
-  // nothing in Account or Billing can be changed
+  // nothing in Account can be changed
   expect(dialog.queryAllByRole('checkbox', { name: /change$/ }).length).toBe(1)
-  await user.click(dialog.getByRole('checkbox', { name: 'Goals change' }))
+  await user.click(dialog.getByRole('checkbox', { name: 'Trips change' }))
   await user.click(dialog.getByRole('checkbox', { name: 'Account read' }))
   await user.click(dialog.getByRole('button', { name: 'Create API key' }))
   await waitFor(() => expect(sent.length).toBe(1))
@@ -126,7 +126,7 @@ test('creating a key sends what was ticked, in order, with read under change', a
     method: 'POST',
     body: {
       name: 'Agent',
-      actions: ['account:read', 'goals:read', 'goals:write'],
+      actions: ['account:read', 'trips:read', 'trips:write'],
       not_before: null,
       expires_at: null,
       ip_allowlist: [],

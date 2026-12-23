@@ -39,16 +39,16 @@ test('merges page-specific layout classes without losing the width system', () =
 test('keeps primary workspace page headers on one shared rhythm', () => {
   render(
     <AppPageHeader
-      title="Goals"
+      title="Trips"
       description="Do something 100 times to master it"
-      actions={<button type="button">Start New Goal</button>}
+      actions={<button type="button">Start New Trip</button>}
     />,
   )
 
   const header = screen.getByRole('banner')
   expect(header.hasAttribute('data-app-page-header')).toBe(true)
   expect(header.className).toContain('head')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Goals')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trips')
   expect(screen.getByText('Do something 100 times to master it')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Start New Goal' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Start New Trip' })).toBeTruthy()
 })

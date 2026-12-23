@@ -12,28 +12,39 @@ export type Passage = {
 export type MonthWeather = { highC: number; lowC: number; wetDays: number }
 
 export type Advisory = {
+  country: string
   level: 1 | 2 | 3 | 4
   label: string
   /** What the advisory names as its reason; null at level 1. */
   reason: string | null
   updatedAt: string
   url: string
-  passage: string
+  /** Null when the advisory has no summary text worth quoting. */
+  passage: string | null
 }
+
+export type Climate = {
+  /** The spot the numbers were read at, when the place is larger than a town. */
+  at: string | null
+  /** January first, always twelve. */
+  months: readonly MonthWeather[]
+}
+
+export type PlaceKind = 'town' | 'region' | 'country'
 
 export type Place = {
   slug: string
   name: string
-  region: string
+  kind: PlaceKind
+  /** Null for a country. */
+  region: string | null
   country: string
-  lat: number
-  lon: number
-  /** File in public/map holding the coast, lakes and towns around it. */
-  map: string
   articleUrl: string
   revisedAt: string
-  weather: readonly MonthWeather[]
-  advisory: Advisory
+  /** Null when no climate could be read. */
+  climate: Climate | null
+  /** Null for places in the United States. */
+  advisory: Advisory | null
   passages: readonly string[]
 }
 
@@ -64,13 +75,13 @@ export type Answer = {
   question: string
   /** The question again, cut where a phrase became a need. */
   phrases: readonly { text: string; need?: string }[]
-  /** 0 is January. */
-  month: number
+  /** The month asked about, 0 is January. Null when the question names none. */
+  month: number | null
   needs: readonly Need[]
   lead: readonly Segment[]
   places: readonly RankedPlace[]
-  /** What the sources could not settle. */
-  notChecked: string
+  /** What the sources could not settle. Null when there is nothing to say. */
+  notChecked: string | null
 }
 
 export type RecentChange = {
@@ -81,6 +92,7 @@ export type RecentChange = {
   bytes: number
   at: string
   url: string
-  lat: number | null
-  lon: number | null
 }
+
+/** An answer someone kept. It is the answer as it was on that day. */
+export type SavedTrip = { id: string; answer: string; savedAt: string }

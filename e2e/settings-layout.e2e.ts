@@ -456,38 +456,6 @@ test('the windows of API keys give the focus back, and a phone says when a key w
   })
 })
 
-test('an account with a subscription is not deleted, and the window says where to cancel it', async ({
-  page,
-  allowResponseStatuses,
-}) => {
-  allowResponseStatuses(409)
-  await page.route(`${apiOrigin}/v1/account`, (route) =>
-    route.fulfill({
-      status: 409,
-      headers: { ...headers, 'content-type': 'application/problem+json' },
-      body: JSON.stringify({
-        type: 'about:blank',
-        title: 'Blocked',
-        status: 409,
-        code: 'active_subscription',
-      }),
-    }),
-  )
-  await openPage(page, '/app/settings')
-  await page.getByRole('button', { name: 'Delete account' }).click()
-  const dialog = page.getByRole('alertdialog', { name: 'Delete account' })
-  await dialog.getByPlaceholder('DELETE').fill('DELETE')
-  const box = await bounds(dialog.getByRole('button', { name: /^Yes/ }))
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  await expect(dialog.getByRole('alert')).toContainText(
-    'Cancel your paid subscription',
-  )
-  await page.mouse.up()
-  await dialog.getByRole('link', { name: 'Open billing' }).click()
-  await expect(page).toHaveURL(/\/app\/billing$/)
-})
-
 test('between a phone and a window with room for the list, the title, the select and the settings share one edge', async ({
   page,
 }) => {
@@ -516,7 +484,7 @@ test('a link to a section’s first setting keeps the page’s title in view', a
   await page.goto('/app/settings#profile')
   await expect(page.locator('#danger')).toBeAttached()
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Settings' }),
+    page.getByRole('heading', { level: 1, name: 'Account' }),
   ).toBeInViewport({ ratio: 1 })
 })
 

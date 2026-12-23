@@ -318,17 +318,11 @@ function sessionFixture(
       created_at: '2026-06-01T12:00:00Z',
       has_password: true,
     },
-    entitlements: {
-      goal_limit: 0,
-      can_export: false,
-      priority_support: false,
-    },
     public_config: {
       app_name: 'Example App',
       app_env: 'test',
       app_url: 'http://localhost:8090',
       support_email: 'hello@example.com',
-      billing_enabled: true,
       google_oauth_enabled: true,
       github_oauth_enabled: false,
     },

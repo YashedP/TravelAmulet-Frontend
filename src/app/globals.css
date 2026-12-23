@@ -3,20 +3,16 @@
 @import 'shadcn/tailwind.css';
 @import '../styles/system/system.css';
 @import '../styles/system/components.css';
-@import '../styles/system/frame.css';
-@import '../styles/system/dashboard.css';
 @import '../styles/system/lists.css';
-@import '../styles/system/detail.css';
 @import '../styles/system/form.css';
-@import '../styles/system/goals.css';
-@import '../styles/system/goal-detail.css';
-@import '../styles/system/billing.css';
 @import '../styles/system/settings.css';
 @import '../styles/system/auth.css';
 @import '../styles/system/route-states.css';
 @import '../styles/system/docs.css';
 @import '../styles/system/legal.css';
 @import '../styles/system/public.css';
+@import '../../design/system/tokens.css';
+@import '../../design/system/components.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -63,8 +59,7 @@
     scrollbar-gutter: stable;
   }
   :root {
-    --font:
-      var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   }
   button:not(:disabled):not([aria-disabled='true']),
   [role='button']:not([aria-disabled='true']) {

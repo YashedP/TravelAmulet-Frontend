@@ -22,7 +22,6 @@ import {
   useRecentAuthStatus,
   useSessionQuery,
 } from '@/lib/api/session'
-import { isBillingEnabled } from '@/lib/billing/availability'
 import type { RecentAuthReturnSurface } from '@/lib/auth/recent-auth-return-intent'
 
 import { APICredentialsCard } from './api-credentials-card'
@@ -35,6 +34,7 @@ import { SessionsCard } from './sessions-card'
 import { SignInMethodsCard } from './sign-in-methods-card'
 import { SettingBlock } from './setting'
 import { SettingsNavigation } from './settings-sections'
+import { SignOutButton } from './sign-out-button'
 import { useWarmSection } from './use-warm-section'
 
 export function SettingsView() {
@@ -146,7 +146,7 @@ export function SettingsView() {
   if (!session?.authenticated) {
     return (
       <AppPage data-surface="settings" width="focused" className="pg-settings">
-        <AppPageHeader title="Settings" description={null} />
+        <AppPageHeader title="Account" description={null} />
         <div className="blk bad">
           <EmptyState
             role="alert"
@@ -170,7 +170,11 @@ export function SettingsView() {
 
   return (
     <AppPage data-surface="settings" width="focused" className="pg-settings">
-      <AppPageHeader title="Settings" description={null} />
+      <AppPageHeader
+        title="Account"
+        description={null}
+        actions={<SignOutButton session={session} />}
+      />
       <div className="set">
         <SettingsNavigation current={tab} onOpen={open} onWarm={warm} />
         <div className="groups" key={tab}>
@@ -198,10 +202,7 @@ export function SettingsView() {
                 />
               </SettingBlock>
               <SignInMethodsCard {...shared} session={session} />
-              <DangerZoneCard
-                {...shared}
-                billingEnabled={isBillingEnabled(session)}
-              />
+              <DangerZoneCard {...shared} />
             </>
           )}
           {tab === 'sessions' && <SessionsCard {...shared} userId={user?.id} />}
@@ -240,9 +241,7 @@ export function SettingsView() {
 }
 
 function scrollToTop() {
-  document
-    .querySelector('.app-viewport > .app > .main')
-    ?.scrollTo({ top: 0, behavior: 'auto' })
+  window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 function cleanRecentAuthParams(

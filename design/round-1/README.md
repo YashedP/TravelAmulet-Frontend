@@ -1,5 +1,10 @@
 # Design round 1
 
+**Decided on 2026-12-23: direction 3, with direction 1's marker and source panel.**
+What came of it is in [round 2](../round-2/README.md). All three directions still
+run on the branch `design/round-1`; on `main` only these screenshots remain, so
+check that branch out before you follow the steps below.
+
 Three directions for TravelAmulet, on the same routes with the same real content.
 Add `?v=1`, `?v=2` or `?v=3` to any page, or use the Direction links in the footer.
 
@@ -82,7 +87,7 @@ round 2. If you like 1, direction 3's year strip would fit its place page.
 In direction 2's full-page desktop files the lower right is white. That is the
 capture: on the live page the map stays in view.
 
-`capture.ts` takes them all again from a running build.
+`capture.ts`, on that branch, takes them all again from a running build.
 
 ## What is real and what is sample
 

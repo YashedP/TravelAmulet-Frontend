@@ -44,7 +44,7 @@
   .intro {
     --edge: 18px;
     padding-inline: var(--edge);
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.6;
     color: var(--text);
   }
@@ -73,7 +73,7 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    text-decoration-color: rgb(255 255 255 / 0.32);
+    text-decoration-color: #5a6078;
   }
   :is(.intro, .clause) a:hover {
     text-decoration-color: var(--title);
@@ -85,7 +85,7 @@
     padding: 6px;
     border-radius: var(--r-block);
     background: var(--block);
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.55;
   }
   .intro table {
@@ -107,12 +107,12 @@
   }
   .doc th {
     padding-block: 7px 6px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 400;
     color: var(--muted);
   }
   .doc tbody tr:nth-child(odd) td {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(24 26 43 / 0.03);
   }
   .doc td:first-child {
     border-radius: var(--r) 0 0 var(--r);
@@ -132,7 +132,7 @@
     padding: 14px 12px 16px;
   }
   .clause h2 {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     line-height: 1.6;
     color: var(--title);

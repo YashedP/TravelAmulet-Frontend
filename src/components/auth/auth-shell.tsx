@@ -1,12 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useIncomingAuthFocus } from '@/components/auth/auth-navigation-focus'
-import { Button } from '@/components/ui/button'
-import { frontendPaths } from '@/config/paths'
-import { siteConfig } from '@/config/site'
-import { BrandMark } from '@/components/brand-mark'
+import { Shell } from '@/components/travel/shell'
 
 type AuthShellProps = {
   title: string
@@ -33,17 +29,8 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
       ?.focus({ preventScroll: true })
   }, [incomingRef, title])
   return (
-    <div className="pg-auth">
-      <header className="top">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={frontendPaths.docs}>Documentation</Link>
-        </Button>
-      </header>
-      <main className="stage">
-        <Link className="mark" href={frontendPaths.home}>
-          <BrandMark aria-hidden="true" />
-          {siteConfig.name}
-        </Link>
+    <Shell>
+      <div className="pg-auth">
         <section ref={entry} className="entry arrive">
           <header className="eh">
             <h1>{title}</h1>
@@ -51,7 +38,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
           </header>
           {children}
         </section>
-      </main>
-    </div>
+      </div>
+    </Shell>
   )
 }

@@ -19,47 +19,11 @@ export type Profile = {
 }
 
 export type SubscriptionProvider = 'none' | 'stripe' | string
-export type SubscriptionPlan = 'free' | 'pro' | 'enterprise' | string
-export type SubscriptionStatus =
-  | 'active'
-  | 'trialing'
-  | 'past_due'
-  | 'incomplete'
-  | 'incomplete_expired'
-  | 'paused'
-  | 'unpaid'
-  | 'canceled'
-export type SubscriptionInterval = 'monthly' | 'yearly' | string
-
-export type Subscription = {
-  id: ID
-  user_id: ID
-  plan_id: SubscriptionPlan
-  status: SubscriptionStatus
-  provider: SubscriptionProvider
-  provider_customer_id?: string
-  provider_subscription_id?: string
-  current_period_end?: ISODateString
-  cancel_at_period_end: boolean
-  amount?: number
-  currency?: string
-  interval?: SubscriptionInterval
-  created_at: ISODateString
-  updated_at: ISODateString
-}
-
-export type SessionEntitlements = {
-  goal_limit: number
-  can_export: boolean
-  priority_support: boolean
-}
-
 export type SessionPublicConfig = {
   app_name: string
   app_env: string
   app_url: string
   support_email: string
-  billing_enabled: boolean
   google_oauth_enabled: boolean
   github_oauth_enabled: boolean
 }
@@ -75,8 +39,6 @@ export type SessionResponse = {
   csrf_token: string
   user?: User
   profile?: Profile
-  subscription?: Subscription
-  entitlements: SessionEntitlements
   public_config: SessionPublicConfig
   recent_auth?: RecentAuthState
   refresh_required: boolean
@@ -93,70 +55,6 @@ export type UrlResponse = {
 
 export type OAuthConnectStartResponse = {
   authorization_url: string
-}
-
-export type BillingSubscriptionResponse = {
-  subscription: Subscription
-  entitlements: SessionEntitlements
-}
-
-export type BillingCheckoutPlan = 'pro' | 'enterprise'
-export type BillingCheckoutInterval = 'monthly' | 'yearly'
-
-export type CreateCheckoutRequest = {
-  plan_id: BillingCheckoutPlan
-  interval?: BillingCheckoutInterval
-  provider?: string
-}
-
-export type GoalStatus = 'active' | 'completed' | string
-export type GoalSort = 'recent' | 'progress' | 'title'
-
-export type Goal = {
-  id: ID
-  user_id: ID
-  title: string
-  description: string
-  status: GoalStatus
-  current_step: number
-  created_at: ISODateString
-  updated_at: ISODateString
-}
-
-export type GoalEntry = {
-  id: ID
-  goal_id: ID
-  step: number
-  completed: boolean
-  note: string
-  completed_at?: ISODateString
-  created_at: ISODateString
-}
-
-export type GoalsListResponse = {
-  items: Goal[] | null
-  limit: number
-  next_cursor?: string
-}
-
-export type GoalDetailResponse = {
-  goal: Goal
-  entries: GoalEntry[]
-}
-
-export type CreateGoalRequest = {
-  title: string
-  description: string
-}
-
-export type UpdateGoalRequest = {
-  title: string
-  description: string
-}
-
-export type UpdateGoalEntryRequest = {
-  note: string
-  completed_at: ISODateString
 }
 
 export type EmailRequest = {
@@ -226,8 +124,7 @@ export type AccountSessionListResponse = {
   items: AccountSession[] | null
 }
 
-export type APIKeyAction =
-  'account:read' | 'billing_subscription:read' | 'goals:read' | 'goals:write'
+export type APIKeyAction = 'account:read' | 'trips:read' | 'trips:write'
 
 export type APIKeyStatus =
   'active' | 'revoked' | 'expired' | 'suspended' | string

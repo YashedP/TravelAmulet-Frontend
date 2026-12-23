@@ -43,13 +43,30 @@ describe('sample answers', () => {
     }
   })
 
-  test('every place has twelve months and an advisory passage', () => {
+  test('covers the shapes a table fits badly', () => {
+    const guide = (answer: (typeof allAnswers)[number]) =>
+      answer.needs.filter((need) => need.kind !== 'weather')
+    expect(allAnswers.some((answer) => answer.month === null)).toBe(true)
+    expect(allAnswers.some((answer) => guide(answer).length === 1)).toBe(true)
+    expect(
+      allAnswers.some((answer) =>
+        answer.places.every(({ place }) => getPlace(place).kind === 'country'),
+      ),
+    ).toBe(true)
+  })
+
+  test('every place has twelve months, and its passages are its own', () => {
     for (const slug of placeSlugs) {
       const place = getPlace(slug)
-      expect(place.weather).toHaveLength(12)
-      expect(getPassage(place.advisory.passage).source).toBe('advisory')
+      expect(place.climate?.months).toHaveLength(12)
+      // a place larger than a town says where its climate was read
+      if (place.kind !== 'town') expect(place.climate?.at).toBeTruthy()
+      if (place.country === 'United States') expect(place.advisory).toBeNull()
+      else expect(place.advisory).not.toBeNull()
+      if (place.advisory?.passage)
+        expect(getPassage(place.advisory.passage).source).toBe('advisory')
       for (const id of place.passages)
-        expect(getPassage(id).article).toBe(place.name)
+        expect(getPassage(id).article.startsWith(place.name)).toBe(true)
     }
   })
 })

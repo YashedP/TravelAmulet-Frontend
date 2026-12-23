@@ -86,13 +86,13 @@
     min-width: 0;
   }
   .sitem-what b {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--title);
     overflow-wrap: anywhere;
   }
   .sitem-what p {
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.45;
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -125,18 +125,18 @@
     gap: 3px;
   }
   .what h3 {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--title);
   }
   .what p {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
     line-height: 1.45;
   }
   .what code {
     font:
-      12px ui-monospace,
+      14px ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
@@ -178,7 +178,7 @@
   .api-keys .tbl td {
     height: 56px;
     vertical-align: middle;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
   }
   .api-keys .tbl .k-title {
@@ -191,7 +191,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--title);
   }
@@ -214,7 +214,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font:
-      12px/1.5 ui-monospace,
+      14px/1.5 ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
@@ -270,7 +270,7 @@
   }
   .api-keys > .foot .select {
     height: 26px;
-    font-size: 13px;
+    font-size: 15px;
   }
   @media (max-width: 1000px) {
     /* no list beside the section: the title, the select and the settings share the settings' edge */
@@ -380,12 +380,12 @@
     height: 16px;
   }
   .gate h3 {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--title);
   }
   .gate p {
-    font-size: 13px;
+    font-size: 15px;
     margin-top: 2px;
   }
   .ra {
@@ -403,7 +403,7 @@
   }
   .ra .or {
     text-align: center;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
   }
   .ra .foot {
@@ -534,7 +534,7 @@
   }
   .perm-head {
     min-height: 24px;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--muted);
   }
   .perm-head > :not(:first-child) {
@@ -571,7 +571,7 @@
   display: grid;
   gap: 2px;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 .k-access > div {
   display: grid;

@@ -83,9 +83,8 @@ export const deleteAccountSchema = z.object({
 
 export const apiKeyActions = [
   'account:read',
-  'billing_subscription:read',
-  'goals:read',
-  'goals:write',
+  'trips:read',
+  'trips:write',
 ] as const
 
 export const apiKeyFormSchema = z.object({
@@ -104,20 +103,6 @@ export const apiKeyFormSchema = z.object({
     message: 'Choose a valid expiration date.',
   }),
   ip_allowlist: z.string(),
-})
-
-export const createGoalSchema = z.object({
-  title: z.string().trim().min(1, 'Enter a goal title.'),
-  description: z.string().trim(),
-})
-
-export const updateGoalSchema = createGoalSchema
-
-export const updateGoalEntrySchema = z.object({
-  note: z.string().trim().min(1, 'Enter a note.'),
-  completed_at: z.date({
-    error: 'Choose a completed date.',
-  }),
 })
 
 function isEmptyOrDateInput(value: string) {

@@ -21,53 +21,6 @@
   }
 
   /* ---------- the top bar: on the frost, above the list and the sheet ---------- */
-  .dtop {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: var(--top);
-    padding: 0 12px 0 18px;
-  }
-  .dtop .brand {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    width: calc(var(--sidebar) - 18px);
-    flex: none;
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--title);
-  }
-  .dtop .brand svg.lucide {
-    width: 17px;
-    height: 17px;
-  }
-  .dtop nav {
-    display: flex;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
-  }
-  .dtop nav a {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-    height: var(--h);
-    padding: 0 12px;
-    border-radius: var(--r);
-    color: var(--muted);
-  }
-  .dtop nav a:hover {
-    background: var(--hover);
-    color: var(--text);
-  }
-  .dtop nav a[aria-current='page'] {
-    background: var(--on);
-    color: var(--text);
-  }
-  .dtop .phone {
-    display: none;
-  }
 
   /* ---------- the window under the bar ---------- */
   /* The list of documents is a column of the fixed frame under the bar, as high as the window that is left; it
@@ -86,7 +39,7 @@
   /* the list of documents: the sidebar's own rows, without icons (documents have none). A group that is itself a page
      (API) is its label made into a link, as in the app. */
   .side .item {
-    font-size: 14.5px;
+    font-size: 16px;
   }
   .side .group .glink {
     display: inline-flex;
@@ -128,7 +81,7 @@
     display: flex;
     gap: 8px;
     padding-left: var(--in);
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
   }
   .dcrumbs a:hover {
@@ -194,7 +147,7 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    text-decoration-color: rgb(255 255 255 / 0.32);
+    text-decoration-color: #5a6078;
   }
   .prose a:hover {
     text-decoration-color: var(--title);
@@ -236,8 +189,8 @@
     display: grid;
     place-items: center;
     border-radius: 5px;
-    background: rgb(255 255 255 / 0.07);
-    font-size: 12px;
+    background: rgb(24 26 43 / 0.07);
+    font-size: 14px;
     font-weight: 600;
     line-height: 1;
     color: var(--text);
@@ -250,7 +203,7 @@
   .prose code {
     padding: 1.5px 5px;
     border-radius: 5px;
-    background: rgb(255 255 255 / 0.07);
+    background: rgb(24 26 43 / 0.07);
     font: 500 0.86em/1 var(--mono);
     color: var(--title);
     overflow-wrap: anywhere;
@@ -267,10 +220,10 @@
     padding: 14px 84px 14px var(--in);
     overflow-x: auto;
     overflow-y: hidden;
-    font: 400 13px/1.65 var(--mono);
+    font: 400 15px/1.65 var(--mono);
     color: var(--text);
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    scrollbar-color: rgb(24 26 43 / 0.18) transparent;
   }
   .codeblock pre code {
     padding: 0;
@@ -298,15 +251,15 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    scrollbar-color: rgb(24 26 43 / 0.18) transparent;
   }
   .tablewrap table {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.55;
   }
   .tablewrap th {
     padding: 7px 12px 6px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 400;
     color: var(--muted);
     text-align: left;
@@ -317,7 +270,7 @@
     vertical-align: top;
   }
   .tablewrap tbody tr:nth-child(odd) td {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(24 26 43 / 0.03);
   }
   .tablewrap td:first-child {
     border-radius: var(--r) 0 0 var(--r);
@@ -330,7 +283,7 @@
     border-radius: var(--r);
   }
   .tablewrap code {
-    font-size: 12.5px;
+    font-size: 14px;
   }
 
   /* ---------- previous and next: two blocks at the foot, as wide as the column between them ---------- */
@@ -395,7 +348,7 @@
     min-height: 30px;
     padding: 5px 9px;
     border-radius: var(--r);
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.4;
     color: var(--muted);
   }
@@ -421,20 +374,6 @@
     }
   }
   @media (max-width: 1000px) {
-    .dtop {
-      padding: 0 8px 0 18px;
-    }
-    .dtop .brand {
-      width: auto;
-      flex: 1;
-    }
-    .dtop nav,
-    .dtop .get {
-      display: none;
-    }
-    .dtop .phone {
-      display: inline-flex;
-    }
     .dwin .side.is-open {
       height: 100%;
       padding-top: 10px;
@@ -521,7 +460,6 @@
     padding: 0;
     margin: 0;
   }
-  .docs-group,
   .docs-nav-item {
     display: contents;
   }
@@ -581,7 +519,7 @@
       padding: 0 10px;
       gap: 6px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 15px;
     }
   }
 }
@@ -656,7 +594,7 @@
   overscroll-behavior-y: none;
   /* room for the scrollbar on a short page too, kept here and not by the window, which never scrolls in this frame */
   scrollbar-gutter: stable;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-color: rgb(24 26 43 / 0.18) transparent;
 }
 html:has(.docs-frame) {
   scrollbar-gutter: auto;

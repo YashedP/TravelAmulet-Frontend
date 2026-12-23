@@ -654,6 +654,434 @@ export const answers = {
     notChecked:
       'The sources do not say which week in November the leaves turn.',
   },
+  aurora: {
+    id: 'aurora',
+    question: 'Where can I see the northern lights?',
+    phrases: [
+      { text: 'Where can I ' },
+      { text: 'see the northern lights', need: 'lights' },
+      { text: '?' },
+    ],
+    month: null,
+    needs: [{ id: 'lights', label: 'Northern lights', kind: 'guide' }],
+    lead: [
+      { text: 'Tromsø fits best. ' },
+      {
+        text: 'December to mid or late March is best there',
+        cite: {
+          passage: 'tromso-when',
+          quote: 'December to mid/late March are the best times',
+        },
+      },
+      { text: '. ' },
+      {
+        text: 'In Fairbanks the lights are best seen from September to mid-April',
+        cite: {
+          passage: 'fairbanks-lights',
+          quote:
+            'The northern lights are best seen between September and Mid-April',
+        },
+      },
+      { text: '. ' },
+      {
+        text: 'Abisko has a dry climate with little cloud',
+        cite: {
+          passage: 'abisko-see',
+          quote: 'its relatively dry climate and low cloudiness',
+        },
+      },
+      { text: '.' },
+    ],
+    places: [
+      {
+        place: 'tromso',
+        claims: [
+          {
+            need: 'lights',
+            text: 'One of the best places to view the northern lights in winter.',
+            cite: {
+              passage: 'tromso-lead',
+              quote:
+                'one of the best places to view the spectacular Northern Lights in winter',
+            },
+          },
+          {
+            need: 'lights',
+            text: 'Mostly visible between 18:00 and midnight.',
+            cite: {
+              passage: 'tromso-hours',
+              quote: 'The aurora is visible mostly between 18:00 and 00:00',
+            },
+          },
+        ],
+        caution: {
+          need: 'lights',
+          text: 'October and November are humid, and clouds often hide the lights.',
+          cite: {
+            passage: 'tromso-clouds',
+            quote:
+              "October and November are humid autumn months, and often you don't see the lights.",
+          },
+        },
+      },
+      {
+        place: 'abisko',
+        claims: [
+          {
+            need: 'lights',
+            text: 'A great place to observe them, with a dry climate and little cloud.',
+            cite: {
+              passage: 'abisko-see',
+              quote:
+                'Abisko is a great place to observe Northern lights thanks to the location within the Auroral belt and its relatively dry climate and low cloudiness.',
+            },
+          },
+        ],
+        caution: {
+          need: 'lights',
+          text: 'Rooms are in high demand in the northern lights season, so book ahead.',
+          cite: {
+            passage: 'abisko-sleep',
+            quote:
+              'Accommodation is in high demand during the summer hiking season and the Northern Lights season, so advance booking is recommended.',
+          },
+        },
+      },
+      {
+        place: 'fairbanks',
+        claims: [
+          {
+            need: 'lights',
+            text: 'Best seen from September to mid-April, on cold clear nights.',
+            cite: {
+              passage: 'fairbanks-lights',
+              quote:
+                'The northern lights are best seen between September and Mid-April on cold clear nights.',
+            },
+          },
+        ],
+      },
+      {
+        place: 'yellowknife',
+        claims: [
+          {
+            need: 'lights',
+            text: 'Tours go out by snowmobile, sled dog and tractor.',
+            cite: {
+              passage: 'yellowknife-see',
+              quote:
+                'There are many tour companies that offer different ways of seeing the Aurora Borealis, such as by snowmobile, sled dog expedition, photography workshops and tractor rides to various lodges.',
+            },
+          },
+        ],
+        caution: {
+          need: 'lights',
+          text: 'They cannot be seen at all around the summer solstice.',
+          cite: {
+            passage: 'yellowknife-see',
+            quote:
+              'they cannot be seen at all during the short "white nights" around the summer solstice',
+          },
+        },
+      },
+      {
+        place: 'rovaniemi',
+        claims: [
+          {
+            need: 'lights',
+            text: 'In winter they are seen on most nights if the sky is clear.',
+            cite: {
+              passage: 'rovaniemi-see',
+              quote:
+                'In winter auroras are seen on most nights if the sky is clear.',
+            },
+          },
+        ],
+      },
+    ],
+    notChecked: null,
+  },
+  springs: {
+    id: 'springs',
+    question: 'Hot spring towns I can reach by train',
+    phrases: [
+      { text: 'Hot spring', need: 'springs' },
+      { text: ' towns I can ' },
+      { text: 'reach by train', need: 'train' },
+    ],
+    month: null,
+    needs: [
+      { id: 'springs', label: 'Hot springs', kind: 'guide' },
+      { id: 'train', label: 'By train', kind: 'guide' },
+    ],
+    lead: [
+      { text: 'Kinosaki fits best. ' },
+      {
+        text: 'Its seven public bath houses are the main attraction',
+        cite: {
+          passage: 'kinosaki-baths',
+          quote:
+            'The main attractions in Kinosaki are the public bath houses. There are seven of them',
+        },
+      },
+      { text: ', and ' },
+      {
+        text: 'most sites are a short walk from the station',
+        cite: {
+          passage: 'kinosaki-train',
+          quote:
+            'The station is near the core of the town, at the south end of the short main shopping street and most sites are a short walk away.',
+        },
+      },
+      { text: '. ' },
+      {
+        text: 'Kusatsu has no station of its own',
+        cite: {
+          passage: 'kusatsu-train',
+          quote: 'Kusatsu does not have a train station of its own',
+        },
+      },
+      { text: '.' },
+    ],
+    places: [
+      {
+        place: 'kinosaki',
+        claims: [
+          {
+            need: 'springs',
+            text: 'Seven public bath houses are the main attraction.',
+            cite: {
+              passage: 'kinosaki-baths',
+              quote:
+                'The main attractions in Kinosaki are the public bath houses. There are seven of them',
+            },
+          },
+          {
+            need: 'train',
+            text: 'The station is near the core of the town, and most sites are a short walk away.',
+            cite: {
+              passage: 'kinosaki-train',
+              quote:
+                'The station is near the core of the town, at the south end of the short main shopping street and most sites are a short walk away.',
+            },
+          },
+        ],
+        caution: {
+          need: 'springs',
+          text: 'Most of the traditional inns are not cheap.',
+          cite: {
+            passage: 'kinosaki-sleep',
+            quote: 'most ryokans are not cheap',
+          },
+        },
+      },
+      {
+        place: 'beppu',
+        claims: [
+          {
+            need: 'springs',
+            text: "One of Japan's Three Great Hot Springs.",
+            cite: {
+              passage: 'beppu-lead',
+              quote: "Beppu is one of Japan's Three Great Hot Springs.",
+            },
+          },
+          {
+            need: 'train',
+            text: 'Two hours from Fukuoka on the Sonic limited express, twice an hour.',
+            cite: {
+              passage: 'beppu-train',
+              quote:
+                'The Sonic limited express train runs twice an hour from Fukuoka (Hakata Station) and Kokura, stopping at Beppu before terminating in Oita. From Fukuoka takes 2 hours',
+            },
+          },
+        ],
+        caution: {
+          need: 'springs',
+          text: 'The famous "hells" are too hot to bathe in.',
+          cite: {
+            passage: 'beppu-hells',
+            quote: 'The hells are too hot to be diluted into onsen baths',
+          },
+        },
+      },
+      {
+        place: 'glenwood-springs',
+        claims: [
+          {
+            need: 'springs',
+            text: 'A huge hot spring pool, better the colder the weather.',
+            cite: {
+              passage: 'glenwood-pool',
+              quote:
+                'A huge hot spring pool that is the signature attraction of the town. The colder and more inclement the weather, the better.',
+            },
+          },
+          {
+            need: 'train',
+            text: 'About five and a half hours from Denver, through Glenwood Canyon in daylight.',
+            cite: {
+              passage: 'glenwood-train',
+              quote:
+                'The journey from Denver takes about five and a half hours. The scenic route is timed to pass through Glenwood Canyon during daylight hours',
+            },
+          },
+        ],
+      },
+      {
+        place: 'kusatsu',
+        claims: [
+          {
+            need: 'springs',
+            text: 'One of the largest natural outputs of hot spring water in Japan.',
+            cite: {
+              passage: 'kusatsu-water',
+              quote:
+                'This is one of the largest natural outputs of hot spring water in Japan.',
+            },
+          },
+        ],
+        caution: {
+          need: 'train',
+          text: 'No train station of its own.',
+          cite: {
+            passage: 'kusatsu-train',
+            quote: 'Kusatsu does not have a train station of its own.',
+          },
+        },
+      },
+    ],
+    notChecked: null,
+  },
+  surf: {
+    id: 'surf',
+    question:
+      'Which countries in Central America have good surfing in July, and are safe?',
+    phrases: [
+      { text: 'Which countries in Central America have ' },
+      { text: 'good surfing', need: 'surf' },
+      { text: ' ' },
+      { text: 'in July', need: 'july' },
+      { text: ', and are ' },
+      { text: 'safe', need: 'safe' },
+      { text: '?' },
+    ],
+    month: 6,
+    needs: [
+      { id: 'july', label: 'Weather in July', kind: 'weather' },
+      { id: 'surf', label: 'Good surfing', kind: 'guide' },
+      { id: 'safe', label: 'Safety', kind: 'safety' },
+    ],
+    lead: [
+      { text: 'El Salvador fits best. ' },
+      {
+        text: 'It is gaining a name for some of the best surfing in the world',
+        cite: {
+          passage: 'salvador-surf',
+          quote:
+            'gaining a reputation for having some of the best surfing in the world',
+        },
+      },
+      { text: ', and ' },
+      {
+        text: 'it is now widely seen as one of the safest countries in Latin America',
+        cite: {
+          passage: 'salvador-safe',
+          quote:
+            'the country is now widely regarded as one of the safest in Latin America',
+        },
+      },
+      { text: '. ' },
+      {
+        text: 'In Costa Rica the best months to surf are November to August',
+        cite: {
+          passage: 'costarica-surf',
+          quote: 'The best time of year to surf is from November to August.',
+        },
+      },
+      { text: '.' },
+    ],
+    places: [
+      {
+        place: 'el-salvador',
+        claims: [
+          {
+            need: 'surf',
+            text: 'Gaining a reputation for some of the best surfing in the world, around La Libertad.',
+            cite: {
+              passage: 'salvador-surf',
+              quote:
+                'gaining a reputation for having some of the best surfing in the world. Tourists from all over Central America are discovering the surfing meccas of La Libertad',
+            },
+          },
+          {
+            need: 'safe',
+            text: 'Now widely regarded as one of the safest countries in Latin America.',
+            cite: {
+              passage: 'salvador-safe',
+              quote:
+                'the country is now widely regarded as one of the safest in Latin America',
+            },
+          },
+        ],
+      },
+      {
+        place: 'costa-rica',
+        claims: [
+          {
+            need: 'surf',
+            text: 'Many surfing hotspots. The best time is from November to August.',
+            cite: {
+              passage: 'costarica-surf',
+              quote:
+                'Costa Rica has many surfing hotspots. The best time of year to surf is from November to August.',
+            },
+          },
+          {
+            need: 'safe',
+            text: 'Generally seen as one of the less crime-ridden countries in Latin America.',
+            cite: {
+              passage: 'costarica-safe',
+              quote:
+                'Costa Rica is generally regarded to be one of the less crime-ridden countries in Latin America',
+            },
+          },
+        ],
+        caution: {
+          need: 'safe',
+          text: 'Robberies have increased since the pandemic, especially around San José.',
+          cite: {
+            passage: 'costarica-robbery',
+            quote:
+              'purse snatchings, armed robberies, and car-jackings have increased since the COVID-19 pandemic. Stay alert and protect your valuables at all times, especially in the San José area.',
+          },
+        },
+      },
+      {
+        place: 'panama',
+        claims: [
+          {
+            need: 'surf',
+            text: 'Santa Catalina, in the south of Veraguas province, is a surf spot.',
+            cite: {
+              passage: 'panama-surf',
+              quote: 'In the south of Veraguas province, spot for surf',
+            },
+          },
+          {
+            need: 'safe',
+            text: 'Most of the country is very safe.',
+            cite: {
+              passage: 'panama-safe',
+              quote: 'Most of Panama is very safe.',
+            },
+          },
+        ],
+      },
+    ],
+    notChecked:
+      'Waves are not in these sources. The guide gives a surfing season only for Costa Rica.',
+  },
 } as const satisfies Record<string, Answer>
 
 export type AnswerId = keyof typeof answers

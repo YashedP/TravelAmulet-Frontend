@@ -21,7 +21,7 @@ describe('verifyBrowserSecurity', () => {
     ['sessionStorage', 'window.sessionStorage.setItem("session", "secret")'],
     [
       'browser bearer credentials',
-      'fetch("/v1/goals", { headers: { Authorization: `Bearer ${token}` } })',
+      'fetch("/v1/trips", { headers: { Authorization: `Bearer ${token}` } })',
     ],
     ['query persistence', 'const provider = PersistQueryClientProvider'],
     ['auth token cookie reads', 'document.cookie.includes("refresh_token=")'],

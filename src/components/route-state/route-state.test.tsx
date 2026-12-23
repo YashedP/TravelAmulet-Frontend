@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import * as navigation from 'next/navigation'
 import { RouteError } from './route-error'
 import { RouteLoading } from './route-loading'
-import { RouteState } from './route-state'
-import AppError from '@/app/(system)/(app)/error'
-import AuthError from '@/app/(system)/(auth)/error'
-import MarketingError from '@/app/(system)/(legal)/error'
-import RootError from '@/app/(system)/error'
-import NotFound from '@/app/(system)/not-found'
+import AppError from '@/app/(app)/error'
+import AuthError from '@/app/(auth)/error'
+import MarketingError from '@/app/(legal)/error'
+import RootError from '@/app/error'
+import NotFound from '@/app/not-found'
 
 let restorePathname: (() => void) | undefined
 
@@ -20,84 +20,49 @@ afterEach(() => {
 function at(pathname: string, content: React.ReactNode) {
   const pathnameSpy = spyOn(navigation, 'usePathname').mockReturnValue(pathname)
   restorePathname = () => pathnameSpy.mockRestore()
-  return render(content)
+  return renderInApp(content)
+}
+
+/** The frame reads the session, so it needs a query client. */
+function renderInApp(content: React.ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, enabled: false } },
+  })
+  return render(content, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
 }
 
 describe('route loading', () => {
-  test('the pending sidebar shows navigation without account data', () => {
-    const { container } = at(
-      '/app/dashboard',
-      <RouteLoading label="Loading app" />,
-    )
-    const sidebar = screen.getByRole('complementary', { name: 'Sidebar' })
-    const nav = within(sidebar)
-    expect(nav.getByText('Overview')).toBeTruthy()
-    expect(nav.getByText('Account')).toBeTruthy()
-    for (const [name, href] of [
-      ['Dashboard', '/app/dashboard'],
-      ['Goals', '/app/goals'],
-      ['Settings', '/app/settings'],
-    ]) {
-      expect(nav.getByRole('link', { name }).getAttribute('href')).toBe(href)
-    }
+  test('app loading stands in the site frame once, without account data', () => {
+    const { rerender } = at('/app/trips', <RouteLoading label="Loading app" />)
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }))
     expect(
-      nav.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current'),
-    ).toBe('page')
-    expect(nav.queryByRole('link', { name: 'Billing' })).toBeNull()
-    expect(nav.queryByRole('button', { name: 'Sign out' })).toBeNull()
-    const account = container.querySelector('.sk-user')
-    expect(account?.getAttribute('aria-hidden')).toBe('true')
-    expect(account?.textContent).toBe('')
-    expect(account?.querySelector('.avatar')?.textContent).toBe('')
-  })
-  test('the app segment keeps its label without adding a second frame', () => {
-    const { container } = at(
-      '/app/dashboard',
-      <RouteLoading label="Loading app" surface="content" />,
-    )
+      nav.getByRole('link', { name: 'Saved trips' }).getAttribute('href'),
+    ).toBe('/app/trips')
+    expect(screen.getAllByRole('main').length).toBe(1)
+    rerender(<RouteLoading label="Loading app" surface="content" />)
     expect(screen.getByLabelText('Loading app')).toBeTruthy()
-    expect(container.querySelector('.app')).toBeNull()
+    expect(screen.queryByRole('banner')).toBeNull()
   })
   test('default loading holds the public reading column', () => {
-    const { container } = render(<RouteLoading />)
+    const { container } = renderInApp(<RouteLoading />)
     const region = screen.getByLabelText('Loading')
     expect(region.className).toBe('read')
     expect(region.getAttribute('aria-busy')).toBe('true')
     expect(container.querySelectorAll('.read .sk').length).toBe(4)
   })
   test.each([
-    ['/app/dashboard', 'Dashboard', 'Welcome to your dashboard', 'data'],
-    ['/app/goals', 'Law of 100', 'Do something 100 times to master it', 'data'],
-    ['/app/settings', 'Settings', null, 'focused'],
-    [
-      '/app/billing',
-      'Billing',
-      'Manage your subscription and billing',
-      'focused',
-    ],
-  ] as const)(
-    'app loading at %s keeps the page header at its width',
-    (path, title, description, width) => {
-      const { container } = at(path, <RouteLoading label="Loading app" />)
-      const region = screen.getByLabelText('Loading app')
-      expect(region.getAttribute('aria-busy')).toBe('true')
-      expect(region.dataset.appPageWidth).toBe(width)
-      expect(region.classList.contains('narrow')).toBe(width === 'focused')
-      expect(region.classList.contains('pg-settings')).toBe(
-        title === 'Settings',
-      )
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
-      if (description) expect(screen.getByText(description)).toBeTruthy()
-      else expect(container.querySelector('.head p')).toBeNull()
-      expect(container.querySelector('.sk-user')).toBeTruthy()
-    },
-  )
-  test('app loading for one item draws no title of its own', () => {
-    at('/app/goals/goal-1', <RouteLoading label="Loading app" />)
+    ['/app/trips', 'Saved trips'],
+    ['/app/trips/trip-1', 'Saved trips'],
+    ['/app/settings', 'Account'],
+  ] as const)('app loading at %s keeps the page title', (path, title) => {
+    at(path, <RouteLoading label="Loading app" />)
     const region = screen.getByLabelText('Loading app')
-    expect(region.dataset.appPageWidth).toBe('focused')
-    expect(region.classList.contains('narrow')).toBe(true)
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(region.getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
   })
   test('auth loading on /auth is the email screen with its fixed words', () => {
     const { container } = at('/auth', <RouteLoading label="Checking session" />)
@@ -141,49 +106,10 @@ describe('route errors', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalledTimes(1)
   })
-  test('an in-app session failure keeps its route title and unknown frame', () => {
-    const retry = mock()
-    const { container } = at(
-      '/app/settings',
-      <RouteError
-        retry={retry}
-        title="Session check failed"
-        description="Your session could not be checked. Please try again."
-      />,
-    )
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Settings' }),
-    ).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toContain(
-      'Session check failed',
-    )
-    expect(container.querySelector('.sk-user')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(retry).toHaveBeenCalledTimes(1)
+  test('an error inside a layout draws no second frame', () => {
+    at('/app/trips', <RouteError retry={() => undefined} surface="content" />)
+    expect(screen.queryByRole('banner')).toBeNull()
   })
-  test.each([
-    ['/app/dashboard', 'Dashboard', 'Welcome to your dashboard', false],
-    ['/app/goals', 'Law of 100', 'Do something 100 times to master it', false],
-    ['/app/settings', 'Settings', null, true],
-    ['/app/billing', 'Billing', 'Manage your subscription and billing', true],
-  ] as const)(
-    'retains the static page header and width at %s',
-    (path, title, description, narrow) => {
-      const { container } = at(
-        path,
-        <RouteError retry={() => undefined} surface="content" />,
-      )
-      expect(
-        screen.getByRole('heading', { level: 1, name: title }),
-      ).toBeTruthy()
-      if (description) expect(screen.getByText(description)).toBeTruthy()
-      else expect(container.querySelector('.head p')).toBeNull()
-      expect(
-        container.querySelector('.page')?.classList.contains('narrow'),
-      ).toBe(narrow)
-      expect(container.querySelector('.app')).toBeNull()
-    },
-  )
 
   test.each([
     [
@@ -211,7 +137,7 @@ describe('route errors', () => {
     (Boundary, title, description) => {
       const retry = mock()
       at(
-        Boundary === AppError ? '/app/dashboard' : '/',
+        Boundary === AppError ? '/app/trips' : '/',
         <Boundary
           error={Object.assign(new Error('failure'), {
             digest: 'existing-digest',
@@ -228,35 +154,12 @@ describe('route errors', () => {
   )
 })
 
-test('not found preserves its code, exact sentence and home destination', () => {
-  render(<NotFound />)
-  expect(screen.getByText('404')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Page Not Found' })).toBeTruthy()
+test('not found says so and leads back to the question box', () => {
+  renderInApp(<NotFound />)
+  expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy()
   expect(
-    screen.getByText('The page you are looking for does not exist.'),
-  ).toBeTruthy()
-  expect(
-    screen.getByRole('link', { name: 'Back to Home' }).getAttribute('href'),
+    screen
+      .getByRole('link', { name: 'Back to the question box' })
+      .getAttribute('href'),
   ).toBe('/')
-})
-
-test('generic route state retains an optional eyebrow and action', () => {
-  const { rerender } = render(
-    <RouteState
-      eyebrow="404"
-      title="Page Not Found"
-      description="The page you are looking for does not exist."
-    />,
-  )
-  expect(screen.getByText('404')).toBeTruthy()
-  expect(screen.queryByRole('link', { name: 'Back to Home' })).toBeNull()
-  rerender(
-    <RouteState
-      title="Page Not Found"
-      description="The page you are looking for does not exist."
-      action={{ label: 'Back to Home', href: '/' }}
-    />,
-  )
-  expect(screen.queryByText('404')).toBeNull()
-  expect(screen.getByRole('link', { name: 'Back to Home' })).toBeTruthy()
 })

@@ -8,43 +8,6 @@ export function isRecentAuthRequired(error: unknown) {
   return hasProblemCode(error, 'recent_auth_required')
 }
 
-export type AccountDeletionBlocker = 'active_subscription' | 'checkout_pending'
-
-export function accountDeletionBlocker(
-  error: unknown,
-): AccountDeletionBlocker | undefined {
-  if (hasProblemCode(error, 'active_subscription')) {
-    return 'active_subscription'
-  }
-
-  if (hasProblemCode(error, 'checkout_pending')) {
-    return 'checkout_pending'
-  }
-
-  return undefined
-}
-
-export function accountDeletionBlockerPresentation(
-  blocker: AccountDeletionBlocker,
-  billingEnabled: boolean,
-) {
-  if (!billingEnabled) {
-    return {
-      message:
-        'Account deletion is temporarily blocked. Contact support for help.',
-      showBillingLink: false,
-    }
-  }
-
-  return {
-    message:
-      blocker === 'active_subscription'
-        ? 'Cancel your paid subscription before deleting your account.'
-        : 'Complete or let the pending checkout expire before deleting your account.',
-    showBillingLink: true,
-  }
-}
-
 export function providerLabel(provider: OAuthProvider) {
   const labels: Record<OAuthProvider, string> = {
     github: 'GitHub',

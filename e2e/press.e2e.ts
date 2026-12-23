@@ -12,53 +12,6 @@ const pressOn = async (page: Page, target: Locator) => {
   await page.mouse.down()
 }
 
-test('the order of the goals changes without the server, and Back returns to the one before', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'A phone shows no Updated column')
-  await openPage(page, '/app/goals')
-  await holdPages(page)
-  const asked: string[] = []
-  page.on('request', (request) => {
-    // the sidebar may still be loading its pages ahead, this one among them
-    if (request.headers()['next-router-prefetch']) return
-    if (request.url().includes('_rsc=')) asked.push(request.url())
-  })
-  const table = page.getByRole('table', { name: 'Law of 100' })
-  const title = table.getByRole('columnheader', { name: /^Title/ })
-  const progress = table.getByRole('columnheader', { name: /^Progress/ })
-  await title.getByRole('button').click()
-  await expect(page).toHaveURL(/\?sort=title$/)
-  await expect(title).toHaveAttribute('aria-sort', 'ascending')
-  await progress.getByRole('button').click()
-  await expect(page).toHaveURL(/\?sort=progress$/)
-  await page.goBack()
-  await expect(page).toHaveURL(/\?sort=title$/)
-  await expect(title).toHaveAttribute('aria-sort', 'ascending')
-  await page.goBack()
-  await expect(page).toHaveURL(/\/app\/goals$/)
-  await expect(
-    table.getByRole('columnheader', { name: /^Updated/ }),
-  ).toHaveAttribute('aria-sort', 'descending')
-  expect(asked).toEqual([])
-})
-
-test('the billing interval changes on the press', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'A press is a mouse’s')
-  await openPage(page, '/app/billing')
-  const yearly = page.getByRole('button', { name: /^Yearly/ })
-  await pressOn(page, yearly)
-  await expect(yearly).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText('$279')).toBeVisible()
-  await page.mouse.up()
-  await expect(yearly).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Monthly' }).focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByText('$29', { exact: true })).toBeVisible()
-})
-
 test('a section of Settings opens on the press, once, and Back returns to the one before', async ({
   page,
 }, testInfo) => {
@@ -124,49 +77,6 @@ test('a page of the docs, a heading and a policy open on the press', async ({
   await page.mouse.up()
 })
 
-test('a row of the big table waits for the release', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'A press is a mouse’s')
-  await openPage(page, '/app/goals')
-  await pressOn(page, page.locator('main tbody .c-name a').first())
-  await page.mouse.move(5, 500)
-  await page.mouse.up()
-  await expect(page).toHaveURL(/\/app\/goals$/)
-})
-
-test('a goal is read once the mouse rests on it, not when it passes', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'Resting is a mouse’s')
-  await openPage(page, '/app/goals')
-  const read: string[] = []
-  page.on('request', (request) => {
-    if (/\/v1\/goals\/[^/?]+$/.test(request.url())) read.push(request.url())
-  })
-  const link = page.getByRole('link', { name: 'Practice jazz standards' })
-  const box = await bounds(link)
-  await page.evaluate(
-    ([x, y]) => {
-      // over and off again within one frame
-      const under = document.elementFromPoint(x, y)!
-      const init = { bubbles: true, pointerType: 'mouse' }
-      under.dispatchEvent(new PointerEvent('pointerover', init))
-      under.dispatchEvent(new PointerEvent('pointerout', init))
-    },
-    [box.x + 5, box.y + box.height / 2] as const,
-  )
-  await page.waitForTimeout(150)
-  expect(read).toEqual([])
-  await page.mouse.move(box.x + 5, box.y + box.height / 2)
-  await expect.poll(() => read.length).toBe(1)
-  await expect(page).toHaveURL(/\/app\/goals$/)
-  // opening it uses what was read
-  await link.click()
-  await expect(page.getByRole('heading', { name: 'Steps' })).toBeVisible()
-  expect(read).toHaveLength(1)
-})
-
 test('a tap on a policy opens it @phone', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'taps are for touch screens')
   await page.goto('/legal/terms')
@@ -199,29 +109,6 @@ const scrollbarRoom = (pane: Locator) =>
       end: element.getBoundingClientRect().right,
     }
   })
-
-test('a page long enough to scroll stands where a short one does', async ({
-  page,
-}) => {
-  const main = page.locator('.app-viewport > .app > .main')
-  const lefts: number[] = []
-  for (const [height, scrolls] of [
-    [1000, false],
-    [420, true],
-  ] as const) {
-    await page.setViewportSize({ width: 1440, height })
-    await openPage(page, '/app/billing')
-    lefts.push((await bounds(page.locator('main h1'))).x)
-    const room = await scrollbarRoom(main)
-    expect(room.scrolls).toBe(scrolls)
-    // kept once, by the pane, at the window's edge
-    expect(room.pane).toBe(room.plain)
-    expect(room.gutter).toBe('stable')
-    expect(room.window).toBe('auto')
-    expect(room.end).toBe(1440)
-  }
-  expect(lefts[0]).toBe(lefts[1])
-})
 
 test('the docs keep the scrollbar’s room in their pane', async ({
   page,

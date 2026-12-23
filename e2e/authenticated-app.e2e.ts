@@ -24,52 +24,6 @@ import {
 
 const headers = corsHeaders(appOrigin)
 
-test('renders dashboard and goals from API mocks @phone', async ({
-  page,
-}, testInfo) => {
-  await openPage(page, '/app/dashboard')
-  await expect(page.getByText('Practice jazz standards')).toBeVisible()
-  const dashboardX = await horizontalPosition(
-    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
-  )
-  await captureSurface(page, testInfo, 'dashboard')
-  await openPage(page, '/app/goals')
-  await expect(page.getByText('Sketch neighborhood architecture')).toBeVisible()
-  expect(
-    await horizontalPosition(
-      page.getByRole('heading', { level: 1, name: 'Law of 100' }),
-    ),
-  ).toBe(dashboardX)
-  await expectNoDocumentOverflow(page)
-  await captureSurface(page, testInfo, 'goals')
-})
-
-test('retains consistent page bounds across related authenticated surfaces', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 2200, height: 1000 })
-  const dataBounds = []
-  for (const path of ['/app/dashboard', '/app/goals']) {
-    await openPage(page, path)
-    dataBounds.push(
-      await horizontalBounds(page.locator('[data-app-page-width="data"]')),
-    )
-  }
-  expect(dataBounds[1]).toEqual(dataBounds[0])
-  await openPage(page, '/app/goals/goal-one')
-  const goal = await horizontalBounds(page.locator('[data-app-page-width]'))
-  expect(goal.width).toBeLessThan(dataBounds[0].width)
-  await openPage(page, '/app/billing')
-  expect(await horizontalBounds(page.locator('[data-app-page-width]'))).toEqual(
-    goal,
-  )
-  // a list and one section of short lines: narrower still
-  await openPage(page, '/app/settings')
-  const settings = await horizontalBounds(page.locator('[data-app-page-width]'))
-  expect(settings.width).toBeLessThan(goal.width)
-  await expectNoDocumentOverflow(page)
-})
-
 test('keeps settings sections on stable boundaries @phone', async ({
   page,
 }, testInfo) => {
@@ -151,7 +105,7 @@ test('renders scalable API credential controls and row actions @phone', async ({
   const api = page.locator('#api')
   const settingsHeading = page.getByRole('heading', {
     level: 1,
-    name: 'Settings',
+    name: 'Account',
   })
   // measure once the credentials have loaded: the loading state's title is
   // replaced by the page's own
@@ -213,7 +167,7 @@ test('keeps settings fixed when recent authentication opens', async ({
   await openPage(page, '/app/settings?tab=api-credentials')
 
   // The dialog hides the page from assistive technology, so measure the title itself.
-  const heading = page.locator('h1', { hasText: 'Settings' })
+  const heading = page.locator('h1', { hasText: 'Account' })
   const confirm = page
     .locator('#api')
     .getByRole('button', { name: 'Confirm identity' })
