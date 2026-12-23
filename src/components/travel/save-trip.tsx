@@ -5,19 +5,30 @@ import Link from 'next/link'
 
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { frontendPaths } from '@/config/paths'
+import { hasProblemCode } from '@/lib/api/problem'
 import { useSessionQuery } from '@/lib/api/session'
+import { saveTrip, tripsQueryKeys, tripsQueryOptions } from '@/lib/api/travel'
 import { useHydrated } from '@/lib/use-hydrated'
-import { saveTrip, tripsQueryKeys, tripsQueryOptions } from '@/lib/travel/trips'
+
+function refusal(error: unknown) {
+  if (hasProblemCode(error, 'trip_limit_reached'))
+    return 'You have as many trips as an account can hold. Remove one, then save this.'
+  if (hasProblemCode(error, 'answer_not_found'))
+    return 'This answer is no longer kept. Ask the question again, then save it.'
+  if (hasProblemCode(error, 'answer_not_written'))
+    return 'Only a written answer can be saved.'
+  return 'The trip was not saved. Try again.'
+}
 
 /** Keeps an answer. Signed out, it leads to sign-in; saved, to the trips. */
-export function SaveTrip({ answer }: { answer: string }) {
+export function SaveTrip({ answerId }: { answerId: string }) {
   const queryClient = useQueryClient()
   const hydrated = useHydrated()
   const { data: session, isPending } = useSessionQuery()
   const userId = session?.authenticated ? session.user?.id : undefined
   const trips = useQuery(tripsQueryOptions(userId))
   const save = useMutation({
-    mutationFn: () => saveTrip(answer),
+    mutationFn: () => saveTrip(queryClient, answerId),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: tripsQueryKeys.list(userId ?? 'anonymous'),
@@ -35,7 +46,10 @@ export function SaveTrip({ answer }: { answer: string }) {
         Sign in to save
       </SessionBoundaryLink>
     )
-  if (trips.data?.some((trip) => trip.answer === answer))
+  if (
+    save.isSuccess ||
+    trips.data?.items.some((trip) => trip.answer_id === answerId)
+  )
     return (
       <span role="status">
         Saved to <Link href={frontendPaths.appTrips}>your trips</Link>
@@ -46,14 +60,14 @@ export function SaveTrip({ answer }: { answer: string }) {
       <button
         type="button"
         className="ta-button"
-        disabled={save.isPending || trips.isPending}
+        // saving twice is harmless, so a list that failed to load is no reason
+        // to refuse
+        disabled={save.isPending || trips.isLoading}
         onClick={() => save.mutate()}
       >
         {save.isPending ? 'Saving' : 'Save trip'}
       </button>
-      {save.isError && (
-        <span role="alert">The trip was not saved. Try again.</span>
-      )}
+      {save.isError && <span role="alert">{refusal(save.error)}</span>}
     </>
   )
 }

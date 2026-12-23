@@ -1,150 +1,127 @@
-# What the interface needs from the API
+# How the website uses the API
 
-For the backend team. Written 2026-12-23 against the round 2 screens. Nothing here
-is wired up yet: the pages run on sample data in `src/fixtures/travel/`, and every
-example below is made from that data by `bun scripts/api-examples.ts`. A test fails
-if the examples or their quote offsets go stale. The types are in
-`src/lib/api/travel-types.ts`.
+This began as the website's wish list and now describes what the Go API really sends,
+checked against `https://travelamulet-api.yashjani.com` on 23 December 2026. The API's own
+documents are `docs/public-api.md` and `docs/session_swagger.yaml` in the backend repository;
+when they disagree with this page, they are right.
 
-"Must" is what a screen breaks without. "May" is optional.
+- Types: `src/lib/api/travel-types.ts`. Calls: `src/lib/api/travel.ts` (browser) and
+  `src/lib/api/travel-server.ts` (the website's server).
+- The examples are made from the sample data by `bun scripts/api-examples.ts`. A test fails
+  when they go stale.
 
 ## Rules for every reply
 
-- JSON, `snake_case`, UTF-8. Times are ISO 8601 with a zone. Errors are
-  `application/problem+json` as in go-boilerplate, with a stable `code`.
-- Unknown is `null`, never a missing key, an empty string or a guess. The screens
-  have a sentence for each unknown.
-- **Months are 1 to 12** in `month`. `climate.months` is always twelve entries,
-  January first. Temperatures are Celsius; the interface shows Fahrenheit.
-- **All text is plain text.** No wiki markup, HTML, footnote marks or template
-  leftovers. The interface never renders markup from the API.
-- Links must be `https` addresses on `en.wikivoyage.org` or `travel.state.gov`.
-- `id` values are opaque and stable, except a place's, which is its page address:
-  lower-case ASCII with hyphens (`waterval-boven`).
-- The browser calls the API directly with cookies, so every route below needs CORS
-  with credentials for the site's origin. Every `POST` and `DELETE` sends
-  `X-CSRF-Token`, signed in or not. `Retry-After` must be in the exposed headers.
+- JSON in `snake_case`. Errors are `application/problem+json` with a stable `code`.
+- Unknown is `null`, and often a `…_status` field says why. The screens have a sentence for
+  each reason.
+- `month` counts from 1. `climate.months` has twelve entries, January first. Temperatures are
+  Celsius; the website shows Fahrenheit.
+- All text is plain text, never markup. A passage has line breaks; a line that starts with
+  `- ` is a list item and a short line that ends with `:` was a small heading. The website
+  sets them as such.
+- A place's `id` is its page address (`waterval-boven`). Other ids are opaque.
+- The browser sends cookies with every call, and `X-CSRF-Token` from `GET /v1/session` with
+  every `POST`, `PATCH` and `DELETE`, signed in or not. A stale token (`403
+invalid_csrf_token`) is read again and the request is sent once more.
 
-## Quotes: the part that must be exact
+## Who asks for what
 
-Every claim shows its source with the supporting words marked. A cite is:
+| Data                                           | Asked by             | Kept                                                                        |
+| ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
+| Featured places, changes (first page), a place | The website's server | 5 minutes, for everybody                                                    |
+| A place opened from an answer                  | The website's server | Not kept                                                                    |
+| Asking, a finished answer, older changes       | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
+| Saved trips                                    | The browser          | 30 seconds, then read again when the page gets the focus                    |
 
-| Field          | Meaning                                                                                                                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `passage_id`   | A key in the same reply's `passages`                                                                                                                                                    |
-| `start`, `end` | Offsets into `passages[passage_id].text`. They count **Unicode code points** (what Python's `text[start:end]` counts; not bytes, and not JavaScript's UTF-16 units). `end` is exclusive |
-| `quote`        | The same words again: `text[start:end] == quote`, character for character                                                                                                               |
+The website's server reads public pages, so they arrive whole, work without JavaScript, and an
+unknown place is a real `404`.
 
-- `text` must be exactly the string the offsets were counted in. Normalise first,
-  then count, then send.
-- If `quote` and the offsets disagree, the interface will drop the marker and log it. It
-  never marks the wrong words, so a mistake shows as a claim without a marker.
-- One cite is one unbroken stretch, best at 5 to 40 words. If a claim needs two
-  stretches, send two claims.
-- A passage should be one paragraph or list item, at most about 1,200 characters, so
-  it fits the panel on a phone.
-- A segment of the opening paragraph may have `cite: null` only when it states no
-  fact ("Ton Sai fits best. ", ", and "). Anything a reader could check has a cite.
+## Quotes
+
+Every claim names the exact words that support it:
+
+| Field          | Meaning                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `passage_id`   | A key in the same reply's `passages`                                                      |
+| `start`, `end` | Offsets into the passage's `text`, counted in **Unicode code points**. `end` is exclusive |
+| `quote`        | The same words again                                                                      |
+
+When `quote` is not at its offsets, the website shows the passage without a marker. It never
+marks the wrong words. A claim whose passage is missing is not shown.
 
 ## 1. Ask a question
 
-`POST /v1/answers` with `{"question": "…"}`, 1 to 400 characters after trimming.
-Open to visitors who are not signed in.
+`POST /v1/answers` with `{"question": "…"}`, 1 to 400 characters, one line. The reply is a
+stream of server-sent events, read with `fetch`.
 
-Reply: `200`, `content-type: text/event-stream`, `cache-control: no-store`. Each
-event has `id` (1, 2, 3…), `event`, and `data` as one line of JSON. The interface
-reads it with `fetch`, because `EventSource` cannot send a `POST`.
+| #   | Event    | How many                       | What the page does                             |
+| --- | -------- | ------------------------------ | ---------------------------------------------- |
+| 1   | `answer` | 1                              | Shows the question as the API has it           |
+| 2   | `places` | 1, or 0 when nothing was found | Shows places, climate, advisories and passages |
+| 3   | `lead`   | 0 or more                      | Adds a piece of the opening paragraph          |
+| 4   | `claim`  | 0 or more                      | Fills a cell of the table                      |
+| 5   | `done`   | 1, last                        | Offers to save, and says what was not checked  |
 
-### Events, in this order
-
-| #   | Event    | How many                             | Carries                                                                                  | What the screen does                                                  |
-| --- | -------- | ------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1   | `answer` | exactly 1, within about 300 ms       | id, question, mode, month, phrases, needs                                                | Draws the question and the empty table                                |
-| 2   | `places` | 1, or 0 when there is no information | Ranked places with climate and advisory, and **every passage** any later event will cite | Fills places, weather and advisories. The page is useful from here on |
-| 3   | `lead`   | 0 or more, `index` 0, 1, 2…          | One segment of the opening paragraph                                                     | Adds it to the paragraph                                              |
-| 4   | `claim`  | 0 or more                            | One finding for one place and one need                                                   | Fills that cell                                                       |
-| 5   | `done`   | exactly 1, last                      | `outcome`, `not_checked`                                                                 | Shows Save and what was not checked                                   |
-
-- All `lead` events come before the first `claim`. Claims come grouped by place in
-  rank order, because the reader sees the top of the table first. Inside a place the
-  `caution` comes last.
-- **Send only what has passed the citation check.** A segment or claim cannot be
-  taken back. So these are whole segments and whole claims, not tokens; the
-  interface animates the words itself.
-- `places` must not wait for the model. Search, climate and advisories are enough.
-- If the model fails after `places`, send `mode` (below), then `done`. The interface
-  drops what was written and shows the search-only page.
-- `error` may replace any later event and ends the stream. Before `places` the page
-  shows "could not be loaded" with a retry. After `places` it keeps the places.
-- Send a comment line (`: keep-alive`) at least every 15 seconds, so no proxy closes
-  a quiet stream. Nothing between may buffer: `x-accel-buffering: no`.
-- There is no resume. If the connection drops, the interface reads
-  `GET /v1/answers/{id}`, and asks again only if that is `404`.
-
-`mode` is `{"mode": "search_only", "reason": "model_unavailable", "resets_at": null}`.
+- `mode` may come before `done`: the model failed. Everything written goes, and the page
+  becomes the search-only page.
+- `error` may replace any later event. With places, they stay, with a button to ask again.
+  Without, the page says that the answer could not be loaded.
+- A comment line comes every 10 seconds. After 35 seconds of silence the website takes the
+  connection for broken.
+- **After a broken stream** the website reads `GET /v1/answers/{id}` once. It is usually `404`,
+  because the API stops its work when the reader leaves. Then the places stay and the visitor
+  can ask again. The website never asks again on its own: a question costs part of an allowance.
+- With the model, `answer` can take longer than 300 ms. The page shows the visitor's own words
+  until then.
+- `cached: true` means that the same question was answered in the last 24 hours. The `id`, the
+  time and the wording are the first asker's.
 
 ### Fields of `answer`
 
-| Field       | Notes                                                                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`      | `written` or `search_only`                                                                                                                              |
-| `reason`    | `null` when written. Otherwise `model_unavailable`, `visitor_limit` or `daily_limit`                                                                    |
-| `resets_at` | When written answers return. Must be set for both limits, `null` otherwise                                                                              |
-| `month`     | The month asked about, or `null` when the question names none. `null` shows the whole year and frames nothing. Do not fall back to the current month    |
-| `phrases`   | The question cut into pieces. **Joined together they must equal `question` exactly.** A piece with a `need_id` becomes a link to that column            |
-| `needs`     | The table's columns, at most 1 `weather` and 4 others. `label` is at most about 20 characters. At most one `weather` need, and only when `month` is set |
-
-A `needs[].kind` of `weather` is answered by `climate`, `safety` also shows the
-advisory in its column, and `guide` shows claims only.
-
-One need is fine: the column takes the whole width. A need with no claims for a place
-shows "No passage found.", so send nothing for it.
-
-### Places
-
-3 to 5, best first. `kind` is `town`, `region` or `country`. For a country, `region`
-is `null` and `name` equals `country`.
-
-- `climate` is means over whole years: daytime high, night low, and days with 1 mm of
-  rain or more. `null` when unknown.
-- `climate.at` names the spot the numbers were read at. It **must** be set when the
-  place is larger than a town, and is best chosen to suit the question (for surfing in
-  Costa Rica: Jacó, on the coast). `null` for a town.
-- `advisory` is `null` for places in the United States and for places without one.
-  `reason` is the short cause ("crime and terrorism"), `null` at level 1.
-- `matches` are the 1 to 3 passages that made search pick the place, best first. They
-  must be there in **both** modes, because the written page can turn into the
-  search-only page at any moment. A match may leave out `start`, `end` and `quote`
-  when search knows the passage but not the words: the interface then shows the first
-  180 characters and marks nothing.
+| Field       | Notes                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `mode`      | `written` or `search_only`                                                                                        |
+| `reason`    | `null` when written, else `model_unavailable`, `visitor_limit` or `daily_limit`                                   |
+| `resets_at` | When written answers return, for the two limits                                                                   |
+| `month`     | The month asked about. `null` shows the whole year                                                                |
+| `phrases`   | The question in pieces. One with a `need_id` leads to that column                                                 |
+| `needs`     | The table's columns: `weather` is answered by the climate, `safety` also shows the advisory, `guide` shows claims |
 
 ### Search only
 
-The same stream with `mode: "search_only"`: `answer`, `places`, `done`. No `lead` and
-no `claim` events.
+**Every answer is search only until a model is connected** (`reason: "model_unavailable"`).
+The daily limits give the same page. It is not an error.
 
-| Must be there                                                                              | May be left empty                                                        |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `id`, `question`, `reason`, `places` with `matches`, `climate`, `advisory`, and `passages` | `phrases` (`[]`), `needs` (`[]`), `month` (`null`), offsets in `matches` |
+- `phrases` and `needs` are empty, and a match carries only `passage_id`. So there is no table of
+  needs and nothing is marked: each place stands beside the passages that brought it here.
+- A passage can be about 2,200 characters. Long ones are folded, with a button to open them.
+- `month` is found by its name in the question.
+- "Nothing found" comes only when search finds nothing at all, so weak matches do appear. The
+  page says that search cannot check a budget, dates or safety.
+- It cannot be saved (`409 answer_not_written`), so there is no Save button.
 
-The page then has one column, "What the guide says", instead of one for each need. If
-simple word matching can find the month in the question, please send it: the
-temperatures are much more useful with it.
+### Places
 
-**The daily limit is not an error.** It is a `200` in this mode with a `reason`.
+| Field                          | Notes                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `country`                      | `null` for a region that spans countries                                                                                      |
+| `region`                       | One step up, or `null`                                                                                                        |
+| `climate_status`               | `ok`, `no_location` (too large for one set of numbers) or `unavailable` (not read yet: the free source has a daily allowance) |
+| `climate.at`                   | The one fixed town that stands for a country or region                                                                        |
+| `climate.source`, `source_url` | **Named and linked wherever the numbers are shown** (CC BY 4.0)                                                               |
+| `advisory_status`              | `ok`, `domestic`, `no_country`, `none_found` (does not mean safe) or `unavailable`                                            |
+| `advisory.issued_at`           | Midnight UTC. Shown in UTC, or it would be a day early in America                                                             |
+| `advisory.stale`               | The list could not be read for some days: the page adds `checked_at`                                                          |
+| `matches`                      | 1 to 3 passages, best first                                                                                                   |
 
-### No information
+### Refusals
 
-Send `answer`, then `done` with `outcome: "no_information"`. No `places` event. Use it
-when no passage clears the bar, in either mode. One weak place is worse than none.
-
-### Refusals before the stream starts
-
-| Status | `code`                                      | The page says                                             |
-| ------ | ------------------------------------------- | --------------------------------------------------------- |
-| 400    | `validation_failed`, with `fields.question` | The message, under the question box                       |
-| 429    | `rate_limited`, with `Retry-After`          | Too many questions in a short time, and when to ask again |
-| 503    | `search_unavailable`                        | The answer could not be loaded, with a retry              |
+| Status | `code`                                     | The page                                                |
+| ------ | ------------------------------------------ | ------------------------------------------------------- |
+| 422    | `validation_error`, with `fields.question` | The message under the question, ready to change         |
+| 429    | `rate_limited`, with `Retry-After`         | When to ask again, and a button that works from then on |
+| 503    | `search_unavailable`                       | Could not be loaded, try again                          |
 
 ### Example stream
 
@@ -155,7 +132,7 @@ The `places` event is shortened here. It is written out in the next example.
 ```text
 id: 1
 event: answer
-data: {"id":"ans_climbing","question":"Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone","mode":"written","reason":null,"resets_at":null,"month":2,"phrases":[{"text":"Somewhere ","need_id":null},{"text":"warm in February","need_id":"warm"},{"text":" with ","need_id":null},{"text":"good climbing","need_id":"climbing"},{"text":", ","need_id":null},{"text":"under $1,500 for a week","need_id":"budget"},{"text":", ","need_id":null},{"text":"safe to go alone","need_id":"alone"}],"needs":[{"id":"warm","label":"Warm in February","kind":"weather"},{"id":"climbing","label":"Good climbing","kind":"guide"},{"id":"budget","label":"Cost","kind":"guide"},{"id":"alone","label":"Going alone","kind":"safety"}],"created_at":"2026-12-23T14:00:00Z"}
+data: {"id":"ans_climbing","question":"Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone","mode":"written","reason":null,"resets_at":null,"month":2,"phrases":[{"text":"Somewhere ","need_id":null},{"text":"warm in February","need_id":"warm"},{"text":" with ","need_id":null},{"text":"good climbing","need_id":"climbing"},{"text":", ","need_id":null},{"text":"under $1,500 for a week","need_id":"budget"},{"text":", ","need_id":null},{"text":"safe to go alone","need_id":"alone"}],"needs":[{"id":"warm","label":"Warm in February","kind":"weather"},{"id":"climbing","label":"Good climbing","kind":"guide"},{"id":"budget","label":"Cost","kind":"guide"},{"id":"alone","label":"Going alone","kind":"safety"}],"created_at":"2026-12-23T14:00:00Z","cached":false}
 
 id: 2
 event: places
@@ -290,10 +267,10 @@ data: {"outcome":"answered","not_checked":"Flight prices are not in these source
 
 ## 2. Read an answer again
 
-`GET /v1/answers/{id}` returns the whole answer as one object: the fields of the
-`answer` event, plus `outcome`, `places`, `passages`, `lead`, `claims` and
-`not_checked`. It serves reloads, shared links and dropped streams. Keep answers for
-at least a day, matching the answer cache. After that, `404` with `answer_not_found`.
+`GET /v1/answers/{id}`: the whole answer as one object, for 72 hours, then `404
+answer_not_found`. Once an answer is finished its id joins the page's address
+(`/answer?q=…&id=…`), so reloads and shared links read it. When it is gone, the question in the
+address is asked again.
 
 ### Complete example
 
@@ -364,6 +341,7 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
     }
   ],
   "created_at": "2026-12-23T14:00:00Z",
+  "cached": false,
   "outcome": "answered",
   "places": [
     {
@@ -439,16 +417,24 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
               "low_c": 23.1,
               "wet_days": 18
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Thailand",
           "level": 1,
           "label": "Exercise Normal Precautions",
           "reason": null,
-          "issued_at": "2026-07-06T20:00:00-04:00",
+          "issued_at": "2026-07-06T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
@@ -544,16 +530,24 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
               "low_c": 23.2,
               "wet_days": 18
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Thailand",
           "level": 1,
           "label": "Exercise Normal Precautions",
           "reason": null,
-          "issued_at": "2026-07-06T20:00:00-04:00",
+          "issued_at": "2026-07-06T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
@@ -649,16 +643,24 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
               "low_c": 17.1,
               "wet_days": 3
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Spain",
           "level": 2,
           "label": "Exercise Increased Caution",
           "reason": "terrorism and unrest",
-          "issued_at": "2026-07-31T20:00:00-04:00",
+          "issued_at": "2026-07-31T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.esp.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
@@ -754,16 +756,24 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
               "low_c": 13.8,
               "wet_days": 22
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "South Africa",
           "level": 2,
           "label": "Exercise Increased Caution",
           "reason": "crime, terrorism, unrest, and kidnapping",
-          "issued_at": "2025-05-26T20:00:00-04:00",
+          "issued_at": "2025-05-26T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.zaf.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
@@ -853,16 +863,24 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
               "low_c": 18.7,
               "wet_days": 3
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "India",
           "level": 2,
           "label": "Exercise Increased Caution",
           "reason": "crime and terrorism",
-          "issued_at": "2025-06-15T20:00:00-04:00",
+          "issued_at": "2025-06-15T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.ind.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
@@ -1427,8 +1445,6 @@ at least a day, matching the answer cache. After that, `404` with `answer_not_fo
 
 ### Complete example, search only
 
-A question without a month, on a day when the limit is reached.
-
 <!-- example:search-only -->
 
 ```json
@@ -1442,6 +1458,7 @@ A question without a month, on a day when the limit is reached.
   "phrases": [],
   "needs": [],
   "created_at": "2026-12-23T14:00:00Z",
+  "cached": false,
   "outcome": "answered",
   "places": [
     {
@@ -1517,29 +1534,31 @@ A question without a month, on a day when the limit is reached.
               "low_c": -8.2,
               "wet_days": 13
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Norway",
           "level": 1,
           "label": "Exercise Normal Precautions",
           "reason": null,
-          "issued_at": "2026-07-05T20:00:00-04:00",
+          "issued_at": "2026-07-05T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.nor.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
-          "passage_id": "tromso-lead",
-          "start": 0,
-          "end": 72,
-          "quote": "one of the best places to view the spectacular Northern Lights in winter"
+          "passage_id": "tromso-lead"
         },
         {
-          "passage_id": "tromso-hours",
-          "start": 0,
-          "end": 52,
-          "quote": "The aurora is visible mostly between 18:00 and 00:00"
+          "passage_id": "tromso-hours"
         }
       ]
     },
@@ -1616,23 +1635,28 @@ A question without a month, on a day when the limit is reached.
               "low_c": -10.9,
               "wet_days": 15
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Sweden",
           "level": 2,
           "label": "Exercise Increased Caution",
           "reason": "terrorism",
-          "issued_at": "2026-05-17T20:00:00-04:00",
+          "issued_at": "2026-05-17T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.swe.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
-          "passage_id": "abisko-see",
-          "start": 0,
-          "end": 148,
-          "quote": "Abisko is a great place to observe Northern lights thanks to the location within the Auroral belt and its relatively dry climate and low cloudiness."
+          "passage_id": "abisko-see"
         }
       ]
     },
@@ -1709,16 +1733,19 @@ A question without a month, on a day when the limit is reached.
               "low_c": -22.8,
               "wet_days": 10
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
-        "advisory": null
+        "climate_status": "ok",
+        "advisory": null,
+        "advisory_status": "domestic"
       },
       "matches": [
         {
-          "passage_id": "fairbanks-lights",
-          "start": 64,
-          "end": 151,
-          "quote": "The northern lights are best seen between September and Mid-April on cold clear nights."
+          "passage_id": "fairbanks-lights"
         }
       ]
     },
@@ -1795,23 +1822,28 @@ A question without a month, on a day when the limit is reached.
               "low_c": -24.8,
               "wet_days": 7
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Canada",
           "level": 1,
           "label": "Exercise Normal Precautions",
           "reason": null,
-          "issued_at": "2026-06-04T20:00:00-04:00",
+          "issued_at": "2026-06-04T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.can.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
-          "passage_id": "yellowknife-see",
-          "start": 303,
-          "end": 492,
-          "quote": "There are many tour companies that offer different ways of seeing the Aurora Borealis, such as by snowmobile, sled dog expedition, photography workshops and tractor rides to various lodges."
+          "passage_id": "yellowknife-see"
         }
       ]
     },
@@ -1888,23 +1920,28 @@ A question without a month, on a day when the limit is reached.
               "low_c": -10.4,
               "wet_days": 14
             }
-          ]
+          ],
+          "first_year": 2021,
+          "last_year": 2025,
+          "source": "Open-Meteo.com",
+          "source_url": "https://open-meteo.com/"
         },
+        "climate_status": "ok",
         "advisory": {
           "country": "Finland",
           "level": 1,
           "label": "Exercise Normal Precautions",
           "reason": null,
-          "issued_at": "2026-03-12T20:00:00-04:00",
+          "issued_at": "2026-03-12T00:00:00Z",
+          "checked_at": "2026-12-23T12:43:23Z",
+          "stale": false,
           "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.fin.html"
-        }
+        },
+        "advisory_status": "ok"
       },
       "matches": [
         {
-          "passage_id": "rovaniemi-see",
-          "start": 0,
-          "end": 62,
-          "quote": "In winter auroras are seen on most nights if the sky is clear."
+          "passage_id": "rovaniemi-see"
         }
       ]
     }
@@ -1981,34 +2018,196 @@ A question without a month, on a day when the limit is reached.
 
 ## 3. A place
 
-`GET /v1/places/{id}?answer={answer_id}` returns:
+`GET /v1/places/{id}?answer={answer_id}`. `404 place_not_found` for an unknown one.
 
-| Field      | Notes                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| `place`    | As above                                                                                  |
-| `passages` | An array, in the article's order: the 5 to 12 most useful, introduction first             |
-| `cites`    | The cites of that answer that fall in these passages, to mark them. `[]` without `answer` |
-| `question` | The answer's question, or `null`                                                          |
+| Field        | Notes                                                                         |
+| ------------ | ----------------------------------------------------------------------------- |
+| `breadcrumb` | From the continent to the place. A step without a page has `id: null`         |
+| `passages`   | Up to 12. `section` is the full path of headings, such as `Get in > By plane` |
+| `cites`      | The answer's cites in these passages, to mark them. Empty for search results  |
+| `question`   | The answer's question, or `null`                                              |
 
-`404` with `place_not_found` for an unknown place. An unknown or expired `answer` is
-not an error: send the place with `cites: []` and `question: null`.
+<!-- example:place -->
+
+```json
+{
+  "place": {
+    "id": "ton-sai",
+    "name": "Ton Sai",
+    "kind": "town",
+    "region": "Krabi Province",
+    "country": "Thailand",
+    "article_url": "https://en.wikivoyage.org/wiki/Ton_Sai",
+    "revised_at": "2026-11-05T17:26:09Z",
+    "climate": {
+      "at": null,
+      "months": [
+        {
+          "high_c": 31.1,
+          "low_c": 23.1,
+          "wet_days": 13
+        },
+        {
+          "high_c": 32.4,
+          "low_c": 23.3,
+          "wet_days": 12
+        },
+        {
+          "high_c": 32.9,
+          "low_c": 24,
+          "wet_days": 15
+        },
+        {
+          "high_c": 31.7,
+          "low_c": 24.8,
+          "wet_days": 23
+        },
+        {
+          "high_c": 30.9,
+          "low_c": 25.3,
+          "wet_days": 27
+        },
+        {
+          "high_c": 30,
+          "low_c": 25.4,
+          "wet_days": 23
+        },
+        {
+          "high_c": 29.8,
+          "low_c": 25.3,
+          "wet_days": 23
+        },
+        {
+          "high_c": 29.5,
+          "low_c": 24.8,
+          "wet_days": 25
+        },
+        {
+          "high_c": 29.1,
+          "low_c": 24.7,
+          "wet_days": 24
+        },
+        {
+          "high_c": 29.4,
+          "low_c": 24.1,
+          "wet_days": 27
+        },
+        {
+          "high_c": 29.2,
+          "low_c": 23.6,
+          "wet_days": 27
+        },
+        {
+          "high_c": 30.2,
+          "low_c": 23.1,
+          "wet_days": 18
+        }
+      ],
+      "first_year": 2021,
+      "last_year": 2025,
+      "source": "Open-Meteo.com",
+      "source_url": "https://open-meteo.com/"
+    },
+    "climate_status": "ok",
+    "advisory": {
+      "country": "Thailand",
+      "level": 1,
+      "label": "Exercise Normal Precautions",
+      "reason": null,
+      "issued_at": "2026-07-06T00:00:00Z",
+      "checked_at": "2026-12-23T12:43:23Z",
+      "stale": false,
+      "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html"
+    },
+    "advisory_status": "ok"
+  },
+  "breadcrumb": [
+    {
+      "id": null,
+      "name": "World"
+    },
+    {
+      "id": null,
+      "name": "Thailand"
+    },
+    {
+      "id": "ton-sai",
+      "name": "Ton Sai"
+    }
+  ],
+  "passages": [
+    {
+      "id": "tonsai-lead",
+      "source": "wikivoyage",
+      "article": "Ton Sai",
+      "section": "Introduction",
+      "url": "https://en.wikivoyage.org/wiki/Ton_Sai",
+      "revision_id": 5420328,
+      "revised_at": "2026-11-05T17:26:09Z",
+      "text": "Ton Sai is a beach in Krabi Province, Thailand, offering a combination of inexpensive accommodation and great rock climbing routes that make it popular with both backpackers and climbers alike. Compared to neighbouring Rai Leh and Ao Nang it's relatively rough around on the edges; in particular, the beach gets unsuitable for swimming and becomes quite rocky as the tide goes out. But this only happens for about ten days a month. The rest of the time the beach is suitable for swimming."
+    },
+    {
+      "id": "tonsai-getin",
+      "source": "wikivoyage",
+      "article": "Ton Sai",
+      "section": "Get in",
+      "url": "https://en.wikivoyage.org/wiki/Ton_Sai#Get_in",
+      "revision_id": 5420328,
+      "revised_at": "2026-11-05T17:26:09Z",
+      "text": "There's no easy overland access to Ton Sai, so all visitors arrive by boat. There is however a difficult trek that will take 1.5 hours from Ao Nang, but it's not recommended when you are carrying luggage, and people using this route are regularly attacked by gangs of wild monkeys. There is a half-hour trail from east Rai Leh, also not recommended when carrying luggage, but without gangs of wild monkeys to worry about. At low tide, there is a somewhat difficult scramble between the north end of West Rail Leh Beach through to Ton Sai's easternmost stretch of beach. Rai Leh is a five minute longtail ride, necessary at high tide, while longtails from Ao Nang to Rai Leh will also stop at Ton Sai. Boats between Ton Sai and Rai Leh generally don't run at night."
+    }
+  ],
+  "cites": [
+    {
+      "passage_id": "tonsai-routes",
+      "start": 36,
+      "end": 140,
+      "quote": "Ton Sai offering as many routes as Rai Leh, and hosting a number of climbing schools and guide companies"
+    },
+    {
+      "passage_id": "tonsai-partner",
+      "start": 108,
+      "end": 279,
+      "quote": "Shops usually give you a package consisting of a guidebook, 14 quickdraws, a 60 m rope, 2 harnesses, 2 chalk bags and 2 pairs of shoes. This usually costs around 800 baht."
+    },
+    {
+      "passage_id": "tonsai-partner",
+      "start": 280,
+      "end": 432,
+      "quote": "It's also very easy to meet people if you're looking for a partner, so don't be afraid to just turn up alone but do be careful about who you climb with."
+    },
+    {
+      "passage_id": "tonsai-season",
+      "start": 0,
+      "end": 75,
+      "quote": "The best time to climb is probably during the winter months when its cooler"
+    },
+    {
+      "passage_id": "tonsai-bolts",
+      "start": 90,
+      "end": 200,
+      "quote": "Because of the proximity of the sea, the bolts tend to rust, so it's worth sticking to new or rebolted routes."
+    }
+  ],
+  "question": "Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone"
+}
+```
+
+<!-- /example -->
 
 ## 4. Home page
 
-`GET /v1/places/featured` returns `{"places": [{"id", "name", "climate"}]}`: 10 to 14
-places over a wide spread of climates, each with a non-null `climate`. The visitor
-re-orders them by month in the browser. It changes rarely, so
-`cache-control: public, max-age=3600` is good.
+`GET /v1/places/featured`: places over a wide spread of climates. The visitor orders them by
+month in the browser. The page works without them.
 
 ## 5. Recently changed places
 
-`GET /v1/changes?limit=50&cursor=…`, newest first. The home page asks for 5.
+`GET /v1/changes?limit=50&cursor=…`, newest first; 25 by default, 100 at most. `next_cursor` is
+`null` on the last page.
 
-- `note` is the editor's own summary, cleaned. `null` when there is none: the page then
-  says which section changed, or only the size.
-- `bytes` is the change in length and may be negative.
-- `place_id` is set when we have a page for the article, otherwise `null`.
-- The page groups by day in UTC and does not poll. One `GET` for each visit.
+It is the newest edit of each article **in the API's copy** of the guide, so it is as old as the
+last load. The page says so with the newest date. `bytes`, `section` and `note` are `null` until
+the API follows edits live; the page shows them when they come.
 
 <!-- example:changes -->
 
@@ -2019,9 +2218,9 @@ re-orders them by month in the browser. It changes rarely, so
       "id": "5470143",
       "article": "Bacolor",
       "place_id": null,
-      "section": "Eat",
-      "note": "Added listing for Granda's Sweets & Delicacies",
-      "bytes": 410,
+      "section": null,
+      "note": null,
+      "bytes": null,
       "edited_at": "2026-12-23T08:38:24Z",
       "url": "https://en.wikivoyage.org/w/index.php?diff=5470143"
     },
@@ -2029,9 +2228,9 @@ re-orders them by month in the browser. It changes rarely, so
       "id": "5470136",
       "article": "Bacolor",
       "place_id": null,
-      "section": "Sleep",
-      "note": "Added listing for Vicsville Private Villas & Resort",
-      "bytes": 329,
+      "section": null,
+      "note": null,
+      "bytes": null,
       "edited_at": "2026-12-23T08:30:38Z",
       "url": "https://en.wikivoyage.org/w/index.php?diff=5470136"
     },
@@ -2039,9 +2238,9 @@ re-orders them by month in the browser. It changes rarely, so
       "id": "5470111",
       "article": "Căușeni",
       "place_id": null,
-      "section": "Drink",
+      "section": null,
       "note": null,
-      "bytes": 3894,
+      "bytes": null,
       "edited_at": "2026-12-23T08:14:06Z",
       "url": "https://en.wikivoyage.org/w/index.php?diff=5470111"
     }
@@ -2054,21 +2253,16 @@ re-orders them by month in the browser. It changes rarely, so
 
 ## 6. Saved trips
 
-Signed in only; `401` otherwise.
+Signed in only.
 
-| Call                                  | Reply                                                                                                                                                                        |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/trips?cursor=…`              | A page of summaries, newest first                                                                                                                                            |
-| `POST /v1/trips` with `{"answer_id"}` | `201` with the summary. `200` with the existing one if that answer is saved already, so a double press is harmless. `409` with `answer_not_written` for a search-only answer |
-| `GET /v1/trips/{id}`                  | `{"id", "saved_at", "answer"}`, where `answer` is the complete answer                                                                                                        |
-| `DELETE /v1/trips/{id}`               | `204`                                                                                                                                                                        |
-| `POST /v1/trips/{id}/restore`         | `200` with the summary and its old `saved_at`, for the Undo button. It has to work for at least 1 minute after the delete                                                    |
-
-**A trip keeps the answer as it was that day**, passages included. The guide changes
-about 650 times a day, so reading passages live would move the marked words. The page
-says "This is the answer as it was that day."
-
-`high_c` is the daytime high for the asked month, `null` when `month` is.
+| Call                                   | Reply                                                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/trips?limit=100`              | Summaries, newest first. 100 is also a person's most                                                                 |
+| `POST /v1/trips` with `{"answer_id"}`  | `201`, or `200` when it is saved already. `409 answer_not_written`, `409 trip_limit_reached`, `404 answer_not_found` |
+| `GET /v1/trips/{id}`                   | `{"id", "name", "saved_at", "answer"}`, the answer as it was that day                                                |
+| `PATCH /v1/trips/{id}` with `{"name"}` | The summary. At most 120 characters; `null` takes the name away                                                      |
+| `DELETE /v1/trips/{id}`                | `204`                                                                                                                |
+| `POST /v1/trips/{id}/restore`          | The summary, for Undo. Works for ten minutes                                                                         |
 
 <!-- example:trips -->
 
@@ -2077,6 +2271,7 @@ says "This is the answer as it was that day."
   "items": [
     {
       "id": "trip-climbing",
+      "name": null,
       "saved_at": "2026-12-22T18:40:00Z",
       "answer_id": "ans_climbing",
       "question": "Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone",
@@ -2111,6 +2306,7 @@ says "This is the answer as it was that day."
     },
     {
       "id": "trip-japan",
+      "name": null,
       "saved_at": "2026-12-20T09:15:00Z",
       "answer_id": "ans_japan",
       "question": "Old temples and autumn leaves in Japan in November, on my own, easy to see on foot",
@@ -2147,42 +2343,6 @@ says "This is the answer as it was that day."
 
 ## 7. Account
 
-Sign-in, sessions, API keys and settings use go-boilerplate's routes as they are, with
-these changes:
-
-- `GET /v1/session` no longer needs `subscription`, `entitlements` or
-  `public_config.billing_enabled`. Sending them is harmless.
-- API key actions are `account:read`, `trips:read` and `trips:write`. `trips:write`
-  includes reading. The goals and billing actions are gone from the interface.
-- Deleting an account is no longer blocked by a subscription.
-
-`GET /v1/content/docs` and `/v1/content/legal/{page}` stay as they are and are read by
-the website's server, not the browser.
-
-## What I am not sure the backend can provide
-
-Most doubtful first. For each, what the interface does without it.
-
-1. **Exact words in search-only mode.** Search finds passages, not phrases. Matches may
-   come without offsets, and the page then shows the start of the passage unmarked. The
-   screenshots show the better case, with exact words.
-2. **Needs and phrases without the model.** Reading them out of the question is the
-   model's job, so search-only is designed to live without them. The month is worth a
-   simple word match.
-3. **Quotes the model copies exactly.** Small models paraphrase. The service will likely
-   have to find the nearest stretch of the passage itself and drop the claim when there
-   is none. The interface never repairs a quote.
-4. **A good `climate.at` for a country or region.** It needs a spot that suits the
-   question. A fixed choice for each place (the capital, or the most visited town) is
-   acceptable as long as it is named.
-5. **`kind` and `region`.** Wikivoyage articles carry their type and parent, but names
-   such as "Krabi Province" need a rule for which parent to use. `region` may be `null`.
-6. **The advisory's `reason`.** It is only in the advisory's prose. `null` is fine, and
-   the page then shows the level alone.
-7. **Edit notes that are safe to show.** They are free text by strangers and can hold
-   abuse, personal details or instructions aimed at a model. Please filter them, and send
-   `null` when unsure.
-8. **Streaming through the Cloudflare Tunnel.** Not tested by me. If the path buffers,
-   everything arrives at once: still correct, but without the early places.
-9. **Undo.** If keeping deleted trips is awkward, leave out `restore` and tell me; I will
-   ask before removing instead.
+Sign-in, sessions, API keys and settings use the boilerplate's routes. `public_config` in
+`GET /v1/session` says whether Google and GitHub are on. It does not say whether the API can
+send email, so the website is told by `EMAIL_SIGN_IN` (see the README).

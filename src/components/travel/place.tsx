@@ -3,85 +3,116 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import {
-  getPassage,
-  type Answer,
-  type Climate,
-  type Place,
-} from '@/fixtures/travel'
+import type { ApiCite, ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
 import {
   climateLine,
   fahrenheit,
   formatDay,
   monthLabel,
   monthNames,
-  splitQuote,
+  sectionLabel,
 } from '@/lib/travel/format'
+import { quoteRange } from '@/lib/travel/passage'
 import { travelPaths } from '@/lib/travel/routes'
 
 import { AdvisoryText } from './advisory'
+import { ClimateSource } from './climate'
 import { heat } from './heat'
 import { MonthScope, MonthStepper, MonthTrack } from './months'
 import { Notice } from './notice'
+import { Foldable, PassageText } from './passage'
 
 const plot = { top: 26, bottom: 144 }
 
 export function PlacePage({
-  place,
-  answer,
+  page: { place, breadcrumb, passages, cites, question },
+  answerId,
+  month,
 }: {
-  place: Place
-  answer: Answer | undefined
+  page: ApiPlacePage
+  /** The answer the visitor came from. */
+  answerId?: string
+  /** The month they were looking at, 0 is January. */
+  month: number | null
 }) {
-  const entry = answer?.places.find((item) => item.place === place.slug)
-  const quotes = new Map(
-    [...(entry?.claims ?? []), ...(entry?.caution ? [entry.caution] : [])].map(
-      (claim) => [claim.cite.passage, claim.cite.quote],
-    ),
-  )
+  const above = breadcrumb.slice(0, -1)
+  const marked = (id: string, text: string) =>
+    cites.filter(
+      (cite: ApiCite) => cite.passage_id === id && quoteRange(text, cite),
+    )
+  const anyMarked = passages.some(({ id, text }) => marked(id, text).length)
   return (
     <>
+      {above.length > 0 && (
+        <nav className="ta-above" aria-label="Where this is">
+          <ol>
+            {above.map(({ id, name }, index) => (
+              <li key={index}>
+                {id ? (
+                  <Link prefetch={false} href={travelPaths.place(id)}>
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <h1 className="ta-question">{place.name}</h1>
       <p className="ta-sub">
-        {place.region && `${place.region}, ${place.country}. `}
-        <AdvisoryText place={place} />
-        {place.advisory && `, issued ${formatDay(place.advisory.updatedAt)}`}.
+        <AdvisoryText place={place} />.
       </p>
       {place.climate ? (
-        <ClimateChart climate={place.climate} asked={answer?.month ?? null} />
+        <ClimateChart climate={place.climate} asked={month} />
+      ) : place.climate_status === 'no_location' ? (
+        <Notice title="No climate for this area.">
+          It is too large for one set of numbers. Its towns have their own.
+        </Notice>
       ) : (
-        <Notice title="No climate data for this place." />
+        <Notice title="Climate is not available for this place yet.">
+          The free weather source has a daily limit, so this can appear later.
+        </Notice>
       )}
       <section className="ta-says">
         <h2 className="ta-h">What the guide says</h2>
-        {answer && (
+        {question && answerId && (
           <p>
-            Marked words support the answer to{' '}
-            <Link href={travelPaths.answer(answer.id)}>{answer.question}</Link>
+            {anyMarked ? 'Marked words support the answer to ' : 'You asked: '}
+            <Link
+              prefetch={false}
+              href={travelPaths.answer(answerId, question)}
+            >
+              {question}
+            </Link>
           </p>
         )}
         <dl>
-          {place.passages.map((id) => {
-            const passage = getPassage(id)
-            const { before, quote, after } = splitQuote(
-              passage.text,
-              quotes.get(id) ?? '',
-            )
+          {passages.map(({ id, section, text }) => {
+            const own = marked(id, text)
+            const name = sectionLabel(section)
             return (
               <div key={id}>
-                <dt>{passage.section}</dt>
+                <dt>{name}</dt>
                 <dd>
-                  {before}
-                  {quote && <DrawnMark>{quote}</DrawnMark>}
-                  {after}
+                  <Foldable text={text} name={name} open={own.length > 0}>
+                    <PassageText
+                      text={text}
+                      cites={own}
+                      mark={(words, key) => (
+                        <DrawnMark key={key}>{words}</DrawnMark>
+                      )}
+                    />
+                  </Foldable>
                 </dd>
               </div>
             )
           })}
         </dl>
         <p>
-          <a href={place.articleUrl}>Read all of {place.name} on Wikivoyage</a>.
-          Edited {formatDay(place.revisedAt)}.
+          <a href={place.article_url}>Read all of {place.name} on Wikivoyage</a>
+          . Edited {formatDay(place.revised_at)}.
         </p>
       </section>
     </>
@@ -116,12 +147,12 @@ function ClimateChart({
   climate,
   asked,
 }: {
-  climate: Climate
+  climate: ApiClimate
   asked: number | null
 }) {
   const [month, setMonth] = useState(asked)
-  const highs = climate.months.map((weather) => fahrenheit(weather.highC))
-  const lows = climate.months.map((weather) => fahrenheit(weather.lowC))
+  const highs = climate.months.map((weather) => fahrenheit(weather.high_c))
+  const lows = climate.months.map((weather) => fahrenheit(weather.low_c))
   // at least 40 degrees tall, so an even climate looks even
   const middle = (Math.max(...highs) + Math.min(...lows)) / 2
   const half = Math.max(20, (Math.max(...highs) - Math.min(...lows)) / 2)
@@ -165,12 +196,13 @@ function ClimateChart({
                     {low}
                   </text>
                 </svg>
-                {weather.wetDays} wet
+                {weather.wet_days} wet
               </div>
             )
           })}
         </MonthTrack>
       </MonthScope>
+      <ClimateSource climate={climate} />
     </figure>
   )
 }

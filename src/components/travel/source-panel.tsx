@@ -2,13 +2,25 @@
 
 import { X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
+import { useLayoutEffect, useRef } from 'react'
 
-import { getPassage, type Citation } from '@/fixtures/travel'
+import type { ApiCite, ApiPassage } from '@/lib/api/travel-types'
 import { useNarrow } from '@/lib/use-narrow'
-import { formatDay, splitQuote } from '@/lib/travel/format'
+import { sectionLabel } from '@/lib/travel/format'
+
+import { PassageLink, PassageText } from './passage'
 
 /** One opened source: which sentence was pressed, and the words behind it. */
-export type OpenSource = { key: string; claim: string; cite: Citation }
+export type OpenSource = {
+  key: string
+  claim: string
+  cite: ApiCite
+  passage: ApiPassage
+  /** The sentence itself, which gets the focus back. */
+  from: HTMLElement
+  /** Opened from the keyboard, so the focus goes to the panel. */
+  keyboard: boolean
+}
 
 /**
  * The source of the pressed sentence, opened at its paragraph with the exact
@@ -24,6 +36,10 @@ export function SourcePanel({
   onClose: () => void
 }) {
   const narrow = useNarrow()
+  const from = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (source) from.current = source.from
+  }, [source])
   return (
     <Dialog.Root
       open={source !== null}
@@ -35,11 +51,21 @@ export function SourcePanel({
         <Dialog.Content
           className="ta-source"
           aria-describedby={undefined}
-          // beside the answer the reader stays in the answer
-          onOpenAutoFocus={(event) => !narrow && event.preventDefault()}
+          // a pointer beside the answer stays in the answer
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            if (narrow || source?.keyboard)
+              (event.currentTarget as HTMLElement)
+                .querySelector<HTMLElement>('.ta-close')
+                ?.focus({ preventScroll: true })
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            from.current?.focus({ preventScroll: true })
+          }}
           onInteractOutside={(event) => !narrow && event.preventDefault()}
         >
-          {source && <Source source={source} />}
+          {source && <Source key={source.key} source={source} />}
           <Dialog.Close className="ta-close" aria-label="Close source">
             <X aria-hidden="true" />
           </Dialog.Close>
@@ -49,32 +75,47 @@ export function SourcePanel({
   )
 }
 
-function Source({ source: { claim, cite } }: { source: OpenSource }) {
-  const passage = getPassage(cite.passage)
-  const { before, quote, after } = splitQuote(passage.text, cite.quote)
-  const wiki = passage.source === 'wikivoyage'
+function Source({
+  source: { claim, cite, passage, keyboard },
+}: {
+  source: OpenSource
+}) {
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const panel = body.current?.parentElement
+    if (!panel) return
+    // a long passage opens at its marked words
+    const mark = panel.querySelector('mark')
+    const over =
+      mark &&
+      mark.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom
+    panel.scrollTop = 0
+    if (mark && over && over > -40)
+      panel.scrollTop = mark.offsetTop - panel.clientHeight / 3
+    // another sentence pressed by keyboard while the panel is open
+    if (keyboard && !panel.contains(document.activeElement))
+      panel.querySelector<HTMLElement>('.ta-close')?.focus()
+  }, [keyboard])
   return (
-    <div className="ta-source-body" aria-live="polite">
+    <div className="ta-source-body" ref={body}>
       <Dialog.Title className="ta-h">{passage.article}</Dialog.Title>
-      <p>{passage.section}</p>
-      <blockquote cite={passage.url}>
-        {before}
-        {/* the key draws the marker again for every sentence pressed */}
-        {quote && (
-          <mark className="ta-mark ta-draw" key={`${cite.passage}${quote}`}>
-            {quote}
-          </mark>
-        )}
-        {after}
+      <p>{sectionLabel(passage.section)}</p>
+      <blockquote cite={passage.url} className="ta-passage">
+        <PassageText
+          text={passage.text}
+          cites={[cite]}
+          mark={(words, key) => (
+            <mark className="ta-mark ta-draw" key={key}>
+              {words}
+            </mark>
+          )}
+        />
       </blockquote>
       <p className="ta-supports">
         Supports: <span>{claim}</span>
       </p>
       <p>
-        <a href={passage.url}>
-          {wiki ? 'Open on Wikivoyage' : 'Open the advisory'}
-        </a>
-        , {wiki ? 'edited' : 'issued'} {formatDay(passage.revisedAt)}
+        <PassageLink passage={passage} />
       </p>
     </div>
   )

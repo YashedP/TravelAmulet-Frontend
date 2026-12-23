@@ -1,0 +1,233 @@
+[
+  {
+    "event": "answer",
+    "data": {
+      "id": "985c608d-22db-42d0-af0e-9974a392ad70",
+      "question": "Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone",
+      "mode": "search_only",
+      "reason": "model_unavailable",
+      "resets_at": null,
+      "month": 2,
+      "phrases": [],
+      "needs": [],
+      "created_at": "2026-12-23T15:38:33Z",
+      "cached": false
+    }
+  },
+  {
+    "event": "places",
+    "data": {
+      "places": [
+        {
+          "rank": 1,
+          "place": {
+            "id": "pucon",
+            "name": "Pucon",
+            "kind": "town",
+            "region": "Araucanía",
+            "country": "Chile",
+            "article_url": "https://en.wikivoyage.org/wiki/Pucon",
+            "revised_at": "2026-11-02T12:51:52Z",
+            "climate": null,
+            "climate_status": "unavailable",
+            "advisory": {
+              "country": "Chile",
+              "level": 2,
+              "label": "Exercise Increased Caution",
+              "reason": "crime, unrest, and health",
+              "issued_at": "2026-08-19T00:00:00Z",
+              "checked_at": "2026-12-23T12:43:23Z",
+              "stale": false,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chl.html"
+            },
+            "advisory_status": "ok"
+          },
+          "matches": [
+            {
+              "passage_id": "6991092f-729d-540d-a933-966773a026ba"
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "place": {
+            "id": "volcan-tacana",
+            "name": "Volcán Tacaná",
+            "kind": "town",
+            "region": "Chiapas",
+            "country": "Mexico",
+            "article_url": "https://en.wikivoyage.org/wiki/Volc%C3%A1n_Tacan%C3%A1",
+            "revised_at": "2026-06-19T01:47:16Z",
+            "climate": null,
+            "climate_status": "unavailable",
+            "advisory": {
+              "country": "Mexico",
+              "level": 2,
+              "label": "Exercise Increased Caution",
+              "reason": "terrorism, crime, and kidnapping",
+              "issued_at": "2026-05-29T00:00:00Z",
+              "checked_at": "2026-12-23T12:43:23Z",
+              "stale": false,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mex.html"
+            },
+            "advisory_status": "ok"
+          },
+          "matches": [
+            {
+              "passage_id": "772c4cfc-6cc7-5625-979c-f3ec56399b65"
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "place": {
+            "id": "south-downs",
+            "name": "South Downs",
+            "kind": "town",
+            "region": "South East England",
+            "country": "United Kingdom",
+            "article_url": "https://en.wikivoyage.org/wiki/South_Downs",
+            "revised_at": "2026-08-01T00:49:38Z",
+            "climate": null,
+            "climate_status": "unavailable",
+            "advisory": {
+              "country": "United Kingdom",
+              "level": 2,
+              "label": "Exercise Increased Caution",
+              "reason": "terrorism",
+              "issued_at": "2026-09-09T00:00:00Z",
+              "checked_at": "2026-12-23T12:43:23Z",
+              "stale": false,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.gbr.html"
+            },
+            "advisory_status": "ok"
+          },
+          "matches": [
+            {
+              "passage_id": "c15a9f21-2a1b-5b9a-b166-c94cce11f976"
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "place": {
+            "id": "peak-district",
+            "name": "Peak District",
+            "kind": "town",
+            "region": "East Midlands",
+            "country": "United Kingdom",
+            "article_url": "https://en.wikivoyage.org/wiki/Peak_District",
+            "revised_at": "2026-11-15T22:34:39Z",
+            "climate": null,
+            "climate_status": "unavailable",
+            "advisory": {
+              "country": "United Kingdom",
+              "level": 2,
+              "label": "Exercise Increased Caution",
+              "reason": "terrorism",
+              "issued_at": "2026-09-09T00:00:00Z",
+              "checked_at": "2026-12-23T12:43:23Z",
+              "stale": false,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.gbr.html"
+            },
+            "advisory_status": "ok"
+          },
+          "matches": [
+            {
+              "passage_id": "77edbe78-1c9d-5588-bfff-c78b32276d77"
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "place": {
+            "id": "snowdonia-national-park",
+            "name": "Snowdonia National Park",
+            "kind": "town",
+            "region": "North Wales",
+            "country": "United Kingdom",
+            "article_url": "https://en.wikivoyage.org/wiki/Snowdonia_National_Park",
+            "revised_at": "2026-11-04T11:40:26Z",
+            "climate": null,
+            "climate_status": "unavailable",
+            "advisory": {
+              "country": "United Kingdom",
+              "level": 2,
+              "label": "Exercise Increased Caution",
+              "reason": "terrorism",
+              "issued_at": "2026-09-09T00:00:00Z",
+              "checked_at": "2026-12-23T12:43:23Z",
+              "stale": false,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.gbr.html"
+            },
+            "advisory_status": "ok"
+          },
+          "matches": [
+            {
+              "passage_id": "121a9f8c-2e33-5fa0-996f-c4b5d7922a82"
+            }
+          ]
+        }
+      ],
+      "passages": {
+        "121a9f8c-2e33-5fa0-996f-c4b5d7922a82": {
+          "id": "121a9f8c-2e33-5fa0-996f-c4b5d7922a82",
+          "source": "wikivoyage",
+          "article": "Snowdonia National Park",
+          "section": "Stay safe",
+          "url": "https://en.wikivoyage.org/wiki/Snowdonia_National_Park#Stay_safe",
+          "revision_id": 5418378,
+          "revised_at": "2026-11-04T11:40:26Z",
+          "text": "Some 70 people a year are injured seriously in Snowdon alone and around 10 lose their life. Accidents occur mostly on descent where fatigue and speed are greater. Follow the Mountain Safety Code to reduce your chances of becoming part of these statistics:\nBefore you go\n- Learn to use a map and compass\n- Know the weather signs and local forecast\n- Plan within your capabilities\n- Know simple first aid and the symptoms of exposure\n- Know the mountain distress signals\n- Know the country code\nWhen you go\n- Never go alone\n- Leave written word of your route and report your return\n- Take windproofs, warm clothes and a survival bag\n- Take a map and compass, torch and food\n- Wear climbing boots\n- Keep alert all-day\n- Avoid disturbance to farming, forestry and field sports\nIf there is snow on the hills\n- Always have an ice axe for each person\n- Carry a climbing rope and know how to use the rope and ice axe\n- Learn to recognise dangerous snow slopes."
+        },
+        "6991092f-729d-540d-a933-966773a026ba": {
+          "id": "6991092f-729d-540d-a933-966773a026ba",
+          "source": "wikivoyage",
+          "article": "Pucon",
+          "section": "Do",
+          "url": "https://en.wikivoyage.org/wiki/Pucon#Do",
+          "revision_id": 5415128,
+          "revised_at": "2026-11-02T12:51:52Z",
+          "text": "- Climbing Volcano Villarrica. Snowcapped Villarrica (2861 m) looms majestically over Pucón at 2,840 meters (9,318 feet) above sea level. Climbing to the top is non-technical and, on clear days, easy. Thousands of people make the climb each year, most of them in January and February, taking in the spectacular views of Volcans Llaima, Choshuenco, Quetrupillán, Lanin, and Lonquimay in the horizon. Crampons, ice axe and/or trekking poles and warm windproof clothing are essential equipment year round. To be allowed to climb without a guide you must register with Conaf (in town), have your equipment checked and show proof of membership in a mountaineering organization in your home country. Most people start from the skiing area, where you can take the ski lift for the first 300 m. You can also start from near the refugio, at the Mirador Los Craters. From there the climb is longer, but for those carrying skis or snowboards, that means more riding when descending. Getting to the ski area or Mirador Los Craters is easy hitchhiking. Taxis in Pucón will gladly take you there as well. Most of guided excursions begin at around 07:00 but some agencies offer an earlier 05:00 start and you will get to reach the volcano alone with your team, avoiding the big crowds that arrive later. Agencies will provide equipment and transportation and cost around. Most guides won't go further up after 14:00 so get up early and don't waste too much time on your way up."
+        },
+        "772c4cfc-6cc7-5625-979c-f3ec56399b65": {
+          "id": "772c4cfc-6cc7-5625-979c-f3ec56399b65",
+          "source": "wikivoyage",
+          "article": "Volcán Tacaná",
+          "section": "Stay safe",
+          "url": "https://en.wikivoyage.org/wiki/Volc%C3%A1n_Tacan%C3%A1#Stay_safe",
+          "revision_id": 5294743,
+          "revised_at": "2026-06-19T01:47:16Z",
+          "text": "This is a challenging place to visit that best rewards the experienced outdoorsman with advanced skills in mountaineering. You should be in good physical condition, able to hike for 10 hours while carrying a 60-pound pack. If you are not experienced with backcountry mountain activities, hiring a local guide would be a safe and wise strategy. If you do go it alone, bring:\n- Cold weather gear: night time temperatures are very cold (freezing) at the summit, a change of warm clothes and a good sleeping bag are appropriate\n- Hiking boots and comfortable socks: sturdy, comfortable boots are a must. You will be walking across lava rocks, up steep inclines, in conditions that may include mud, rain, or even snow.\n- Food: there may be breakfast available at Casa Yolanda, but there is generally no food for sale anywhere in the park. Lightweight, nutrient rich, high fat foods are recommended.\n- Water: bring several liters of drinking water, you'll be working out strenuously for about 2 full days. Do not count on being able to refill water bottles anywhere on the mountain."
+        },
+        "77edbe78-1c9d-5588-bfff-c78b32276d77": {
+          "id": "77edbe78-1c9d-5588-bfff-c78b32276d77",
+          "source": "wikivoyage",
+          "article": "Peak District",
+          "section": "Stay safe",
+          "url": "https://en.wikivoyage.org/wiki/Peak_District#Stay_safe",
+          "revision_id": 5431562,
+          "revised_at": "2026-11-15T22:34:39Z",
+          "text": "There are no reports of hikers drowning in the bog, but there have been cases of lone hikers sinking too deeply to extricate themselves and dying from exposure.\nThe dangers are reduced significantly by following common sense: don't cross the plateaux alone; don't assume that warm, dry weather with good visibility will last more than the next hour (you can't see the other side of the moor, so you don't know what weather is approaching); take waterproofs and spare warm clothing; let someone know your planned route, and stick to it; make sure you have a compass and know how to use it. When mist or rain descends and distant summits disappear, the flat tops of the peat moors are very disorientating, with no close summits or other landmarks that can be matched to even a large-scale map. Climbing in and out of the peat \"groughs\" soon destroys the best \"sense of direction\" and without a compass it is almost impossible to avoid walking in circles.\nThe mountain rescue teams are volunteers who put their lives on the line – they should be regarded as a last lifeline for people who have genuinely unavoidable accidents, not as a \"fallback\" to compensate for ignorance, foolhardiness, lack of fitness, bad planning, poor equipment, or \"fashion\" sportswear and footwear.\nIf you are planning to cross the Kinder plateau for the first time, you may be slightly safer if you go on a Saturday, in the hope that there will be a string of other (possibly equally lost) hikers to follow."
+        },
+        "c15a9f21-2a1b-5b9a-b166-c94cce11f976": {
+          "id": "c15a9f21-2a1b-5b9a-b166-c94cce11f976",
+          "source": "wikivoyage",
+          "article": "South Downs",
+          "section": "Stay safe",
+          "url": "https://en.wikivoyage.org/wiki/South_Downs#Stay_safe",
+          "revision_id": 5320410,
+          "revised_at": "2026-08-01T00:49:38Z",
+          "text": "Although the Downs are far from remote people have died on them, therefore ensure you have good quality footwear and a map. The South Downs Way is as safe as anywhere and much safer than any city – you need have no security concerns about going alone by day, however it is probably best to ensure you are not alone at night, the area is commonly used as a social gathering area for teenagers. The route often has sections with steep sides.\nIf you are planning some serious activity, especially alone remember the area as a whole is not suitable for people who are frail and due to its nature is not specially surfaced for wheelchairs and so can be rough and/or steep in places.\nIf you want to take young children on the downs, since it can be very hilly it is probably best to bring a pushchair.\nIf you are older you’ll need a suitable electric cross-country buggy such as a Tramper.\nContact the Trail Officer for detailed information about the path surfaces, slopes, and useful contacts.\nA basic kit should be as follows:\n- First aid kit; for any scrapes or falls\n- Mobile phone; just for peace of mind, most of the route has reception\n- Water; it can get pretty windy up there and especially in summer you can get quite thirsty.\n- In the winter warm clothing is recommended.\nTake warm clothing, e.g. a jumper or fleece, as even if it's sunny the wind speed can be high up on the downs. In autumn and winter, wind on the top of a down can be a major challenge."
+        }
+      }
+    }
+  },
+  {
+    "event": "done",
+    "data": {
+      "outcome": "answered",
+      "not_checked": null
+    }
+  }
+]

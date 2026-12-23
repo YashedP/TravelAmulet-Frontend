@@ -3,9 +3,11 @@
 Ask in plain English where to go. Get a few specific places, with reasons you
 can check and sources you can click.
 
-This is the website, served at <https://travelamulet.yashjani.com>. The product pages
-run on sample data with real passages, weather and advisories until the API is wired
-in; [docs/api-needs.md](docs/api-needs.md) says what they need from it.
+This is the website, served at <https://travelamulet.yashjani.com>. It asks the Go API in
+[YashedP/TravelAmulet](https://github.com/YashedP/TravelAmulet);
+[docs/api-needs.md](docs/api-needs.md) says how. Until a model is connected there, every
+answer is search only: places with the passages that match, their climate and their US
+travel advisory.
 
 ## Run it
 
@@ -17,17 +19,20 @@ SERVER_API_ORIGIN=http://localhost:8090 \
 bun run dev
 ```
 
-| Address                                | Page                                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/`                                    | Home with the question box                                                                                   |
-| `/answer?q=climbing`                   | An answer. Also `lakes`, `japan`, `aurora` (one need, no month), `springs` (no month) and `surf` (countries) |
-| `/answer?q=climbing&state=streaming`   | The same answer being written                                                                                |
-| `/answer?q=climbing&state=search-only` | Without the AI model. Also `limited`, `rate-limited`, `loading` and `error`                                  |
-| `/answer?ask=anything`                 | "I don't have good information on that"                                                                      |
-| `/place/ton-sai`, `/changes`           | A place, and recently changed places                                                                         |
-| `/app/trips`, `/app/settings`          | Saved trips and account. These and sign-in need the API                                                      |
+| Address                       | Page                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `/`                           | Home with the question box                                                |
+| `/answer?q=…`                 | Asks the question. When the answer is finished its `id` joins the address |
+| `/answer?q=…&id=…`            | Reads that answer again, or asks again when it is no longer kept          |
+| `/place/lisbon`, `/changes`   | A place, and recently changed places                                      |
+| `/app/trips`, `/app/settings` | Saved trips and account, for signed-in visitors                           |
 
-The design is described in [design/round-2/README.md](design/round-2/README.md).
+**Without a backend:** `bun e2e/content-server.ts` answers on port 8090 with sample data. Its
+questions choose the state: `live search`, `daily limit`, `still writing` and the others listed
+in [e2e/travel-api.ts](e2e/travel-api.ts); any other question gets a written answer.
+
+The design is described in [design/round-2/README.md](design/round-2/README.md), and what is live in
+[design/live-2026-12-23/README.md](design/live-2026-12-23/README.md).
 
 ## Container
 
@@ -39,12 +44,22 @@ docker run -p 3000:3000 travelamulet-frontend
 About 66 MB compressed, runs as user 1000, and works with a read-only file system if
 `/app/.next/cache` is writable. `GET /healthz` answers 200 without asking the API.
 
-| Setting                    | When                                              | Default                                 |
-| -------------------------- | ------------------------------------------------- | --------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`      | build argument                                    | `https://travelamulet.yashjani.com`     |
-| `NEXT_PUBLIC_API_BASE_URL` | build argument: the API as the browser reaches it | `https://travelamulet-api.yashjani.com` |
-| `SERVER_API_ORIGIN`        | run time: the API as this server reaches it       | the public API address                  |
-| `PORT`                     | run time                                          | `3000`                                  |
+| Setting                    | When                                                    | Default                                 |
+| -------------------------- | ------------------------------------------------------- | --------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`      | build argument                                          | `https://travelamulet.yashjani.com`     |
+| `NEXT_PUBLIC_API_BASE_URL` | build argument: the API as the browser reaches it       | `https://travelamulet-api.yashjani.com` |
+| `SERVER_API_ORIGIN`        | run time: the API as this server reaches it             | the public API address                  |
+| `EMAIL_SIGN_IN`            | run time: `off` while the API cannot send sign-in codes | on                                      |
+| `PORT`                     | run time                                                | `3000`                                  |
+
+## Deployment
+
+Every push to `main` that passes `verify` is built as
+`ghcr.io/yashedp/travelamulet-web:<commit>`, and the workflow writes that tag into
+[deploy/kustomization.yaml](deploy/kustomization.yaml). Argo CD, set up in the backend
+repository, follows that folder. To go back, revert the commit that changed the tag.
+
+**When the API gets a mail key,** remove `EMAIL_SIGN_IN` from `deploy/web.yaml`.
 
 ## Check it
 

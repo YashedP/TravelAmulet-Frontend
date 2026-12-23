@@ -24,6 +24,7 @@ mock.module('next/navigation', () => ({
 const { PasswordLoginForm } = await import('./password-login-form')
 const { EmailCodeAuthForm } = await import('./email-code-auth-form')
 const { EmailCodeEntry } = await import('./email-code-entry')
+const { SignInClosed } = await import('./sign-in-closed')
 const { AuthPageView } = await import('./auth-page-view')
 const { AuthCompleteState } = await import('./auth-complete-state')
 const { ForgotPasswordPageView } = await import('./forgot-password-page-view')
@@ -42,6 +43,31 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch
+})
+
+describe('sign-in while the API cannot send email', () => {
+  test('offers nothing that cannot work', () => {
+    const off = sessionFixture()
+    off.public_config.google_oauth_enabled = false
+    off.public_config.github_oauth_enabled = false
+    renderWithQueryClient(queryClientWithSession(off), <SignInClosed />)
+    expect(
+      screen.getByRole('heading', { name: 'Sign-in is not open yet' }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  test('offers a provider as soon as one is on', () => {
+    const google = sessionFixture()
+    google.public_config.google_oauth_enabled = true
+    renderWithQueryClient(queryClientWithSession(google), <SignInClosed />)
+    expect(
+      screen.getByRole('link', { name: 'Continue with Google' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Sign-in by email is not available yet.'),
+    ).toBeTruthy()
+  })
 })
 
 describe('email-code auth flow', () => {

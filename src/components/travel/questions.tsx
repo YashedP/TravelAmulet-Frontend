@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { allAnswers } from '@/fixtures/travel'
+import { exampleQuestions } from '@/lib/travel/questions'
 import { travelPaths } from '@/lib/travel/routes'
 
 /** Questions that are known to have good sources. */
@@ -9,10 +9,10 @@ export function Questions({ title }: { title: string }) {
     <section className="ta-try">
       <h2 className="ta-h">{title}</h2>
       <ul>
-        {allAnswers.map((answer) => (
-          <li key={answer.id}>
-            <Link href={travelPaths.answer(answer.id, 'streaming')}>
-              {answer.question}
+        {exampleQuestions.map((question) => (
+          <li key={question}>
+            <Link prefetch={false} href={travelPaths.ask(question)}>
+              {question}
             </Link>
           </li>
         ))}

@@ -12,8 +12,9 @@ export function Credits() {
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">
           CC BY-SA 4.0
         </a>
-        . Weather from <a href="https://open-meteo.com">Open-Meteo</a>, averages
-        for 2021 to 2025. Advisories from the{' '}
+        . Weather by <a href="https://open-meteo.com">Open-Meteo.com</a>,{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        Advisories from the{' '}
         <a href="https://travel.state.gov">US Department of State</a>.
       </p>
       <nav aria-label="More">

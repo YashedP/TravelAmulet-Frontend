@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  # Any copy can serve any visitor. One is enough, and the node is a laptop
+  # with little memory to spare.
+  replicas: 1
+  strategy:
+    rollingUpdate:
+      # the old one stays until the new one answers
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # It keeps nothing, so it leaves the other node to the database.
+      nodeSelector:
+        travelamulet.dev/role: stateless
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: ghcr.io/yashedp/travelamulet-web
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # The API lets only the ingress in, so this server uses its public
+            # address, like every visitor.
+            - name: SERVER_API_ORIGIN
+              value: https://travelamulet-api.yashjani.com
+            # The API has no mail key yet, and a code that never arrives is
+            # worse than no form. Remove this line when it has one.
+            - name: EMAIL_SIGN_IN
+              value: 'off'
+            # Collect garbage near this instead of passing the memory limit.
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=192
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 180Mi
+            limits:
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # API replies that are kept for five minutes
+            - name: cache
+              mountPath: /app/.next/cache
+      volumes:
+        - name: cache
+          emptyDir:
+            sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

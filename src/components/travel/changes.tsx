@@ -1,77 +1,114 @@
+'use client'
+
+import { useInfiniteQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 
-import { changes, type RecentChange } from '@/fixtures/travel'
+import { changesQueryOptions } from '@/lib/api/travel'
+import type { ApiChange, ApiChangeList } from '@/lib/api/travel-types'
 import { formatBytes, formatDay, formatTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
-function ChangesTable({ items }: { items: readonly RecentChange[] }) {
+/** What the edit did, as far as the API knows it. */
+function changeNote({ note, section, bytes }: ApiChange) {
+  const what = note ?? (section && `${section} section edited`)
+  return [what, bytes !== null && formatBytes(bytes)].filter(Boolean).join(', ')
+}
+
+function ChangesTable({ items }: { items: readonly ApiChange[] }) {
   return (
     <table>
       <thead className="sr-only">
         <tr>
           <th scope="col">Place</th>
           <th scope="col">Change</th>
-          <th scope="col">Size</th>
           <th scope="col">Time</th>
         </tr>
       </thead>
       <tbody>
-        {items.map((change) => (
-          <tr key={change.url}>
-            <th scope="row">
-              <a href={change.url}>{change.article}</a>
-            </th>
-            <td>
-              {change.note ??
-                (change.section
-                  ? `${change.section} section edited`
-                  : 'Edited')}
-            </td>
-            <td>{formatBytes(change.bytes)}</td>
-            <td>{formatTime(change.at)}</td>
-          </tr>
-        ))}
+        {items.map((change) => {
+          const note = changeNote(change)
+          return (
+            <tr key={change.id}>
+              <th scope="row">
+                {change.place_id ? (
+                  <Link
+                    prefetch={false}
+                    href={travelPaths.place(change.place_id)}
+                  >
+                    {change.article}
+                  </Link>
+                ) : (
+                  change.article
+                )}
+              </th>
+              <td>
+                {note && `${note}. `}
+                <a href={change.url}>
+                  See the edit
+                  <span className="sr-only"> of {change.article}</span>
+                </a>
+              </td>
+              <td>{formatTime(change.edited_at)}</td>
+            </tr>
+          )
+        })}
       </tbody>
     </table>
   )
 }
 
 /** The home page's short list. */
-export function RecentChanges() {
-  const newest = changes[0]
+export function RecentChanges({ items }: { items: readonly ApiChange[] }) {
+  const newest = items[0]
   if (!newest) return null
   return (
     <section className="ta-recent">
       <h2 className="ta-h">Recently changed places</h2>
       <p>
-        Edits to the travel guide on {formatDay(newest.at)}.{' '}
-        <Link href={travelPaths.changes}>See all recent changes</Link>
+        The newest edits in our copy of the travel guide, up to{' '}
+        {formatDay(newest.edited_at)}.{' '}
+        <Link href={travelPaths.changes}>See more recent changes</Link>
       </p>
-      <ChangesTable items={changes.slice(0, 5)} />
+      <ChangesTable items={items} />
     </section>
   )
 }
 
 /** The page of its own, a table for each day. */
-export function ChangesPage({
-  items = changes,
-}: {
-  items?: readonly RecentChange[]
-}) {
-  const days = Map.groupBy(items, (change) => formatDay(change.at))
+export function ChangesPage({ first }: { first: ApiChangeList }) {
+  const changes = useInfiniteQuery(changesQueryOptions(first))
+  const items = changes.data.pages.flatMap((page) => page.items)
+  const days = Map.groupBy(items, (change) => formatDay(change.edited_at))
+  const newest = items[0]
   return (
     <>
       <h1 className="ta-question">Recently changed places</h1>
       <p className="ta-lead">
-        Edits to the travel guide as they happen. Answers use the newest text.
+        {newest
+          ? `The newest edit of each article in our copy of the travel guide, up to ${formatDay(newest.edited_at)}.`
+          : 'There are no edits to show yet.'}
       </p>
-      {items.length === 0 && <p className="ta-note">No edits yet today.</p>}
       {[...days].map(([day, edits]) => (
         <section className="ta-recent" key={day}>
           <h2 className="ta-h">{day}</h2>
           <ChangesTable items={edits} />
         </section>
       ))}
+      {changes.hasNextPage && (
+        <p className="ta-actions">
+          <button
+            type="button"
+            className="ta-button"
+            disabled={changes.isFetchingNextPage}
+            onClick={() => void changes.fetchNextPage()}
+          >
+            {changes.isFetchingNextPage ? 'Loading' : 'Show older changes'}
+          </button>
+          {changes.isFetchNextPageError && (
+            <span role="alert">They could not be loaded. Try again.</span>
+          )}
+        </p>
+      )}
     </>
   )
 }

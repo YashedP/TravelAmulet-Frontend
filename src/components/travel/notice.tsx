@@ -14,7 +14,7 @@ export function Notice({
   alert?: boolean
 }) {
   return (
-    <div className="ta-notice" role={alert ? 'alert' : 'status'}>
+    <div className="ta-notice" role={alert ? 'alert' : undefined}>
       <p>
         <b>{title}</b> {children}
       </p>

@@ -1,0 +1,260 @@
+/**
+ * The product's API for browser tests, with real streams. A question chooses
+ * its reply, so tests share no state. Trips are mocked in each test's page.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+import {
+  allAnswers,
+  findPlace,
+  getAnswer,
+  type AnswerId,
+} from '../src/fixtures/travel'
+import {
+  apiAnswer,
+  apiChanges,
+  apiEvents,
+  apiFeatured,
+  apiPlacePage,
+  apiSearchOnly,
+} from '../src/fixtures/travel/api-example'
+import liveSearch from '../src/fixtures/travel/live-search.json'
+import type { ApiAnswer, ApiAnswerEvent } from '../src/lib/api/travel-types'
+
+const sample = (id: AnswerId) => getAnswer(id)!
+const named = (answer: ApiAnswer, question: string, id: string) => ({
+  ...answer,
+  id,
+  question,
+})
+
+type Step = ApiAnswerEvent | 'break' | 'hold'
+
+/** Questions that end in a state of their own, by their exact words. */
+const scenarios: Record<string, () => Step[]> = {
+  // a real reply of 23 December 2026, with climate missing everywhere
+  'live search': () => liveSearch as unknown as ApiAnswerEvent[],
+  'model away': () =>
+    apiEvents(
+      named(
+        apiSearchOnly(sample('climbing'), 'model_unavailable'),
+        'model away',
+        'ans_away',
+      ),
+    ),
+  'daily limit': () =>
+    apiEvents(
+      named(apiSearchOnly(sample('aurora')), 'daily limit', 'ans_limit'),
+    ),
+  'visitor limit': () =>
+    apiEvents(
+      named(
+        apiSearchOnly(sample('aurora'), 'visitor_limit'),
+        'visitor limit',
+        'ans_visitor',
+      ),
+    ),
+  'nothing found': () =>
+    apiEvents({
+      ...apiSearchOnly(sample('aurora'), 'model_unavailable'),
+      id: 'ans_nothing',
+      question: 'nothing found',
+      outcome: 'no_information',
+    }),
+  'model fails': () => {
+    const events = apiEvents(
+      named(apiAnswer(sample('climbing')), 'model fails', 'ans_fails'),
+    )
+    return [
+      ...events.filter(({ event }) => event !== 'claim' && event !== 'done'),
+      {
+        event: 'mode',
+        data: {
+          mode: 'search_only',
+          reason: 'model_unavailable',
+          resets_at: null,
+        },
+      },
+      events.at(-1)!,
+    ]
+  },
+  'breaks after places': () => [
+    ...apiEvents(
+      named(apiAnswer(sample('climbing')), 'breaks after places', 'ans_gone'),
+    ).slice(0, 5),
+    'break',
+  ],
+  'breaks early': () => [
+    apiEvents(
+      named(apiAnswer(sample('climbing')), 'breaks early', 'ans_gone'),
+    )[0]!,
+    'break',
+  ],
+  // broke, but the API had finished it
+  'breaks late': () => [
+    ...apiEvents(apiAnswer(sample('climbing'))).slice(0, 4),
+    'break',
+  ],
+  'fails after places': () => [
+    ...apiEvents(
+      named(apiAnswer(sample('climbing')), 'fails after places', 'ans_gone'),
+    ).slice(0, 2),
+    {
+      event: 'error',
+      data: { code: 'internal_error', title: 'Failed', status: 500 },
+    },
+  ],
+  'answered before': () =>
+    apiEvents({
+      ...named(apiAnswer(sample('aurora')), 'answered before', 'ans_before'),
+      phrases: [],
+      cached: true,
+    }),
+  // stands still while writing, for as long as somebody listens
+  'still writing': () => [
+    ...apiEvents(
+      named(apiAnswer(sample('climbing')), 'still writing', 'ans_still'),
+    ).slice(0, 5),
+    'hold',
+  ],
+}
+
+const problem = (
+  response: ServerResponse,
+  status: number,
+  code: string,
+  more: { fields?: Record<string, string>; headers?: object } = {},
+) => {
+  response.writeHead(status, {
+    'content-type': 'application/problem+json',
+    ...more.headers,
+  })
+  response.end(
+    JSON.stringify({
+      type: 'about:blank',
+      title: code,
+      status,
+      detail: 'Example problem.',
+      code,
+      fields: more.fields,
+    }),
+  )
+}
+
+async function ask(request: IncomingMessage, response: ServerResponse) {
+  let body = ''
+  for await (const chunk of request) body += chunk
+  if (!request.headers['x-csrf-token'])
+    return problem(response, 403, 'invalid_csrf_token')
+  const { question } = JSON.parse(body) as { question: string }
+  if (question === 'refused')
+    return problem(response, 422, 'validation_error', {
+      fields: { question: 'Write the question in one line.' },
+    })
+  if (question === 'search away')
+    return problem(response, 503, 'search_unavailable')
+  // the wait is over after a second, and then it is answered
+  if (question.startsWith('too many')) {
+    const seen = tooMany.has(question)
+    tooMany.add(question)
+    if (!seen)
+      return problem(response, 429, 'rate_limited', {
+        headers: {
+          'retry-after': '1',
+          'access-control-expose-headers': 'Retry-After',
+        },
+      })
+  }
+  const known = allAnswers.find((answer) => answer.question === question)
+  const steps: Step[] =
+    scenarios[question]?.() ?? apiEvents(apiAnswer(known ?? sample('climbing')))
+  response.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-store',
+  })
+  response.write(': hello\n\n')
+  for (const [index, step] of steps.entries()) {
+    await sleep(step !== 'break' && index < 3 ? 60 : 8)
+    if (response.destroyed || step === 'hold') return
+    if (step === 'break') return response.destroy()
+    response.write(
+      `id: ${index + 1}\nevent: ${step.event}\ndata: ${JSON.stringify(step.data)}\n\n`,
+    )
+  }
+  response.end()
+}
+const tooMany = new Set<string>()
+
+function read(url: URL): unknown {
+  const [, , kind, id] = url.pathname.split('/')
+  if (kind === 'changes') {
+    const all = apiChanges()
+    const from = Number(url.searchParams.get('cursor') ?? 0)
+    // a small page, so that a second one exists
+    const limit = Math.min(5, Number(url.searchParams.get('limit') ?? 25))
+    return {
+      items: all.slice(from, from + limit),
+      next_cursor: from + limit < all.length ? String(from + limit) : null,
+    }
+  }
+  if (kind === 'answers')
+    return allAnswers.map(apiAnswer).find((answer) => answer.id === id)
+  if (kind !== 'places' || !id) return undefined
+  if (id === 'featured') return { places: apiFeatured() }
+  if (id === 'too-large') {
+    // a region that spans countries
+    const page = apiPlacePage('tromso')
+    return {
+      ...page,
+      place: {
+        ...page.place,
+        id,
+        name: 'Scandinavia',
+        kind: 'region',
+        region: null,
+        country: null,
+        climate: null,
+        climate_status: 'no_location',
+        advisory: null,
+        advisory_status: 'no_country',
+      },
+    }
+  }
+  if (!findPlace(id)) return undefined
+  const from = url.searchParams.get('answer')
+  return apiPlacePage(
+    id,
+    allAnswers.find((answer) => `ans_${answer.id}` === from),
+  )
+}
+
+/** Answers the product's routes; false leaves the request to others. */
+export function travelApi(
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+) {
+  if (!/^\/v1\/(answers|places|changes)(\/|$)/.test(url.pathname)) return false
+  response.setHeader(
+    'access-control-allow-origin',
+    request.headers.origin ?? '*',
+  )
+  response.setHeader('access-control-allow-credentials', 'true')
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204, {
+      'access-control-allow-headers': 'content-type, x-csrf-token',
+      'access-control-allow-methods': 'GET, POST',
+    })
+    response.end()
+  } else if (request.method === 'POST') void ask(request, response)
+  else {
+    const body = read(url)
+    if (body === undefined) problem(response, 404, 'not_found')
+    else {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify(body))
+    }
+  }
+  return true
+}

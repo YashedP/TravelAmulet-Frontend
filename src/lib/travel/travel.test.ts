@@ -1,98 +1,152 @@
 import { expect, test } from 'bun:test'
 
-import { getAnswer, getPassage, getPlace } from '@/fixtures/travel'
-
+import { allAnswers, getAnswer } from '@/fixtures/travel'
 import {
-  advisoryLabel,
-  climateLine,
-  excerpt,
-  matchesFor,
-  splitQuote,
-} from './format'
-import { askPath, parseAnswerState, travelPaths } from './routes'
-import { removeTrip, restoreTrip, saveTrip, tripsQueryOptions } from './trips'
-import { cutLead, streamAt } from './use-answer-stream'
+  apiAnswer,
+  apiEvents,
+  apiPlace,
+  apiSearchOnly,
+} from '@/fixtures/travel/api-example'
+import liveSearch from '@/fixtures/travel/live-search.json'
+import { createEventParser, readEvents } from '@/lib/api/event-stream'
+import { applyAnswerEvent, type AnswerView } from '@/lib/api/travel'
+import type { ApiAnswerEvent } from '@/lib/api/travel-types'
 
-const climbing = getAnswer('climbing')!
+import { advisoryLabel, climateLine, sectionLabel } from './format'
+import { isLong, passageLines, quoteRange } from './passage'
+import { paramMonth, paramText, travelPaths } from './routes'
 
-test('reads the state from the address, with a safe default', () => {
-  expect(parseAnswerState('search-only')).toBe('search-only')
-  expect(parseAnswerState(['limited', 'error'])).toBe('limited')
-  expect(parseAnswerState('nonsense')).toBe('complete')
+const climbing = apiAnswer(getAnswer('climbing')!)
+const play = (events: ApiAnswerEvent[]) =>
+  events.reduce<AnswerView | undefined>(applyAnswerEvent, undefined)
+
+test('the events of an answer put the whole answer back together', () => {
+  for (const answer of allAnswers.map(apiAnswer))
+    expect(play(apiEvents(answer))).toEqual({ stage: 'done', answer })
+  const live = play(liveSearch as unknown as ApiAnswerEvent[])
+  expect(live?.stage).toBe('done')
+  expect(live?.answer.places).toHaveLength(5)
 })
 
-test('a sample question plays its answer and any other gets the honest state', () => {
-  expect(askPath(` ${climbing.question}. `)).toBe(
-    '/answer?q=climbing&state=streaming',
-  )
-  expect(askPath('Surfing in Tokelau?')).toBe(
-    '/answer?ask=Surfing+in+Tokelau%3F',
-  )
-  expect(travelPaths.place('hampi')).toBe('/place/hampi')
+test('when the model fails, everything it wrote goes and the places stay', () => {
+  const events = apiEvents(climbing).slice(0, 8)
+  const view = play([
+    ...events,
+    {
+      event: 'mode',
+      data: {
+        mode: 'search_only',
+        reason: 'model_unavailable',
+        resets_at: null,
+      },
+    },
+  ])!
+  expect(view.answer.mode).toBe('search_only')
+  expect(view.answer.lead).toEqual([])
+  expect(view.answer.needs).toEqual([])
+  expect(view.answer.places).toHaveLength(climbing.places.length)
 })
 
-test('the stream searches, writes the paragraph, then the claims', () => {
-  expect(streamAt(climbing, 0)).toEqual({
-    phase: 'searching',
-    lead: [],
-    claims: 0,
+test('events are read across any cut, and comments are left out', () => {
+  const parse = createEventParser()
+  const text = ': hi\r\n\r\nid: 1\nevent: answer\ndata: {"a":1}\n\ndata: x\n\n'
+  const events = [...text].flatMap((letter) => parse(letter))
+  expect(events).toEqual([
+    { event: 'answer', data: '{"a":1}' },
+    { event: 'message', data: 'x' },
+  ])
+})
+
+test('a silent stream ends in an error, and its reader lets go', async () => {
+  let left = false
+  const body = new ReadableStream({
+    cancel: () => {
+      left = true
+    },
   })
-  const writing = streamAt(climbing, 20)
-  expect(writing.phase).toBe('writing')
-  expect(writing.lead[0]?.text).toBe('Ton Sai fits best. ')
-  expect(writing.claims).toBe(0)
-  const done = streamAt(climbing, Number.MAX_SAFE_INTEGER)
-  expect(done.phase).toBe('done')
-  expect(done.lead).toHaveLength(climbing.lead.length)
+  const read = async () => {
+    for await (const event of readEvents(new Response(body), 20)) void event
+  }
+  expect(read()).rejects.toThrow('silent')
+  await Bun.sleep(40)
+  expect(left).toBe(true)
 })
 
-test('a half-written segment keeps its citation', () => {
-  const cut = cutLead(climbing.lead, 6)
-  expect(cut.at(-1)?.text).toBe('Winter is ')
-  expect(cut.at(-1)?.cite?.passage).toBe('tonsai-season')
+test('words are marked only where the API says they are', () => {
+  const text = 'Tromsø 🏔 has steep climbs.\n- One\n- Two steep'
+  const start = [...text].findIndex((_, at) =>
+    [...text].slice(at).join('').startsWith('steep'),
+  )
+  const cite = {
+    passage_id: 'p',
+    start,
+    end: start + 12,
+    quote: 'steep climbs',
+  }
+  expect(passageLines(text, [cite])).toEqual([
+    {
+      kind: 'text',
+      pieces: [
+        { text: 'Tromsø 🏔 has ', marked: false },
+        { text: 'steep climbs', marked: true },
+        { text: '.', marked: false },
+      ],
+    },
+    { kind: 'item', pieces: [{ text: 'One', marked: false }] },
+    { kind: 'item', pieces: [{ text: 'Two steep', marked: false }] },
+  ])
+  // off by one: nothing is marked rather than the wrong words
+  expect(quoteRange(text, { ...cite, start: start + 1 })).toBeNull()
+})
+
+test('a mark across lines is marked in each of them', () => {
+  const text = 'One two\nthree four'
+  const cite = { passage_id: 'p', start: 4, end: 13, quote: 'two\nthree' }
+  const marked = passageLines(text, [cite]).map(({ pieces }) =>
+    pieces.filter((piece) => piece.marked).map((piece) => piece.text),
+  )
+  expect(marked).toEqual([['two'], ['three']])
+})
+
+test('small headings of the guide are told from text, long passages fold', () => {
+  expect(passageLines('By plane:\nFly.').map(({ kind }) => kind)).toEqual([
+    'heading',
+    'text',
+  ])
+  expect(isLong('short')).toBe(false)
+  expect(isLong('x'.repeat(521))).toBe(true)
+  expect(sectionLabel('Get in > By plane')).toBe('Get in › By plane')
 })
 
 test('climate reads as one month, or as the range of the year', () => {
-  const { climate } = getPlace('ton-sai')
+  const { climate, advisory } = apiPlace('ton-sai')
   expect(climateLine(climate!, 1)).toBe('90°F days, 74°F nights, 12 wet days')
-  expect(climateLine(getPlace('tromso').climate!, null)).toMatch(
+  expect(climateLine(apiPlace('tromso').climate!, null)).toMatch(
     /^Days from \d+°F in \w+ to 64°F in July$/,
   )
-  expect(advisoryLabel(getPlace('ton-sai').advisory!)).toBe(
-    'Level 1: Exercise normal precautions',
+  expect(advisoryLabel(advisory!)).toBe('Level 1: Exercise normal precautions')
+})
+
+test('addresses carry the question, the answer and the month', () => {
+  expect(travelPaths.ask('Surfing in Tokelau?')).toBe(
+    '/answer?q=Surfing+in+Tokelau%3F',
   )
+  expect(travelPaths.answer('ans_1', 'Where?')).toBe(
+    '/answer?q=Where%3F&id=ans_1',
+  )
+  expect(travelPaths.place('hampi')).toBe('/place/hampi')
+  expect(travelPaths.place('hampi', { answer: 'a', month: 2 })).toBe(
+    '/place/hampi?answer=a&month=2',
+  )
+  expect(paramMonth('12')).toBe(11)
+  expect(paramMonth('13')).toBeNull()
+  expect(paramMonth(undefined)).toBeNull()
+  expect(paramText([' a ', 'b'])).toBe('a')
 })
 
-test('search alone shows each passage once, and at most three', () => {
-  const matches = matchesFor(climbing, 'ton-sai')
-  expect(matches).toHaveLength(3)
-  expect(new Set(matches.map(({ passage }) => passage)).size).toBe(3)
-  for (const { passage, quote } of matches)
-    expect(splitQuote(getPassage(passage).text, quote).quote).toBe(quote)
-})
-
-test('a trip is saved once, removed, and put back where it was', async () => {
-  const list = () =>
-    tripsQueryOptions('user').queryFn!({} as never) as Promise<
-      readonly { id: string }[]
-    >
-  const before = (await list()).map(({ id }) => id)
-  const trip = await saveTrip('aurora')
-  expect(await saveTrip('aurora')).toEqual(trip)
-  expect((await list())[0]?.id).toBe(trip.id)
-  await removeTrip(trip.id)
-  expect((await list()).map(({ id }) => id)).toEqual(before)
-  await restoreTrip(trip)
-  expect((await list())[0]?.id).toBe(trip.id)
-  await removeTrip(trip.id)
-})
-
-test('a match without exact words shows the start of its passage', () => {
-  const { text } = getPassage('hampi-weather')
-  const start = excerpt(text, '')
-  expect(start.length).toBeLessThan(190)
-  expect(start.endsWith('…”')).toBe(true)
-  expect(text.startsWith(start.slice(1, -2))).toBe(true)
-  expect(excerpt(text, 'strong winds')).toBe('“strong winds”')
-  expect(splitQuote(text, '').before).toBe(text)
+test('without the model a match names its passage and nothing more', () => {
+  const { places } = apiSearchOnly(getAnswer('aurora')!)
+  for (const { matches } of places)
+    for (const match of matches)
+      expect(Object.keys(match)).toEqual(['passage_id'])
 })

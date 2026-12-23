@@ -1,16 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
-import { questionLimit } from '@/fixtures/travel'
-import { formatTime } from '@/lib/travel/format'
+import { formatLocalTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
 import { Ask } from './ask'
 import { Notice } from './notice'
 import { Questions } from './questions'
 
-/** Before anything has come back: the table's own shape, without words. */
+/** Before anything has come back: the page's own shape, without words. */
 export function AnswerLoading({ question }: { question?: string }) {
   return (
     <>
@@ -37,37 +37,116 @@ export function AnswerLoading({ question }: { question?: string }) {
 
 export function AnswerError({
   question,
+  cutOff = false,
   retry,
 }: {
   question?: string
+  /** The connection broke, rather than the search. */
+  cutOff?: boolean
   retry: () => void
 }) {
   return (
     <>
-      {question && <h1 className="ta-question">{question}</h1>}
+      <h1 className="ta-question">{question ?? 'Something went wrong'}</h1>
       <Notice
         alert
-        title="The answer could not be loaded."
+        title={
+          cutOff
+            ? 'The connection broke before any place was found.'
+            : 'The answer could not be loaded.'
+        }
         action={
           <button type="button" className="ta-button" onClick={retry}>
             Try again
           </button>
         }
       >
-        Your question is still here.
+        {question && 'Your question is still here.'}
       </Notice>
     </>
   )
 }
 
-export function AnswerRateLimited({ question }: { question: string }) {
+/** Any page whose data could not be read. */
+export function PageError({ retry }: { retry: () => void }) {
+  return (
+    <>
+      <h1 className="ta-question">This page could not be loaded</h1>
+      <Notice
+        alert
+        title="The travel guide did not answer."
+        action={
+          <button type="button" className="ta-button" onClick={retry}>
+            Try again
+          </button>
+        }
+      >
+        It is usually back within a minute.
+      </Notice>
+    </>
+  )
+}
+
+export function AnswerRateLimited({
+  question,
+  at,
+  retryAfter,
+  retry,
+}: {
+  question: string
+  /** When the question was refused. */
+  at: number
+  /** The reply's own header, in seconds. */
+  retryAfter: string | null
+  retry: () => void
+}) {
+  // one question a minute comes back, so that is the wait when none is named
+  const seconds = Number(retryAfter) > 0 ? Number(retryAfter) : 60
+  const free = at + seconds * 1000
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), free - Date.now())
+    return () => clearTimeout(timer)
+  }, [free])
   return (
     <>
       <h1 className="ta-question">{question}</h1>
-      <Notice title="Too many questions in a short time.">
-        You can ask again at {formatTime(questionLimit.retryAt)}. Your saved
-        trips and the place pages still work.
+      <Notice
+        alert
+        title="Too many questions in a short time."
+        action={
+          <button
+            type="button"
+            className="ta-button"
+            disabled={!ready}
+            onClick={retry}
+          >
+            Ask again
+          </button>
+        }
+      >
+        {ready
+          ? 'You can ask again now.'
+          : `You can ask again at ${formatLocalTime(free + 59_000)}. The place pages still work.`}
       </Notice>
+    </>
+  )
+}
+
+/** The API would not take the question. It is there to be changed. */
+export function QuestionRefused({
+  question,
+  message,
+}: {
+  question: string
+  message: string
+}) {
+  return (
+    <>
+      <h1 className="ta-question">Change your question</h1>
+      <div className="ta-lone">
+        <Ask placeholder="" start={question} error={message} />
+      </div>
     </>
   )
 }
@@ -76,7 +155,7 @@ export function Unanswered({ question }: { question: string }) {
   return (
     <>
       <h1 className="ta-question">{question}</h1>
-      <p className="ta-lead">
+      <p className="ta-lead" role="status">
         <b>I don’t have good information on that.</b> No passage in the travel
         guide comes close enough to answer it, so I won’t guess.
       </p>
@@ -88,19 +167,31 @@ export function Unanswered({ question }: { question: string }) {
   )
 }
 
-/** The page asks for a fresh answer by loading itself again. */
-export function RetryAnswer({
-  question,
-  id,
-}: {
-  question: string
-  id: string
-}) {
+/** A link to an answer that is gone, without the question to ask again. */
+export function AnswerExpired() {
   return (
-    <AnswerError
-      question={question}
-      retry={() => window.location.assign(travelPaths.answer(id))}
-    />
+    <>
+      <h1 className="ta-question">This answer is no longer kept</h1>
+      <p className="ta-lead">
+        Answers are kept for three days. Ask the question again to get a fresh
+        one.
+      </p>
+      <div className="ta-lone">
+        <Ask placeholder="Ask your question" />
+      </div>
+    </>
+  )
+}
+
+export function AskFirst() {
+  return (
+    <>
+      <h1 className="ta-question">Ask a question first</h1>
+      <div className="ta-lone">
+        <Ask placeholder="Where do you want to go?" />
+        <Questions title="Try one of these" />
+      </div>
+    </>
   )
 }
 

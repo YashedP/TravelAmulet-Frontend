@@ -9,6 +9,8 @@
 // `authenticated-app.fixture.ts`.
 import { createServer } from 'node:http'
 
+import { travelApi } from './travel-api'
+
 const port = Number(process.env.PLAYWRIGHT_CONTENT_PORT ?? 8090)
 
 const pages = [
@@ -113,6 +115,7 @@ const retryFailures = new Set<string>()
 
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
+  if (travelApi(request, response, url)) return
   const controlPrefix = '/__e2e/content-failures/'
   if (url.pathname.startsWith(controlPrefix)) {
     const token = url.pathname.slice(controlPrefix.length)

@@ -77,6 +77,21 @@ export const apiPaths = {
   profile: {
     name: `${apiPrefix}/profile/name`,
   },
+  answers: {
+    ask: `${apiPrefix}/answers`,
+    answer: (id: string) => `${apiPrefix}/answers/${encodeURIComponent(id)}`,
+  },
+  places: {
+    featured: `${apiPrefix}/places/featured`,
+    place: (id: string) => `${apiPrefix}/places/${encodeURIComponent(id)}`,
+  },
+  changes: `${apiPrefix}/changes`,
+  trips: {
+    list: `${apiPrefix}/trips`,
+    trip: (id: string) => `${apiPrefix}/trips/${encodeURIComponent(id)}`,
+    restore: (id: string) =>
+      `${apiPrefix}/trips/${encodeURIComponent(id)}/restore`,
+  },
   content: {
     docs: `${apiPrefix}/content/docs`,
     docsPage: (path: string) => `${apiPrefix}/content/docs/${path}`,

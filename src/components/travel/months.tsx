@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { Climate } from '@/fixtures/travel'
+import type { ApiClimate } from '@/lib/api/travel-types'
 import { cn } from '@/lib/utils'
 import { fahrenheit, monthLabel, monthNames } from '@/lib/travel/format'
 
@@ -79,11 +79,11 @@ export function MonthTrack({
 export function YearStrip({
   climate,
   ...control
-}: MonthControl & { climate: Climate }) {
+}: MonthControl & { climate: ApiClimate }) {
   return (
     <MonthTrack className="ta-strip" {...control}>
       {climate.months.map((weather, month) => {
-        const high = fahrenheit(weather.highC)
+        const high = fahrenheit(weather.high_c)
         return (
           <div
             className="ta-cell"

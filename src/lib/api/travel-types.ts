@@ -1,6 +1,6 @@
 /**
- * What the interface needs from the API. `docs/api-needs.md` explains it and
- * carries a full example made from the sample data by `travel-example.ts`.
+ * The product's part of the API, as the Go API sends it. `docs/api-needs.md`
+ * explains it, with examples made from the sample data by `api-example.ts`.
  */
 
 /** Offsets count Unicode code points into `passage.text`; `end` is exclusive. */
@@ -19,6 +19,7 @@ export type ApiPassage = {
   id: string
   source: 'wikivoyage' | 'advisory'
   article: string
+  /** The path of headings, such as `Get in > By plane`. */
   section: string
   url: string
   revision_id: number | null
@@ -26,17 +27,36 @@ export type ApiPassage = {
   text: string
 }
 
+export type ApiMonth = { high_c: number; low_c: number; wet_days: number }
+
 export type ApiClimate = {
+  /** The spot the numbers were read at, when the place is larger than a town. */
   at: string | null
-  months: { high_c: number; low_c: number; wet_days: number }[]
+  /** January first, always twelve. */
+  months: ApiMonth[]
+  first_year: number
+  last_year: number
+  /** Must be named and linked wherever the numbers are shown (CC BY 4.0). */
+  source: string
+  source_url: string
 }
+
+export type ApiClimateStatus = 'ok' | 'no_location' | 'unavailable'
+
+export type ApiAdvisoryStatus =
+  'ok' | 'domestic' | 'no_country' | 'none_found' | 'unavailable'
 
 export type ApiAdvisory = {
   country: string
   level: 1 | 2 | 3 | 4
   label: string
   reason: string | null
+  /** Midnight UTC of the day it was issued. */
   issued_at: string
+  /** When the department's list last held it. */
+  checked_at: string
+  /** The list could not be read for some days. */
+  stale: boolean
   url: string
 }
 
@@ -45,11 +65,14 @@ export type ApiPlace = {
   name: string
   kind: 'town' | 'region' | 'country'
   region: string | null
-  country: string
+  /** Null for a region that spans countries. */
+  country: string | null
   article_url: string
   revised_at: string
   climate: ApiClimate | null
+  climate_status: ApiClimateStatus
   advisory: ApiAdvisory | null
+  advisory_status: ApiAdvisoryStatus
 }
 
 export type ApiNeed = {
@@ -79,6 +102,8 @@ export type ApiAnswerHead = {
   phrases: { text: string; need_id: string | null }[]
   needs: ApiNeed[]
   created_at: string
+  /** The same question was answered before: its id and wording come back. */
+  cached?: boolean
 }
 
 export type ApiRankedPlace = {
@@ -135,16 +160,47 @@ export type ApiChange = {
   place_id: string | null
   section: string | null
   note: string | null
-  bytes: number
+  bytes: number | null
   edited_at: string
   url: string
 }
 
+/** What the changes page asks for at once. The API allows 100. */
+export const changesPageSize = 50
+
+export type ApiChangeList = { items: ApiChange[]; next_cursor: string | null }
+
+export type ApiFeaturedPlace = { id: string; name: string; climate: ApiClimate }
+
+export type ApiPlacePage = {
+  place: ApiPlace
+  /** From the continent to the place itself. A step without a page has no id. */
+  breadcrumb: { id: string | null; name: string }[]
+  passages: ApiPassage[]
+  /** The cites of the answer the visitor came from, in these passages. */
+  cites: ApiCite[]
+  question: string | null
+}
+
 export type ApiTripSummary = {
   id: string
+  /** The visitor's own name for it. */
+  name: string | null
   saved_at: string
   answer_id: string
   question: string
   month: number | null
   places: { id: string; name: string; high_c: number | null }[]
+}
+
+export type ApiTripList = {
+  items: ApiTripSummary[]
+  next_cursor: string | null
+}
+
+export type ApiTrip = {
+  id: string
+  name: string | null
+  saved_at: string
+  answer: ApiAnswer
 }
