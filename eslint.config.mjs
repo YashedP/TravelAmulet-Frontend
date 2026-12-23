@@ -66,6 +66,11 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // sample data is prose, never classes: "via-ferrata" is not a gradient
+    files: ['src/fixtures/**/*.ts'],
+    rules: { 'shadcn/no-raw-colors': 'off' },
+  },
+  {
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: {
       'shadcn/no-restyle': 'off',
