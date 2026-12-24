@@ -1,12 +1,18 @@
 import AxeBuilder from '@axe-core/playwright'
 
+import type { ApiAnswer } from '../src/lib/api/travel-types'
 import {
   appOrigin,
   expect,
   guestSession,
   test,
 } from './authenticated-app.fixture'
-import { apiOrigin, corsHeaders, isPhone } from './helpers'
+import {
+  apiOrigin,
+  corsHeaders,
+  expectNoDocumentOverflow,
+  isPhone,
+} from './helpers'
 
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
 
@@ -129,4 +135,70 @@ test('the visitor’s own colours keep the edges', async ({ page }) => {
     'text-decoration-line',
     'underline',
   )
+})
+
+test('the answer table means the same at both sizes, in the order it is seen', async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(written)
+    const table = page.getByRole('table', {
+      name: 'Places against what you asked for',
+    })
+    const row = table.getByRole('row').filter({ hasText: 'Ton Sai' })
+    await expect(row.getByRole('rowheader')).toHaveCount(1)
+    const headers = table.getByRole('columnheader')
+    const cells = row.getByRole('cell')
+    // one header for the place, and one for each cell that is shown
+    await expect(headers).toHaveCount((await cells.count()) + 1)
+    const seen = await cells.evaluateAll((all) =>
+      all.map((cell) => {
+        const { left, top } = cell.getBoundingClientRect()
+        return top * 10_000 + left
+      }),
+    )
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b))
+    if (width === 390) {
+      await expect(headers).toHaveText([
+        'Place',
+        'Daytime high, °F',
+        'Good climbing',
+      ])
+      await expect(cells.nth(1)).toHaveAccessibleName(/^Good climbing: As many/)
+      await page.getByRole('button', { name: 'Cost', exact: true }).click()
+      await expect(headers.last()).toHaveText('Cost')
+      await expect(cells.nth(1)).toHaveAccessibleName(/^Cost: Rooms can be/)
+    }
+  }
+})
+
+test('a very long name and section stay in their cell', async ({ page }) => {
+  await page.route(`${apiOrigin}/v1/answers/ans_climbing`, async (route) => {
+    const response = await route.fetch()
+    const answer = (await response.json()) as ApiAnswer
+    const { place } = answer.places[0]!
+    place.name = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
+    for (const claim of answer.claims)
+      if (claim.place_id === place.id)
+        answer.passages[claim.cite.passage_id]!.section =
+          'Donaudampfschifffahrtselektrizitaetenhauptwerk'
+    await route.fulfill({ response, json: answer })
+  })
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(written)
+    const long = page.locator('.ta-row').first().locator('h2, .ta-chip:visible')
+    await expect(long.first()).toContainText('Llanfair')
+    for (const outside of await long.evaluateAll((parts) =>
+      parts.map((part) => {
+        const cell = part.closest('th, td')!.getBoundingClientRect()
+        const words = document.createRange()
+        words.selectNodeContents(part)
+        return words.getBoundingClientRect().right - cell.right
+      }),
+    ))
+      expect(outside, `at ${width}`).toBeLessThanOrEqual(0)
+    await expectNoDocumentOverflow(page)
+  }
 })
