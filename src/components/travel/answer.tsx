@@ -100,27 +100,38 @@ export function Answer({
 
   return (
     <>
-      <h1 className="ta-question">
-        {written && answer.phrases.length > 0
-          ? answer.phrases.map(({ text, need_id: id }, index) =>
-              id ? (
-                <a
-                  key={index}
-                  href={`#need-${id}`}
-                  className="ta-phrase"
-                  aria-current={need === id ? 'true' : undefined}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    setNeed(need === id ? null : id)
-                  }}
-                >
-                  {now(text)}
-                </a>
-              ) : (
-                <span key={index}>{text}</span>
-              ),
-            )
-          : answer.question}
+      <h1
+        className="ta-question"
+        data-widest={
+          written && askedName && answer.phrases.length > 0
+            ? answer.phrases
+                .map(({ text }) => text.replace(askedName, 'September'))
+                .join('')
+            : undefined
+        }
+      >
+        <span>
+          {written && answer.phrases.length > 0
+            ? answer.phrases.map(({ text, need_id: id }, index) =>
+                id ? (
+                  <a
+                    key={index}
+                    href={`#need-${id}`}
+                    className="ta-phrase"
+                    aria-current={need === id ? 'true' : undefined}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setNeed(need === id ? null : id)
+                    }}
+                  >
+                    {now(text)}
+                  </a>
+                ) : (
+                  <span key={index}>{text}</span>
+                ),
+              )
+            : answer.question}
+        </span>
       </h1>
       <p className="sr-only" role="status">
         {month === asked ? progress(view) : otherMonth}

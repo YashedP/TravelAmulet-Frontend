@@ -207,10 +207,11 @@
   width: 100%;
 }
 .ta-month-controls {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
 }
 .ta-month-controls .ta-back {
+  text-align: left;
   font: 400 var(--ta-t-small) / 1.25 var(--ta-face);
 }
 .ta-back[data-idle] {
@@ -359,6 +360,19 @@
   margin-top: 16px;
   font: 700 var(--ta-t-title) / 1.18 var(--ta-head);
   letter-spacing: -0.028em;
+}
+/* The question names the month being looked at. It has room for the longest
+   name, so another month never moves what is below it. */
+.ta-question[data-widest] {
+  display: grid;
+}
+.ta-question[data-widest]::after {
+  content: attr(data-widest);
+  visibility: hidden;
+}
+.ta-question[data-widest] > span,
+.ta-question[data-widest]::after {
+  grid-area: 1 / 1;
 }
 .ta .ta-phrase {
   text-decoration-thickness: 3px;
