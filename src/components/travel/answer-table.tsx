@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { AdvisoryText } from './advisory'
 import { CiteLink } from './cite-link'
 import { ClimateSource, PlaceClimate } from './climate'
-import { MonthScope, MonthStepper } from './months'
+import { MonthRow, MonthScope } from './months'
 import type { OpenSource } from './source-panel'
 
 /**
@@ -30,6 +30,7 @@ export function AnswerTable({
   done,
   month,
   setMonth,
+  asked,
   need: chosen,
   setNeed,
   open,
@@ -39,7 +40,8 @@ export function AnswerTable({
   /** Nothing more will be written, so an empty cell stays empty. */
   done: boolean
   month: number | null
-  setMonth: (month: number) => void
+  setMonth: (month: number | null) => void
+  asked: number | null
   need: string | null
   setNeed: (need: string) => void
   open: string | null
@@ -130,10 +132,7 @@ export function AnswerTable({
             ))}
           </div>
         )}
-        <div className="ta-bar-month">
-          <span>Daytime high, °F</span>
-          <MonthStepper month={month} setMonth={setMonth} />
-        </div>
+        <MonthRow month={month} setMonth={setMonth} asked={asked} />
       </div>
       <table
         className={cn('ta-table', columns.length === 1 && 'ta-single')}
@@ -164,10 +163,7 @@ export function AnswerTable({
               id={weather && `need-${weather.id}`}
               data-lit={(weather && chosen === weather.id) || undefined}
             >
-              <div className="ta-year-head">
-                Daytime high, °F
-                <MonthStepper month={month} setMonth={setMonth} />
-              </div>
+              <MonthRow month={month} setMonth={setMonth} asked={asked} />
             </th>
           </tr>
         </thead>

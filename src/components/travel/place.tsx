@@ -162,17 +162,18 @@ function ClimateChart({
     <figure className="ta-chart">
       <figcaption>
         <h2 className="ta-h">Usual high and low, °F</h2>
-        <span>
+        <MonthStepper month={month} setMonth={setMonth} />
+        {/* a line of its own, so that its length never moves the stepper */}
+        <span className="ta-chart-month">
           <b>
             {monthLabel(month)}
             {climate.at && ` at ${climate.at}`}:
           </b>{' '}
           {climateLine(climate, month)}
         </span>
-        <MonthStepper month={month} setMonth={setMonth} />
       </figcaption>
       <MonthScope month={month}>
-        <MonthTrack className="ta-plot" month={month} setMonth={setMonth}>
+        <MonthTrack className="ta-plot" setMonth={setMonth}>
           {climate.months.map((weather, at) => {
             const high = highs[at]!
             const low = lows[at]!

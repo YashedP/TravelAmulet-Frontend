@@ -90,33 +90,51 @@ export function Answer({
     askedName && month !== null
       ? text.replace(askedName, monthLabel(month))
       : text
+  const otherMonth =
+    `Temperatures are for ${monthLabel(month)}.` +
+    (askedName
+      ? written
+        ? ` The answer was written for ${askedName}.`
+        : ` You asked about ${askedName}.`
+      : '')
 
   return (
     <>
-      <h1 className="ta-question">
-        {written && answer.phrases.length > 0
-          ? answer.phrases.map(({ text, need_id: id }, index) =>
-              id ? (
-                <a
-                  key={index}
-                  href={`#need-${id}`}
-                  className="ta-phrase"
-                  aria-current={need === id ? 'true' : undefined}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    setNeed(need === id ? null : id)
-                  }}
-                >
-                  {now(text)}
-                </a>
-              ) : (
-                <span key={index}>{text}</span>
-              ),
-            )
-          : answer.question}
+      <h1
+        className="ta-question"
+        data-widest={
+          written && askedName && answer.phrases.length > 0
+            ? answer.phrases
+                .map(({ text }) => text.replace(askedName, 'September'))
+                .join('')
+            : undefined
+        }
+      >
+        <span>
+          {written && answer.phrases.length > 0
+            ? answer.phrases.map(({ text, need_id: id }, index) =>
+                id ? (
+                  <a
+                    key={index}
+                    href={`#need-${id}`}
+                    className="ta-phrase"
+                    aria-current={need === id ? 'true' : undefined}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setNeed(need === id ? null : id)
+                    }}
+                  >
+                    {now(text)}
+                  </a>
+                ) : (
+                  <span key={index}>{text}</span>
+                ),
+              )
+            : answer.question}
+        </span>
       </h1>
       <p className="sr-only" role="status">
-        {progress(view)}
+        {month === asked ? progress(view) : otherMonth}
       </p>
       {stage === 'cut-off' ? (
         <Notice
@@ -173,35 +191,25 @@ export function Answer({
           )}
         </div>
       )}
-      {month !== asked && (
-        <p className="ta-note">
-          Temperatures are for {monthLabel(month)}.
-          {askedName &&
-            (written
-              ? ` The answer was written for ${askedName}.`
-              : ` You asked about ${askedName}.`)}
-          <button
-            type="button"
-            className="ta-back"
-            onClick={() => setMonth(asked)}
-          >
-            Back to {askedName ?? 'the whole year'}
-          </button>
-        </p>
-      )}
       {written ? (
         <AnswerTable
           answer={answer}
           done={stage === 'done'}
           month={month}
           setMonth={setMonth}
+          asked={asked}
           need={need}
           setNeed={setNeed}
           open={source?.key ?? null}
           onOpen={open}
         />
       ) : (
-        <Matches answer={answer} month={month} setMonth={setMonth} />
+        <Matches
+          answer={answer}
+          month={month}
+          setMonth={setMonth}
+          asked={asked}
+        />
       )}
       {!unsupported && stage === 'done' && answer.not_checked && (
         <p className="ta-note">

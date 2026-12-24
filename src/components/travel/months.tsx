@@ -2,6 +2,9 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
+  createContext,
+  use,
+  useRef,
   useState,
   type CSSProperties,
   type PointerEvent,
@@ -20,7 +23,14 @@ export type MonthControl = {
   setMonth: (month: number) => void
 }
 
-/** Sets the month every frame below it stands on. */
+/** Moves the frames of a scope while a finger or mouse is still down. */
+const DragContext = createContext<(month: number | null) => void>(() => {})
+
+/**
+ * Sets the month every frame below it stands on. During a drag that is the
+ * month under the pointer; the chosen month, with its numbers and its order,
+ * follows when the pointer is released.
+ */
 export function MonthScope({
   month,
   className,
@@ -30,45 +40,88 @@ export function MonthScope({
   className?: string
   children: ReactNode
 }) {
+  const [dragged, setDragged] = useState<number | null>(null)
+  const shown = dragged ?? month
   return (
-    <div
-      className={className}
-      data-whole-year={month === null || undefined}
-      style={{ '--ta-month': month ?? 0 } as CSSProperties}
-    >
-      {children}
-    </div>
+    <DragContext value={setDragged}>
+      <div
+        className={
+          cn(className, dragged !== null && 'ta-dragging') || undefined
+        }
+        data-whole-year={shown === null || undefined}
+        style={{ '--ta-month': shown ?? 0 } as CSSProperties}
+      >
+        {children}
+      </div>
+    </DragContext>
   )
 }
 
-/** Press or drag anywhere along the year to choose a month. */
+/** Less travel than this is a tap. */
+const tapTravel = 8
+
+/**
+ * Tap a month, or drag sideways along the year. Nothing is chosen before the
+ * release, so a swipe that scrolls the page changes nothing.
+ */
 export function MonthTrack({
   setMonth,
-  month,
   className,
   children,
-}: MonthControl & { className: string; children: ReactNode }) {
-  const [dragging, setDragging] = useState(false)
-  const pick = (event: PointerEvent<HTMLElement>) => {
+}: Pick<MonthControl, 'setMonth'> & {
+  className: string
+  children: ReactNode
+}) {
+  const setDragged = use(DragContext)
+  const gesture = useRef<{ x: number; y: number; dragging: boolean } | null>(
+    null,
+  )
+  const monthAt = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const at = Math.floor(((event.clientX - box.left) / box.width) * 12)
-    const next = Math.min(11, Math.max(0, at))
-    if (next !== month) setMonth(next)
+    return Math.min(11, Math.max(0, at))
+  }
+  const cancel = () => {
+    gesture.current = null
+    setDragged(null)
   }
   return (
     <div
-      className={cn(className, dragging && 'ta-dragging')}
+      className={className}
       onPointerDown={(event) => {
-        if (event.button !== 0) return
-        event.currentTarget.setPointerCapture(event.pointerId)
-        setDragging(true)
-        pick(event)
+        if (event.button !== 0 || !event.isPrimary) return
+        gesture.current = {
+          x: event.clientX,
+          y: event.clientY,
+          dragging: false,
+        }
       }}
       onPointerMove={(event) => {
-        if (dragging) pick(event)
+        const start = gesture.current
+        if (!start || !event.isPrimary) return
+        // the release happened somewhere else
+        if (event.buttons === 0) return cancel()
+        if (!start.dragging) {
+          const across = Math.abs(event.clientX - start.x)
+          const along = Math.abs(event.clientY - start.y)
+          if (Math.max(across, along) < tapTravel) return
+          if (along >= across) return cancel()
+          event.currentTarget.setPointerCapture(event.pointerId)
+          start.dragging = true
+        }
+        setDragged(monthAt(event))
       }}
-      onPointerUp={() => setDragging(false)}
-      onPointerCancel={() => setDragging(false)}
+      onPointerUp={(event) => {
+        if (!gesture.current || !event.isPrimary) return
+        cancel()
+        setMonth(monthAt(event))
+      }}
+      onPointerCancel={cancel}
+      onLostPointerCapture={(event) => {
+        // a finger is first held by the cell it touched; that one lets go
+        // when the drag starts
+        if (event.target === event.currentTarget && gesture.current) cancel()
+      }}
     >
       {children}
       <div className="ta-frame" aria-hidden="true" />
@@ -78,10 +131,10 @@ export function MonthTrack({
 
 export function YearStrip({
   climate,
-  ...control
-}: MonthControl & { climate: ApiClimate }) {
+  setMonth,
+}: Pick<MonthControl, 'setMonth'> & { climate: ApiClimate }) {
   return (
-    <MonthTrack className="ta-strip" {...control}>
+    <MonthTrack className="ta-strip" setMonth={setMonth}>
       {climate.months.map((weather, month) => {
         const high = fahrenheit(weather.high_c)
         return (
@@ -121,5 +174,45 @@ export function MonthStepper({ month, setMonth }: MonthControl) {
         <ChevronRight aria-hidden="true" />
       </button>
     </span>
+  )
+}
+
+/**
+ * What the strips show, the way back to the month that was asked about, and
+ * the stepper. The way back always has its place, so nothing moves under a
+ * pointer that presses the stepper again.
+ */
+export function MonthRow({
+  month,
+  setMonth,
+  asked,
+}: {
+  month: number | null
+  setMonth: (month: number | null) => void
+  /** The month of the question; null is the whole year. */
+  asked: number | null
+}) {
+  const controls = useRef<HTMLSpanElement>(null)
+  return (
+    <div className="ta-month-row">
+      <span>Daytime high, °F</span>
+      <span className="ta-month-controls" ref={controls}>
+        <button
+          type="button"
+          className="ta-back"
+          data-idle={month === asked || undefined}
+          onClick={() => {
+            setMonth(asked)
+            // the button leaves, so the focus goes to its neighbour
+            controls.current
+              ?.querySelector<HTMLElement>('.ta-month button')
+              ?.focus()
+          }}
+        >
+          Back to {asked === null ? 'the whole year' : monthLabel(asked)}
+        </button>
+        <MonthStepper month={month} setMonth={setMonth} />
+      </span>
+    </div>
   )
 }

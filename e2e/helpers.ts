@@ -120,3 +120,29 @@ export const corsHeaders = (origin: string) => ({
   'access-control-allow-origin': origin,
   'access-control-allow-credentials': 'true',
 })
+
+/**
+ * One finger on a touch screen, through the browser's own input, so the page
+ * scrolls as it would for a person. The finger stays down until `release`.
+ */
+export async function touch(
+  page: Page,
+  from: { x: number; y: number },
+  by: { x: number; y: number },
+) {
+  const input = await page.context().newCDPSession(page)
+  const move = (type: 'touchStart' | 'touchMove', part: number) =>
+    input.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [{ x: from.x + by.x * part, y: from.y + by.y * part }],
+    })
+  await move('touchStart', 0)
+  for (let step = 1; step <= 12; step++) await move('touchMove', step / 12)
+  return {
+    release: () =>
+      input.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      }),
+  }
+}
