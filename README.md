@@ -33,7 +33,7 @@ handles accounts directly, so the website's server never sees a session.
 | Server-sent events           | The places appear before the written text is done                                                                               |
 | One design system            | Colour means temperature, always with its number, or marks the exact words of a source. Nothing else is coloured                |
 | Playwright, in Chromium      | Every state has a page and a test: writing, search only, limits, cut off, no information                                        |
-| One container in the cluster | Runs beside the API. A merge to `main` is live without a manual step                                                            |
+| One container in the cluster | Runs on the laptop, and on the other machine when the laptop is away. A merge to `main` is live without a manual step           |
 
 ## Measured
 
@@ -45,6 +45,12 @@ On 23 December 2026, with Lighthouse in Chromium, on its slow phone. Pages: home
 | Everything a page sends | 351 to 362 KB                 |                                                                                                                            |
 | Main thread blocked     | 30 to 40 ms                   | **About 1.1 s on the live address,** which breaks the budget of 150 ms. The difference is a bot check that Cloudflare adds |
 | Accessibility           | Automated checks find nothing | Nobody has tried it with a real screen reader                                                                              |
+
+**When the laptop that runs the website is lost,** it returns on the cluster's virtual machine in about a minute and a half,
+with slower answers, and nothing moves back by itself. That time is an estimate: the drill measured 38 seconds, but the
+laptop's network stayed up in it
+([drill](https://github.com/YashedP/TravelAmulet/blob/main/docs/failure-drills.md#5-the-laptop-goes-away), 24 December 2026).
+It does not survive the loss of the virtual machine.
 
 How good the search is, how much it carries, and what happens when parts fail is in
 [the backend's README](https://github.com/YashedP/TravelAmulet#measured).
