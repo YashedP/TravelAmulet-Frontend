@@ -210,9 +210,9 @@ test('a real reply without any climate says so once and folds long passages @pho
   await page.goto(ask('live search'))
   const places = page.locator('.ta-matches > li')
   await expect(places).toHaveCount(5)
-  await expect(
-    page.getByText('Climate is not available for these places yet.'),
-  ).toHaveCount(1)
+  await expect(page.getByText('No weather for these places yet.')).toHaveCount(
+    1,
+  )
   await expect(page.getByRole('button', { name: 'Next month' })).toHaveCount(0)
   const first = places.first()
   const passage = first.locator('.ta-passage')
@@ -511,6 +511,32 @@ test('countries say where their climate was read', async ({ page }) => {
   await page.goto(kept('surf'))
   await expect(page.getByText('July at La Libertad:')).toBeVisible()
   await expect(page.getByText('July at Santa Catalina:')).toBeVisible()
+})
+
+test('a larger place names the town of its weather in the heading, and introduces itself', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/place/el-salvador')
+  await expect(
+    page.getByRole('heading', {
+      name: 'Usual high and low at La Libertad, °F',
+    }),
+  ).toBeVisible()
+  const meta = async (path: string, name: string) =>
+    (await (await request.get(path)).text()).match(
+      new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`),
+    )?.[1]
+  expect(await meta('/place/hampi', 'og:title')).toBe('Hampi, India')
+  expect(await meta('/place/hampi', 'og:description')).toMatch(/^Hampi /)
+  expect(await meta('/place/hampi', 'description')).toMatch(/^Hampi /)
+})
+
+test('an answer opened by its id names the tab after its question', async ({
+  page,
+}) => {
+  await page.goto(kept('climbing'))
+  await expect(page).toHaveTitle(`${question} | TravelAmulet`)
 })
 
 test('a trip is saved, opened, named, removed and put back @phone', async ({

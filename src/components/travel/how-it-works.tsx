@@ -28,14 +28,8 @@ const liveSteps: { name: string; does: string; example: ReactNode }[] = [
   },
   {
     name: 'Show',
-    does: 'Up to five places, each with its passages. The sentence closest to the question is marked.',
-    example: (
-      <q>
-        <span className="ta-mark">
-          Learning to surf is big here in Dominical.
-        </span>
-      </q>
-    ),
+    does: 'Up to five places, each with its passages, the closest one first.',
+    example: <q>Learning to surf is big here in Dominical.</q>,
   },
 ]
 
@@ -56,14 +50,14 @@ const laterSteps = [
 
 const measured: { what: string; result: string; mind: string }[] = [
   {
-    what: 'A good place among the first ten, on questions used while building',
-    result: '89% of 84 questions',
-    mind: 'Search was tuned on these questions. The true value is likely between 82% and 95%.',
-  },
-  {
-    what: 'The same, on questions kept aside until the end',
+    what: 'A good place among the first ten, on questions kept aside until the end',
     result: '80% of 41 questions',
     mind: 'So few questions leave a wide range, 68% to 93%. AI models made the questions and judged which places are good.',
+  },
+  {
+    what: 'The same, on questions used while building',
+    result: '89% of 84 questions',
+    mind: 'Search was tuned on these questions. The true value is likely between 82% and 95%.',
   },
   {
     what: 'From an edit on Wikivoyage until search finds it',

@@ -12,8 +12,20 @@ import { createEventParser, readEvents } from '@/lib/api/event-stream'
 import { applyAnswerEvent, type AnswerView } from '@/lib/api/travel'
 import type { ApiAnswerEvent } from '@/lib/api/travel-types'
 
-import { advisoryLabel, climateLine, sectionLabel } from './format'
-import { isLong, passageLines, quoteRange } from './passage'
+import {
+  advisoryLabel,
+  climateLine,
+  climateSpot,
+  formatBytes,
+  sectionLabel,
+} from './format'
+import {
+  introduction,
+  isLong,
+  passageLines,
+  quoteRange,
+  shorten,
+} from './passage'
 import { paramMonth, paramText, travelPaths } from './routes'
 
 const climbing = apiAnswer(getAnswer('climbing')!)
@@ -149,4 +161,52 @@ test('without the model a match names its passage and nothing more', () => {
   for (const { matches } of places)
     for (const match of matches)
       expect(Object.keys(match)).toEqual(['passage_id'])
+})
+
+test('an edit says how it changed the length', () => {
+  expect([0, 1, 1453, -1, -27].map(formatBytes)).toEqual([
+    'same length',
+    '1 byte added',
+    '1,453 bytes added',
+    '1 byte removed',
+    '27 bytes removed',
+  ])
+})
+
+test('a place is introduced by what it is, not by a note about its article', () => {
+  const section = 'Introduction'
+  const tokyo = [
+    {
+      section,
+      text: 'Tokyo can be divided into wards. This article is about the wards.\nTokyo (東京) is the capital of Japan.\nTokyo is old.',
+    },
+    { section: 'Understand', text: 'Tokyo grew.' },
+  ]
+  expect(introduction('Tokyo', tokyo)).toBe(
+    'Tokyo (東京) is the capital of Japan.',
+  )
+  expect(
+    introduction('Algarve', [
+      { section, text: 'See also Faro.\nThe Algarve is a region.' },
+    ]),
+  ).toBe('The Algarve is a region.')
+  // no paragraph starts with the name
+  expect(
+    introduction('Caribbean', [
+      { section, text: 'The islands of the sea.\nMore.' },
+      { section: 'Understand', text: 'Caribbean food is good.' },
+    ]),
+  ).toBe('The islands of the sea.')
+  expect(introduction('Nowhere', [])).toBeUndefined()
+  expect(shorten('Lisbon is the capital, on seven hills', 23)).toBe(
+    'Lisbon is the capital…',
+  )
+  expect(shorten('Short.', 23)).toBe('Short.')
+})
+
+test('a town is named only when it is not the place itself', () => {
+  const place = apiPlace('el-salvador')
+  expect(climateSpot(place)).toBe('La Libertad')
+  expect(climateSpot({ ...place, name: 'La Libertad' })).toBeUndefined()
+  expect(climateSpot({ ...place, climate: null })).toBeUndefined()
 })

@@ -77,7 +77,7 @@ export function PageError({ retry }: { retry: () => void }) {
       <h1 className="ta-question">This page could not be loaded</h1>
       <Notice
         alert
-        title="The travel guide did not answer."
+        title="Our server did not answer."
         action={
           <button type="button" className="ta-button" onClick={retry}>
             Try again

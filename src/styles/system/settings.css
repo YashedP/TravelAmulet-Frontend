@@ -58,7 +58,7 @@
     min-height: 26px;
     padding: 0 18px;
   }
-  .sblock-head h3 {
+  .sblock-head h2 {
     font: var(--section-weight) var(--section-size)/1.2 var(--section-font);
     letter-spacing: var(--section-track);
     color: var(--section-color);
@@ -124,7 +124,7 @@
     display: grid;
     gap: 3px;
   }
-  .what h3 {
+  .what h2 {
     font-size: 16px;
     font-weight: 600;
     color: var(--title);

@@ -115,7 +115,7 @@ export function AnswerTable({
     if (found.length) return found
     if (!done) return <div className="ta-wait" aria-hidden="true" />
     return need.kind === 'weather' ? null : (
-      <p className="ta-find">No passage found.</p>
+      <p className="ta-find">We found nothing in the guide about this.</p>
     )
   }
 

@@ -111,9 +111,7 @@ function Source({
           )}
         />
       </blockquote>
-      <p className="ta-supports">
-        Supports: <span>{claim}</span>
-      </p>
+      <p className="ta-supports">Supports the sentence “{claim}”</p>
       <p>
         <PassageLink passage={passage} />
       </p>

@@ -153,7 +153,7 @@ test('API keys stand on the same edges @phone', async ({ page }, testInfo) => {
         const box = range.getBoundingClientRect()
         return { left: box.left, right: box.right }
       })
-  for (const start of ['#api h3', '#api tbody b', '#api tbody code'])
+  for (const start of ['#api h2', '#api tbody b', '#api tbody code'])
     expect((await words(start)).left, start).toBeCloseTo(left, 0)
   expect((await words('#api .foot > span')).left).toBeCloseTo(left, 0)
   expect((await words('#api .foot .acts .btn')).right).toBeCloseTo(right, 0)
@@ -463,7 +463,7 @@ test('between a phone and a window with room for the list, the title, the select
   for (const width of [900, 700])
     for (const [tab, first] of [
       ['account', '.sitem-what b'],
-      ['api-credentials', '#api h3'],
+      ['api-credentials', '#api h2'],
     ]) {
       await page.setViewportSize({ width, height: 900 })
       await openPage(page, `/app/settings?tab=${tab}`)

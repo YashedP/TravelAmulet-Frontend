@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import { siteConfig } from '@/config/site'
 import { isApiProblemError } from '@/lib/api/problem'
 import { askedAnswerOptions, keptAnswerOptions } from '@/lib/api/travel'
 import { paramText, travelPaths } from '@/lib/travel/routes'
@@ -96,6 +97,11 @@ function useAnswer(say: (note: string) => void): {
       )
   }, [doneId, question])
 
+  // opened by its id alone, the address did not say what was asked
+  const read = question ? undefined : view?.answer.question
+  useEffect(() => {
+    if (read) document.title = `${read} | ${siteConfig.name}`
+  }, [read])
   useFocusOnQuestion(question, Boolean(error) || view?.stage === 'done')
 
   if (!question && !id) return quiet(<AskFirst />)

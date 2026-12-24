@@ -39,10 +39,7 @@ export function Matches({
           <MonthRow month={month} setMonth={setMonth} asked={asked} />
         </div>
       ) : (
-        <p className="ta-note">
-          Climate is not available for these places yet. The free weather source
-          has a daily limit.
-        </p>
+        <p className="ta-note">No weather for these places yet.</p>
       )}
       <ol className={cn('ta-matches', !credit && 'ta-matches-plain')}>
         {answer.places.map(({ rank, place, matches }) => (

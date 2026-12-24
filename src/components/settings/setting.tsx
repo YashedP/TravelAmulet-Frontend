@@ -14,7 +14,7 @@ export function SettingBlock({
     <section id={id} className="sblock" aria-label={title}>
       {title && (
         <div className="sblock-head">
-          <h3>{title}</h3>
+          <h2>{title}</h2>
         </div>
       )}
       <div className="sitems">{children}</div>
