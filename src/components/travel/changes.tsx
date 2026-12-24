@@ -85,17 +85,27 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
   const items = changes.data.pages.flatMap((page) => page.items)
   const days = Map.groupBy(items, (change) => formatDay(change.edited_at))
   const newest = items[0]
+  const since = changes.data.pages[0]?.complete_since
+  // the first day with edits from before that moment
+  const partial = since && items.find(({ edited_at }) => edited_at < since)
+  const partialDay = partial && formatDay(partial.edited_at)
   return (
     <>
       <h1 className="ta-question">Recently changed places</h1>
       <p className="ta-lead">
         {newest
-          ? `Every edit to a travel guide article, newest first. Each one is listed once our search knows it, usually within minutes. The newest is from ${formatDay(newest.edited_at)}.`
+          ? `${since ? `Every edit to a travel guide article since ${formatDay(since)}, ${formatTime(since)}` : 'Edits to the travel guide’s articles'}, newest first. Each one is listed once our search knows it, usually within minutes. The newest is from ${formatDay(newest.edited_at)}.`
           : 'There are no edits to show yet.'}
       </p>
       {[...days].map(([day, edits]) => (
         <section className="ta-recent" key={day}>
           <h2 className="ta-h">{day}</h2>
+          {since && day === partialDay && (
+            <p>
+              Before {formatDay(since)}, {formatTime(since)}, this list shows
+              only some of the edits.
+            </p>
+          )}
           <ChangesTable items={edits} />
         </section>
       ))}

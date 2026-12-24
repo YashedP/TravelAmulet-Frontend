@@ -200,6 +200,9 @@ export function apiSearchOnly(
   }
 }
 
+/** Between the sample edits, so that the page shows both kinds. */
+export const changesCompleteSince = '2026-12-23T08:20:00Z'
+
 export function apiChanges(): ApiChange[] {
   return changes.map((change) => {
     const slug = change.article.toLowerCase().replaceAll(' ', '-')
@@ -306,7 +309,11 @@ export function docExamples(): Record<string, string> {
     answer: json(climbing),
     'search-only': json(apiSearchOnly(getAnswer('aurora')!)),
     place: json({ ...page, passages: page.passages.slice(0, 2) }),
-    changes: json({ items: apiChanges().slice(0, 3), next_cursor: 'opaque' }),
+    changes: json({
+      items: apiChanges().slice(0, 3),
+      next_cursor: 'opaque',
+      complete_since: changesCompleteSince,
+    }),
     trips: json({ items: apiTrips(), next_cursor: null }),
   }
 }

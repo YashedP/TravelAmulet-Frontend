@@ -14,6 +14,7 @@ import {
 import {
   apiAnswer,
   apiChanges,
+  changesCompleteSince,
   apiEvents,
   apiFeatured,
   apiPlacePage,
@@ -246,6 +247,7 @@ function read(url: URL): unknown {
     return {
       items: all.slice(from, from + limit),
       next_cursor: from + limit < all.length ? String(from + limit) : null,
+      complete_since: changesCompleteSince,
     }
   }
   if (kind === 'answers')

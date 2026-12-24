@@ -185,7 +185,12 @@ export type ApiChange = {
 /** What the changes page asks for at once. The API allows 100. */
 export const changesPageSize = 50
 
-export type ApiChangeList = { items: ApiChange[]; next_cursor: string | null }
+export type ApiChangeList = {
+  items: ApiChange[]
+  next_cursor: string | null
+  /** From when on every edit is listed. What is older is a selection. */
+  complete_since: string | null
+}
 
 export type ApiFeaturedPlace = { id: string; name: string; climate: ApiClimate }
 

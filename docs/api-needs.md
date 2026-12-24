@@ -2222,8 +2222,10 @@ month in the browser. The page works without them.
 `GET /v1/changes?limit=50&cursor=…`, newest first; 25 by default, 100 at most. `next_cursor` is
 `null` on the last page.
 
-Every edit, move and restore, listed once search knows it, usually within minutes. An article can
-be there more than once. The page names the newest date.
+Every edit, move and restore since `complete_since`, listed once search knows it, usually within
+minutes. What is older is a selection, and the page says so where it begins. `complete_since` is
+`null` while there are no live edits. An article can be there more than once. The page names the
+newest date.
 
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
 - `bytes`, `section` and `note` are `null` for moves and for what came with the first load.
@@ -2266,7 +2268,8 @@ be there more than once. The page names the newest date.
       "url": "https://en.wikivoyage.org/w/index.php?diff=5470111"
     }
   ],
-  "next_cursor": "opaque"
+  "next_cursor": "opaque",
+  "complete_since": "2026-12-23T08:20:00Z"
 }
 ```
 
