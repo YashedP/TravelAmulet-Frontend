@@ -19,6 +19,14 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  // Addresses that people shorten. Not permanent, because a browser never
+  // forgets a permanent one.
+  async redirects() {
+    return [
+      { source: '/legal', destination: '/legal/terms', permanent: false },
+      { source: '/place', destination: '/', permanent: false },
+    ]
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]
   },

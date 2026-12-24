@@ -4,6 +4,7 @@ import Link from 'next/link'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { OAuthButtons } from '@/components/auth/oauth-buttons'
+import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { frontendPaths } from '@/config/paths'
 import { useSessionQuery } from '@/lib/api/session'
@@ -27,14 +28,14 @@ export function SignInClosed() {
       </AuthShell>
     )
   return (
-    <AuthShell
-      title="Sign-in is not open yet"
-      subtitle="We cannot send sign-in codes by email yet, so there are no accounts and trips cannot be saved."
-    >
+    <AuthShell title="Sign-in is not open yet">
       <p>
-        Everything else works without an account.{' '}
-        <Link href={frontendPaths.home}>Ask a question</Link>
+        We cannot send sign-in codes by email yet, so there are no accounts and
+        trips cannot be saved. Everything else works without an account.
       </p>
+      <Button asChild className="mt-6">
+        <Link href={frontendPaths.home}>Ask a question</Link>
+      </Button>
     </AuthShell>
   )
 }

@@ -58,6 +58,9 @@ test('the navbar action follows the session with the boundary prefetch rule', ()
   const { rerender } = render(<PublicNavbar />)
   const action = () =>
     document.querySelector<HTMLAnchorElement>('.pnav-act > a.btn')!
+  // nobody can sign in, so nothing leads there
+  expect(action()).toBeNull()
+  rerender(<PublicNavbar signInOpen />)
   expect(action().textContent).toBe('Sign in')
   expect(action().getAttribute('href')).toBe('/auth')
   expect(action().dataset.prefetch).toBe('false')

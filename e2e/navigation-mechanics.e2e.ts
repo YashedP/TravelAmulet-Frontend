@@ -128,7 +128,7 @@ test('entering documentation from a scrolled public page starts at the article a
   )
   const link = page
     .getByRole('contentinfo')
-    .getByRole('link', { name: 'Documentation', exact: true })
+    .getByRole('link', { name: 'Docs', exact: true })
   await link.scrollIntoViewIfNeeded()
   await link.click()
   await expect(page.locator('.dhead h1')).toBeVisible()

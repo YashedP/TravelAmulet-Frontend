@@ -21,7 +21,7 @@ async function read({ params, searchParams }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { page } = await read(props)
-  if (!page) return {}
+  if (!page) return { title: 'We have no page for this place' }
   const { id, name, country } = page.place
   return {
     title: country && country !== name ? `${name}, ${country}` : name,

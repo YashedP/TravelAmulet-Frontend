@@ -6,7 +6,7 @@ import { Shell } from '@/components/travel/shell'
 
 type AuthShellProps = {
   title: string
-  subtitle: string
+  subtitle?: string
   children: ReactNode
 }
 
@@ -34,7 +34,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
         <section ref={entry} className="entry arrive">
           <header className="eh">
             <h1>{title}</h1>
-            <p className="small">{subtitle}</p>
+            {subtitle && <p className="small">{subtitle}</p>}
           </header>
           {children}
         </section>

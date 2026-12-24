@@ -2,23 +2,33 @@
 
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
-import { sessionQueryOptions } from '@/lib/api/session'
+import { sessionQueryOptions, signInOpen } from '@/lib/api/session'
 
 import { Credits } from './credits'
 
 /** The one frame of the site: product pages, account pages and sign-in. */
 export function Shell({ children }: { children: ReactNode }) {
-  // A session that cannot be read is shown as signed out, never as an error.
+  // While the session loads, or when it cannot be read, the header has no
+  // account links: a link that leads nowhere is worse than none.
   // The frame also stands around the "session check failed" page, so mounting
   // it must not ask again: that would replace the page and ask without end.
   const { data: session } = useQuery({
     ...sessionQueryOptions(),
     retryOnMount: false,
+  })
+  const open = signInOpen(session)
+  // a narrow header has room for two links, and the account's come first
+  const wide = session?.authenticated || open ? 'ta-wide' : undefined
+  const path = usePathname()
+  const link = (href: string) => ({
+    href,
+    'aria-current': path === href ? ('page' as const) : undefined,
   })
   return (
     <div className="ta">
@@ -30,22 +40,39 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link className="ta-brand" href={frontendPaths.home}>
             {siteConfig.name}
           </Link>
+          {/* the account's links join on the left, so the others stay put */}
           <nav aria-label="Main">
-            <Link className="ta-wide" href={frontendPaths.how}>
+            {session?.authenticated ? (
+              <>
+                <SessionBoundaryLink {...link(frontendPaths.appTrips)}>
+                  Saved trips
+                </SessionBoundaryLink>
+                <SessionBoundaryLink {...link(frontendPaths.appSettings)}>
+                  Account
+                </SessionBoundaryLink>
+              </>
+            ) : (
+              open && (
+                <>
+                  <SessionBoundaryLink {...link(frontendPaths.appTrips)}>
+                    Saved trips
+                  </SessionBoundaryLink>
+                  <SessionBoundaryLink {...link(frontendPaths.auth)}>
+                    Sign in
+                  </SessionBoundaryLink>
+                </>
+              )
+            )}
+            <Link className={wide} {...link(frontendPaths.how)}>
               How it works
             </Link>
-            <SessionBoundaryLink href={frontendPaths.appTrips}>
-              Saved trips
-            </SessionBoundaryLink>
-            {session?.authenticated ? (
-              <SessionBoundaryLink href={frontendPaths.appSettings}>
-                Account
-              </SessionBoundaryLink>
-            ) : (
-              <SessionBoundaryLink href={frontendPaths.auth}>
-                Sign in
-              </SessionBoundaryLink>
-            )}
+            <a
+              className={wide}
+              href={siteConfig.links.api}
+              aria-label="Code on GitHub"
+            >
+              Code
+            </a>
           </nav>
         </header>
         <main id="content" tabIndex={-1}>

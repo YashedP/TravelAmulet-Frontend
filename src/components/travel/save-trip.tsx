@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { frontendPaths } from '@/config/paths'
 import { hasProblemCode } from '@/lib/api/problem'
-import { useSessionQuery } from '@/lib/api/session'
+import { signInOpen, useSessionQuery } from '@/lib/api/session'
 import { saveTrip, tripsQueryKeys, tripsQueryOptions } from '@/lib/api/travel'
 import { useHydrated } from '@/lib/use-hydrated'
 
@@ -20,11 +20,14 @@ function refusal(error: unknown) {
   return 'The trip was not saved. Try again.'
 }
 
-/** Keeps an answer. Signed out, it leads to sign-in; saved, to the trips. */
+/**
+ * Keeps an answer. Signed out, it leads to sign-in; saved, to the trips. It is
+ * absent while nobody can sign in, and until the session says whether they can.
+ */
 export function SaveTrip({ answerId }: { answerId: string }) {
   const queryClient = useQueryClient()
   const hydrated = useHydrated()
-  const { data: session, isPending } = useSessionQuery()
+  const { data: session } = useSessionQuery()
   const userId = session?.authenticated ? session.user?.id : undefined
   const trips = useQuery(tripsQueryOptions(userId))
   const save = useMutation({
@@ -34,12 +37,7 @@ export function SaveTrip({ answerId }: { answerId: string }) {
         queryKey: tripsQueryKeys.list(userId ?? 'anonymous'),
       }),
   })
-  if (!hydrated || isPending)
-    return (
-      <button type="button" className="ta-button" disabled>
-        Save trip
-      </button>
-    )
+  if (!hydrated || (!userId && !signInOpen(session))) return null
   if (!userId)
     return (
       <SessionBoundaryLink className="ta-button" href={frontendPaths.auth}>
