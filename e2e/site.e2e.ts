@@ -798,6 +798,7 @@ test('every page fits every width', async ({ page }) => {
       await page.goto(path)
       await expect(h1(page)).toBeVisible()
       await expectNoDocumentOverflow(page, `${path} at ${width}`)
+      await page.evaluate(() => document.fonts.ready)
       const brand = await bounds(page.locator('.ta-brand'))
       const links = await bounds(page.locator('.ta-top nav'))
       expect(brand.x + brand.width, `${path} at ${width}`).toBeLessThan(links.x)
