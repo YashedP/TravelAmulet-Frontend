@@ -90,6 +90,13 @@ export function Answer({
     askedName && month !== null
       ? text.replace(askedName, monthLabel(month))
       : text
+  const otherMonth =
+    `Temperatures are for ${monthLabel(month)}.` +
+    (askedName
+      ? written
+        ? ` The answer was written for ${askedName}.`
+        : ` You asked about ${askedName}.`
+      : '')
 
   return (
     <>
@@ -116,7 +123,7 @@ export function Answer({
           : answer.question}
       </h1>
       <p className="sr-only" role="status">
-        {progress(view)}
+        {month === asked ? progress(view) : otherMonth}
       </p>
       {stage === 'cut-off' ? (
         <Notice
@@ -173,35 +180,25 @@ export function Answer({
           )}
         </div>
       )}
-      {month !== asked && (
-        <p className="ta-note">
-          Temperatures are for {monthLabel(month)}.
-          {askedName &&
-            (written
-              ? ` The answer was written for ${askedName}.`
-              : ` You asked about ${askedName}.`)}
-          <button
-            type="button"
-            className="ta-back"
-            onClick={() => setMonth(asked)}
-          >
-            Back to {askedName ?? 'the whole year'}
-          </button>
-        </p>
-      )}
       {written ? (
         <AnswerTable
           answer={answer}
           done={stage === 'done'}
           month={month}
           setMonth={setMonth}
+          asked={asked}
           need={need}
           setNeed={setNeed}
           open={source?.key ?? null}
           onOpen={open}
         />
       ) : (
-        <Matches answer={answer} month={month} setMonth={setMonth} />
+        <Matches
+          answer={answer}
+          month={month}
+          setMonth={setMonth}
+          asked={asked}
+        />
       )}
       {!unsupported && stage === 'done' && answer.not_checked && (
         <p className="ta-note">

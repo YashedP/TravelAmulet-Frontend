@@ -29,7 +29,7 @@ export function PlaceClimate({
   if (!climate) return <p className="ta-under">{climateMissing(place)}</p>
   return (
     <>
-      <YearStrip climate={climate} {...control} />
+      <YearStrip climate={climate} setMonth={control.setMonth} />
       <p className="ta-under">
         <b>
           {monthLabel(control.month)}

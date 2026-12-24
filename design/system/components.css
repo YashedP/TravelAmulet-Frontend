@@ -170,18 +170,21 @@
 .ta-month {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  /* the arrows line up with the edge; their targets reach past it */
+  margin-right: -12px;
 }
 .ta-month output {
   min-width: 96px;
+  margin-inline: -8px;
+  pointer-events: none;
   font-weight: 700;
   text-align: center;
 }
 .ta-month button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 .ta-month button:hover {
@@ -190,6 +193,28 @@
 .ta-month svg {
   width: 20px;
   height: 20px;
+}
+/* the way back keeps its place while the asked month is shown */
+.ta-month-row,
+.ta-month-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.ta-month-row {
+  width: 100%;
+}
+.ta-month-controls {
+  flex: 1 0 auto;
+  flex-wrap: nowrap;
+}
+.ta-month-controls .ta-back {
+  font: 400 var(--ta-t-small) / 1.25 var(--ta-face);
+}
+.ta-back[data-idle] {
+  visibility: hidden;
 }
 
 /* the question box */
@@ -687,6 +712,9 @@
   justify-content: space-between;
   gap: 4px 20px;
 }
+.ta-chart-month {
+  flex-basis: 100%;
+}
 .ta-plot {
   position: relative;
   display: grid;
@@ -694,6 +722,7 @@
   margin-top: 18px;
   touch-action: pan-y;
   cursor: pointer;
+  user-select: none;
 }
 .ta-plot .ta-frame {
   inset-block: 0;
@@ -1027,10 +1056,14 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    display: block;
+    display: grid;
+    gap: 4px;
     margin: 18px -20px 0;
     padding: 8px 20px 4px;
     background: var(--ta-ground);
+  }
+  .ta-bar > * {
+    min-width: 0;
   }
   .ta-criteria {
     display: flex;
@@ -1052,16 +1085,6 @@
     background: var(--ta-ink);
     color: #fff;
     font-weight: 600;
-  }
-  .ta-bar-month {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-  }
-  .ta-month button {
-    width: 44px;
-    height: 44px;
   }
   .ta-table,
   .ta-table tbody,

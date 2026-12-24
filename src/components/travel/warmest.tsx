@@ -67,11 +67,7 @@ export function Warmest({
               <Link prefetch={false} href={travelPaths.place(place.id)}>
                 {place.name}
               </Link>
-              <YearStrip
-                climate={place.climate}
-                month={month}
-                setMonth={setMonth}
-              />
+              <YearStrip climate={place.climate} setMonth={setMonth} />
             </li>
           ))}
         </ol>

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 import { AdvisoryText } from './advisory'
 import { ClimateSource, PlaceClimate } from './climate'
-import { MonthScope, MonthStepper, type MonthControl } from './months'
+import { MonthRow, MonthScope } from './months'
 import { Foldable, PassageLink, PassageText } from './passage'
 
 /**
@@ -23,15 +23,20 @@ export function Matches({
   answer,
   month,
   setMonth,
-}: MonthControl & { answer: ApiAnswer }) {
+  asked,
+}: {
+  answer: ApiAnswer
+  month: number | null
+  setMonth: (month: number | null) => void
+  asked: number | null
+}) {
   const climates = answer.places.flatMap(({ place }) => place.climate ?? [])
   const credit = climates[0]
   return (
     <MonthScope month={month}>
       {credit ? (
         <div className="ta-matches-head">
-          <span>Daytime high, °F</span>
-          <MonthStepper month={month} setMonth={setMonth} />
+          <MonthRow month={month} setMonth={setMonth} asked={asked} />
         </div>
       ) : (
         <p className="ta-note">
