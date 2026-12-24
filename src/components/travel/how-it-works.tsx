@@ -221,8 +221,9 @@ export function HowItWorks() {
           <div>
             <dt>Wikivoyage</dt>
             <dd>
-              The text of 32,687 places. The site follows the live feed of
-              edits, and a changed article is usually searchable within seconds.{' '}
+              The text of 32,820 places, counted on December 24, 2026. The site
+              follows the live feed of edits, and a changed article is usually
+              searchable within seconds.{' '}
               <Link href={travelPaths.changes}>See what changed</Link>
             </dd>
           </div>
