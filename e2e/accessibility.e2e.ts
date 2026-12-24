@@ -81,7 +81,10 @@ test('no focused link hides under the bar when tabbing backwards @phone', async 
 
 test('asking moves the focus to the question, and one status tells the rest', async ({
   page,
+  allowResponseStatuses,
 }) => {
+  // the sample API keeps no search results, so a reload asks again
+  allowResponseStatuses(404)
   const h1 = page.getByRole('heading', { level: 1 })
   const status = page.locator('p[role="status"]')
   await page.goto('/')
