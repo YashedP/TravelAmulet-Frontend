@@ -670,6 +670,10 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   expect((await page.goto('/place/atlantis'))?.status()).toBe(404)
   await page.goto('/changes')
   await expect(page.getByText('Sacheon').first()).toBeVisible()
+  await expect(
+    page.getByText(/^Every edit .* since December 23, 2026, /),
+  ).toBeVisible()
+  await expect(page.getByText(/only some of the edits/)).toHaveCount(1)
   const edits = page.locator('.ta-recent tbody tr')
   await expect(edits).toHaveCount(5)
   await page.getByRole('button', { name: 'Show older changes' }).click()
