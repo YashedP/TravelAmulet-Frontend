@@ -17,9 +17,11 @@ import {
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { buildApiBrowserUrl } from '@/lib/api/client'
-import { BrandMark } from '@/components/brand-mark'
 
-const navLinks = [{ label: 'Documentation', href: '/docs' }] as const
+const navLinks = [
+  { label: 'How it works', href: frontendPaths.how },
+  { label: 'Documentation', href: frontendPaths.docs },
+] as const
 
 type PublicNavbarProps = {
   appName?: string
@@ -46,7 +48,6 @@ export function PublicNavbar({
     <header className="pnav">
       <div className="pnav-in">
         <Link href={frontendPaths.home} className="pbrand">
-          <BrandMark aria-hidden="true" />
           <span>{appName}</span>
         </Link>
         <nav className="plinks" aria-label="Main">

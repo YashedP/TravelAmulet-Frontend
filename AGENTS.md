@@ -16,9 +16,10 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 
 ## Where Things Are
 
-- `src/app/(site)/`: home, `/answer`, `/place/[slug]`, `/changes`. Open to everyone.
+- `src/app/(site)/`: home, `/answer`, `/place/[slug]`, `/changes`, `/how-it-works`, `/credits`. Open to everyone.
 - `src/app/(app)/app/`: `/app/trips`, `/app/trips/[id]` and `/app/settings` (titled Account), behind the session boundary.
 - `src/app/(auth)`, `(docs)`, `(legal)`: from the shared boilerplate. `/healthz` answers without asking the API.
+- The words of `/docs` and `/legal` are Markdown in the backend repository, under `content/`.
 - `src/components/travel/`: the product's components. `Shell` is the one frame around every page.
 - `src/lib/travel/`: routes, formatting, passages. `src/lib/api/travel.ts`: asking, saved trips.
 - `deploy/`: what Argo CD runs. The workflow writes the image tag there.
@@ -30,6 +31,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 - An answer is a table of places against needs, with the year last. The source panel opens over the year, so it never covers or moves a sentence. Under 1100 px one need is shown at a time for all places, and the source is a sheet.
 - Every state has a page: written, being written, search only, daily limit, rate limited, cut off, loading, error, no information. The questions in `e2e/travel-api.ts` show each on sample data.
 - **Search only is what the live site shows until a model is connected.** It is a list of places beside the guide's own passages, not a table with one column.
+- **Every number on `/how-it-works` comes from the backend's `docs/`, with its caveat.** Change both together. `siteConfig.writtenAnswers` says whether a model is live.
 - Motion is triggered once by an action, never tied to scroll position. Never animate rotation or scale of text.
 - Rounds and their screenshots are in `design/round-1/` and `design/round-2/`, references in `design/references/`. Round 1's other two directions run on the branch `design/round-1`.
 

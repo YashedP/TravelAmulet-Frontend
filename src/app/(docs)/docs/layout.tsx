@@ -14,7 +14,6 @@ async function DocsLayoutContent({ children }: { children: ReactNode }) {
       tree={docs?.tree}
       defaultPath={docs?.page.slug}
       appName={siteConfig.name}
-      supportEmail={siteConfig.supportEmail}
       apiDocsUrl={new URL('/docs/api/', serverConfig.apiOrigin).toString()}
     >
       {children}
@@ -28,7 +27,6 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       fallback={
         <DocsFrame
           appName={siteConfig.name}
-          supportEmail={siteConfig.supportEmail}
           apiDocsUrl={new URL('/docs/api/', serverConfig.apiOrigin).toString()}
           loading
         >

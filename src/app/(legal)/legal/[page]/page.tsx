@@ -7,6 +7,12 @@ import { getLegalPage } from '@/lib/api/content'
 import { hasProblemCode } from '@/lib/api/problem'
 import { buildPageMetadata } from '@/lib/metadata'
 
+const descriptions: Record<string, string> = {
+  terms: 'What you can expect from TravelAmulet, and what it expects from you.',
+  privacy: 'What TravelAmulet stores, for how long, and who else sees it.',
+  cookies: 'The cookies TravelAmulet sets, and what each is for.',
+}
+
 type LegalPageProps = {
   params: Promise<{
     page: string
@@ -21,7 +27,7 @@ export async function generateMetadata({
 
   return buildPageMetadata({
     title: legalPage.title,
-    description: 'Legal information and policies',
+    description: descriptions[page] ?? legalPage.title,
     path: frontendPaths.legalPage(page),
   })
 }

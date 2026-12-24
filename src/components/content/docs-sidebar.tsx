@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { PressLink, usePressNavigation } from '@/components/press-link'
+import { siteConfig } from '@/config/site'
 import type { DocPage } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 import { docPageChildren, docsPageHref } from './content-utils'
@@ -10,7 +11,6 @@ import { docPageChildren, docsPageHref } from './content-utils'
 type DocsSidebarProps = {
   tree: DocPage
   currentPath: string
-  supportEmail: string
   apiDocsUrl: string
   className?: string
   onNavigate?: () => void
@@ -19,7 +19,6 @@ type DocsSidebarProps = {
 export function DocsSidebar({
   tree,
   currentPath,
-  supportEmail,
   apiDocsUrl,
   className,
   onNavigate,
@@ -88,8 +87,8 @@ export function DocsSidebar({
       <a href={apiDocsUrl} className="item">
         API Documentation
       </a>
-      <a href={`mailto:${supportEmail}`} className="item">
-        Support
+      <a href={siteConfig.links.issues} className="item">
+        Report a problem
       </a>
     </aside>
   )

@@ -50,7 +50,7 @@ test('documentation keeps its navigation while switching articles and follows th
   // the list's foot stays at the foot of the window, and the footer sits beside the list
   const support = page
     .locator('.dwin > .side')
-    .getByRole('link', { name: 'Support', exact: true })
+    .getByRole('link', { name: 'Report a problem', exact: true })
   await expect(support).toBeInViewport()
   const supportBox = await support.boundingBox()
   expect(supportBox!.y + supportBox!.height).toBeGreaterThan(

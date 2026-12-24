@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react'
-import { MarketingShell } from '@/components/marketing/marketing-shell'
+
 import { LegalNavigation } from '@/components/content/legal-navigation'
+import { Shell } from '@/components/travel/shell'
 
 export default function LegalLayout({ children }: { children: ReactNode }) {
   return (
-    <MarketingShell>
-      <main className="psheet pg-legal">
-        <div className="page">
-          <div className="legal">
-            <LegalNavigation />
-            {children}
-          </div>
+    <Shell>
+      <div className="pg-legal">
+        <div className="legal">
+          <LegalNavigation />
+          {children}
         </div>
-      </main>
-    </MarketingShell>
+      </div>
+    </Shell>
   )
 }

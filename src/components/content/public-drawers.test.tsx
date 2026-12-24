@@ -76,7 +76,7 @@ test('the phone navigation is a shared sheet dialog that closes on Escape and on
   const dialog = screen.getByRole('dialog', { name: 'Navigation' })
   expect(dialog.getAttribute('data-slot')).toBe('sheet-content')
   expect(dialog.querySelector('.pdrawer')).not.toBeNull()
-  expect(document.activeElement?.textContent).toBe('Documentation')
+  expect(document.activeElement?.textContent).toBe('How it works')
   expect(
     screen
       .getByRole('link', { name: 'Documentation' })
@@ -95,7 +95,6 @@ test('the docs list opens as a left sheet and closes when a document is chosen',
     <DocsMobileNav
       tree={tree}
       currentPath="getting-started"
-      supportEmail="support@example.com"
       apiDocsUrl="http://api.example.com/docs/api/"
     />,
   )

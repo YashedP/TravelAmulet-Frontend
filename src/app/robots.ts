@@ -7,7 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/app', '/auth'],
+      // each visit to an answer's address asks the question again
+      disallow: ['/answer', '/app', '/auth'],
     },
     sitemap: new URL('/sitemap.xml', siteConfig.url).toString(),
   }

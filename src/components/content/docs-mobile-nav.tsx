@@ -16,7 +16,6 @@ import { DocsSidebar } from './docs-sidebar'
 type DocsMobileNavProps = {
   tree: DocPage
   currentPath: string
-  supportEmail: string
   apiDocsUrl: string
 }
 

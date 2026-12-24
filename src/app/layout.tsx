@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Providers } from '@/components/providers'
 import { siteConfig } from '@/config/site'
+import { socialImage } from '@/lib/metadata'
 
 import './globals.css'
 
@@ -26,7 +27,9 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     siteName: siteConfig.name,
     type: 'website',
+    images: [socialImage],
   },
+  twitter: { card: 'summary_large_image', images: [socialImage] },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

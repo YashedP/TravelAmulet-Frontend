@@ -8,6 +8,14 @@ type PageMetadataInput = {
   path?: string
 }
 
+/** The picture that a shared link shows. design/social-image.ts draws it. */
+export const socialImage = {
+  url: '/opengraph-image.png',
+  width: 1200,
+  height: 630,
+  alt: 'TravelAmulet: ask in plain English where to go. The usual daytime highs of five cities, month by month.',
+}
+
 export function buildPageMetadata({
   title,
   description,
@@ -27,11 +35,13 @@ export function buildPageMetadata({
       url,
       siteName: siteConfig.name,
       type: 'website',
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: [socialImage],
     },
   }
 }

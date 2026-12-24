@@ -19,6 +19,9 @@ const pages = {
   'nothing found': ask('nothing found'),
   place: '/place/hampi?answer=ans_climbing&month=2',
   changes: '/changes',
+  'how it works': '/how-it-works',
+  credits: '/credits',
+  policy: '/legal/privacy',
   'sign-in': '/auth',
 }
 
