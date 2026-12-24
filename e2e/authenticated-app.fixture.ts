@@ -31,6 +31,7 @@ export const authenticatedSession = {
     support_email: 'support@example.com',
     google_oauth_enabled: false,
     github_oauth_enabled: false,
+    email_enabled: true,
   },
   recent_auth: {
     verified: true,

@@ -335,6 +335,7 @@ const session: SessionResponse = {
     support_email: 'support@example.com',
     google_oauth_enabled: true,
     github_oauth_enabled: false,
+    email_enabled: true,
   },
 }
 const methodProps = { ...credentialProps, session }

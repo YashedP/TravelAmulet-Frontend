@@ -25,6 +25,7 @@ const { PasswordLoginForm } = await import('./password-login-form')
 const { EmailCodeAuthForm } = await import('./email-code-auth-form')
 const { EmailCodeEntry } = await import('./email-code-entry')
 const { SignInClosed } = await import('./sign-in-closed')
+const { EmailSignIn } = await import('./email-sign-in')
 const { AuthPageView } = await import('./auth-page-view')
 const { AuthCompleteState } = await import('./auth-complete-state')
 const { ForgotPasswordPageView } = await import('./forgot-password-page-view')
@@ -55,6 +56,19 @@ describe('sign-in while the API cannot send email', () => {
       screen.getByRole('heading', { name: 'Sign-in is not open yet' }),
     ).toBeTruthy()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  test('the session decides whether the form is shown', () => {
+    for (const enabled of [true, false]) {
+      const session = sessionFixture()
+      session.public_config.email_enabled = enabled
+      const { unmount } = renderWithQueryClient(
+        queryClientWithSession(session),
+        <EmailSignIn>form</EmailSignIn>,
+      )
+      expect(screen.queryByText('form') !== null).toBe(enabled)
+      unmount()
+    }
   })
 
   test('offers a provider as soon as one is on', () => {
@@ -684,6 +698,7 @@ function sessionFixture(
       support_email: 'hello@example.com',
       google_oauth_enabled: true,
       github_oauth_enabled: false,
+      email_enabled: true,
     },
     recent_auth: {
       verified: false,

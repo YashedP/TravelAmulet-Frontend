@@ -26,6 +26,8 @@ export type SessionPublicConfig = {
   support_email: string
   google_oauth_enabled: boolean
   github_oauth_enabled: boolean
+  /** Whether the API can send mail, such as sign-in codes. */
+  email_enabled: boolean
 }
 
 export type RecentAuthState = {

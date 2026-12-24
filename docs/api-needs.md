@@ -99,6 +99,7 @@ The daily limits give the same page. It is not an error.
 - `month` is found by its name in the question.
 - "Nothing found" comes only when search finds nothing at all, so weak matches do appear. The
   page says that search cannot check a budget, dates or safety.
+- `not_checked` can say more about this question, and is shown below the places.
 - It cannot be saved (`409 answer_not_written`), so there is no Save button.
 
 ### Places
@@ -114,6 +115,22 @@ The daily limits give the same page. It is not an error.
 | `advisory.issued_at`           | Midnight UTC. Shown in UTC, or it would be a day early in America                                                             |
 | `advisory.stale`               | The list could not be read for some days: the page adds `checked_at`                                                          |
 | `matches`                      | 1 to 3 passages, best first. The page opens with the best one                                                                 |
+
+### How it ends
+
+`done` holds `outcome`, `not_checked` and `decline_reason`.
+
+| `outcome`        | Places | The page                                                                                                                               |
+| ---------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `answered`       | 1 to 5 | The table or the matches. `not_checked` stands below                                                                                   |
+| `no_information` | None   | "I don’t have good information on that", and `not_checked` says why                                                                    |
+| `no_information` | 1 to 5 | The same sentence as a notice over the matches. The model wrote, and too little of it held (`not_supported`). There is nothing to save |
+
+- `decline_reason` is the same reason as a category. The page shows the sentence and does not need it.
+- **A place without a claim** in a written answer leaves the table when `done` arrives and is named
+  below it. The page finds it by comparing `places` with `claims`, so it also works for saved trips.
+- Answers and trips from before 24 December 2026 have no `decline_reason`, and no sentence with
+  `no_information`. The page then uses its own.
 
 ### Refusals
 
@@ -2205,9 +2222,13 @@ month in the browser. The page works without them.
 `GET /v1/changes?limit=50&cursor=…`, newest first; 25 by default, 100 at most. `next_cursor` is
 `null` on the last page.
 
-It is the newest edit of each article **in the API's copy** of the guide, so it is as old as the
-last load. The page says so with the newest date. `bytes`, `section` and `note` are `null` until
-the API follows edits live; the page shows them when they come.
+Every edit, move and restore, listed once search knows it, usually within minutes. An article can
+be there more than once. The page names the newest date.
+
+- `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
+- `bytes`, `section` and `note` are `null` for moves and for what came with the first load.
+- `note` is the editor's own text on one line. It is a stranger's: shown as text, never as HTML. The
+  API withholds it when nobody was signed in or when it names an account.
 
 <!-- example:changes -->
 
@@ -2344,5 +2365,6 @@ Signed in only.
 ## 7. Account
 
 Sign-in, sessions, API keys and settings use the boilerplate's routes. `public_config` in
-`GET /v1/session` says whether Google and GitHub are on. It does not say whether the API can
-send email, so the website is told by `EMAIL_SIGN_IN` (see the README).
+`GET /v1/session` says whether Google and GitHub are on, and with `email_enabled` whether the API
+can send email. Without email the sign-in pages offer only Google and GitHub, or say that sign-in is
+not open.

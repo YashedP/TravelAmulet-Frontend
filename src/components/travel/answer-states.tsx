@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+import type { ApiAnswer } from '@/lib/api/travel-types'
 import { formatLocalTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
@@ -151,13 +152,15 @@ export function QuestionRefused({
   )
 }
 
-export function Unanswered({ question }: { question: string }) {
+/** The API says why in a sentence. Answers from before it did have none. */
+export function Unanswered({ answer }: { answer: ApiAnswer }) {
   return (
     <>
-      <h1 className="ta-question">{question}</h1>
+      <h1 className="ta-question">{answer.question}</h1>
       <p className="ta-lead" role="status">
-        <b>I don’t have good information on that.</b> No passage in the travel
-        guide comes close enough to answer it, so I won’t guess.
+        <b>I don’t have good information on that.</b>{' '}
+        {answer.not_checked ??
+          'No passage in the travel guide comes close enough to answer it, so I won’t guess.'}
       </p>
       <div className="ta-lone">
         <Ask placeholder="Ask about another place" />

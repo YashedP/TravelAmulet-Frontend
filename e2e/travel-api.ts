@@ -62,6 +62,56 @@ const scenarios: Record<string, () => Step[]> = {
       question: 'nothing found',
       outcome: 'no_information',
     }),
+  // the sentence that the API sends, without a model
+  'free table tonight': () =>
+    apiEvents({
+      ...apiSearchOnly(sample('aurora'), 'model_unavailable'),
+      id: 'ans_live',
+      question: 'free table tonight',
+      outcome: 'no_information',
+      not_checked:
+        'This needs information from today, such as prices, free places, or waiting times. A travel guide does not have it.',
+      decline_reason: 'live_information',
+      places: [],
+      passages: {},
+    }),
+  // the model wrote, and too little of it held
+  'too little held': () => {
+    const events = apiEvents(
+      named(apiAnswer(sample('climbing')), 'too little held', 'ans_little'),
+    )
+    return [
+      ...events.filter(({ event }) => event === 'answer' || event === 'places'),
+      {
+        event: 'done',
+        data: {
+          outcome: 'no_information',
+          not_checked:
+            'The travel guide has passages close to this, but they do not clearly answer the question.',
+          decline_reason: 'not_supported',
+        },
+      },
+    ]
+  },
+  'nothing about two': () =>
+    apiEvents(
+      named(apiAnswer(sample('climbing')), 'nothing about two', 'ans_two'),
+    ).filter(
+      ({ event, data }) =>
+        event !== 'claim' ||
+        !('place_id' in data) ||
+        !['ton-sai', 'hampi'].includes(data.place_id),
+    ),
+  'budget by search': () =>
+    apiEvents({
+      ...named(
+        apiSearchOnly(sample('climbing'), 'model_unavailable'),
+        'budget by search',
+        'ans_budget',
+      ),
+      not_checked:
+        'Prices in the guide can be old, so the $1,500 limit is not checked.',
+    }),
   'model fails': () => {
     const events = apiEvents(
       named(apiAnswer(sample('climbing')), 'model fails', 'ans_fails'),

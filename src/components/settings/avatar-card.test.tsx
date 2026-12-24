@@ -221,6 +221,7 @@ function renderAvatar(hasCsrfToken: boolean) {
       support_email: 'support@example.com',
       google_oauth_enabled: false,
       github_oauth_enabled: false,
+      email_enabled: true,
     },
   }
 

@@ -221,6 +221,7 @@ function sessionFixture(csrfToken: string): SessionResponse {
       support_email: 'hello@example.com',
       google_oauth_enabled: true,
       github_oauth_enabled: false,
+      email_enabled: true,
     },
     recent_auth: {
       verified: false,

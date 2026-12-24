@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import type {
   ApiAnswer,
@@ -52,7 +52,18 @@ export function AnswerTable({
   const shown = needs.some((need) => need.id === chosen)
     ? chosen
     : (columns[0] ?? weather)?.id
-  const credit = answer.places.find(({ place }) => place.climate)?.place.climate
+  // Once nothing more comes, a place without a claim has nothing to compare.
+  // It leaves the table and is only named below it.
+  const claimed = new Set(answer.claims.map((claim) => claim.place_id))
+  const bare = (id: string) => done && claimed.size > 0 && !claimed.has(id)
+  const compared = answer.places.filter(({ place }) => !bare(place.id))
+  const others = answer.places.filter(({ place }) => bare(place.id))
+  const pageOf = (place: ApiPlace) =>
+    travelPaths.place(place.id, {
+      answer: answer.id,
+      month: month === null ? null : month + 1,
+    })
+  const credit = compared.find(({ place }) => place.climate)?.place.climate
 
   const cited = (
     key: string,
@@ -160,20 +171,14 @@ export function AnswerTable({
             </th>
           </tr>
         </thead>
-        {answer.places.map(({ rank, place }) => {
+        {compared.map(({ place }, index) => {
           return (
             <tbody className="ta-group" key={place.id}>
               <tr className="ta-row">
                 <th scope="row">
                   <h2>
-                    {rank}{' '}
-                    <Link
-                      prefetch={false}
-                      href={travelPaths.place(place.id, {
-                        answer: answer.id,
-                        month: month === null ? null : month + 1,
-                      })}
-                    >
+                    {index + 1}{' '}
+                    <Link prefetch={false} href={pageOf(place)}>
                       {place.name}
                     </Link>
                   </h2>
@@ -235,6 +240,21 @@ export function AnswerTable({
           )
         })}
       </table>
+      {others.length > 0 && (
+        <p className="ta-note">
+          <span>
+            <b>Also found, but no passage says that they fit:</b>{' '}
+            {others.map(({ place }, index) => (
+              <Fragment key={place.id}>
+                {index > 0 && ', '}
+                <Link prefetch={false} href={pageOf(place)}>
+                  {place.name}
+                </Link>
+              </Fragment>
+            ))}
+          </span>
+        </p>
+      )}
       {credit && <ClimateSource climate={credit} />}
     </MonthScope>
   )
