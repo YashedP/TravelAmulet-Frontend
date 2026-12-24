@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import type { AnswerView } from '@/lib/api/travel'
 import { formatLocalTime, monthLabel } from '@/lib/travel/format'
@@ -13,22 +13,6 @@ import { Matches } from './matches'
 import { Notice } from './notice'
 import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
-
-const plural = (count: number) => (count === 1 ? '1 place' : `${count} places`)
-
-/** What a screen reader is told, once for each step and not for each claim. */
-function progress({ stage, answer }: AnswerView) {
-  const found = plural(answer.places.length)
-  if (stage === 'writing' && answer.mode === 'written')
-    return `Found ${found}. Writing the answer.`
-  if (stage === 'done' && answer.outcome === 'no_information')
-    return `I don’t have good information on that. Search found ${found}.`
-  if (stage === 'done')
-    return answer.mode === 'written'
-      ? `The answer is ready, with ${found}.`
-      : `Found ${found}.`
-  return ''
-}
 
 /** Why there is no written text above the places. */
 function SearchOnlyNotice({ answer }: { answer: AnswerView['answer'] }) {
@@ -66,11 +50,14 @@ function SearchOnlyNotice({ answer }: { answer: AnswerView['answer'] }) {
 export function Answer({
   view,
   again,
+  say,
   saved = false,
 }: {
   view: AnswerView
   /** Asks the question again, when its answer was cut off. */
   again?: () => void
+  /** Tells a screen reader that another month is shown; empty for the asked one. */
+  say: (note: string) => void
   /** Opened from saved trips: it is kept already. */
   saved?: boolean
 }) {
@@ -79,7 +66,8 @@ export function Answer({
   const unsupported = answer.outcome === 'no_information'
   const written = answer.mode === 'written' && !unsupported
   const asked = answer.month === null ? null : answer.month - 1
-  const [month, setMonth] = useState<number | null>(asked)
+  const [month, choose] = useState<number | null>(asked)
+  useEffect(() => () => say(''), [say])
   const [need, setNeed] = useState<string | null>(null)
   const [source, setSource] = useState<OpenSource | null>(null)
   const open = (next: OpenSource) =>
@@ -90,13 +78,19 @@ export function Answer({
     askedName && month !== null
       ? text.replace(askedName, monthLabel(month))
       : text
-  const otherMonth =
-    `Temperatures are for ${monthLabel(month)}.` +
-    (askedName
-      ? written
-        ? ` The answer was written for ${askedName}.`
-        : ` You asked about ${askedName}.`
-      : '')
+  const setMonth = (next: number | null) => {
+    choose(next)
+    say(
+      next === asked
+        ? ''
+        : `Temperatures are for ${monthLabel(next)}.` +
+            (askedName
+              ? written
+                ? ` The answer was written for ${askedName}.`
+                : ` You asked about ${askedName}.`
+              : ''),
+    )
+  }
 
   return (
     <>
@@ -133,9 +127,6 @@ export function Answer({
             : answer.question}
         </span>
       </h1>
-      <p className="sr-only" role="status">
-        {month === asked ? progress(view) : otherMonth}
-      </p>
       {stage === 'cut-off' ? (
         <Notice
           alert

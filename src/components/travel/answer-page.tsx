@@ -2,7 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
-import { useEffect } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { isApiProblemError } from '@/lib/api/problem'
 import { askedAnswerOptions, keptAnswerOptions } from '@/lib/api/travel'
@@ -18,6 +24,8 @@ import {
   QuestionRefused,
   Unanswered,
 } from './answer-states'
+import { progress } from './progress'
+import { takeAsked } from './use-ask'
 
 /**
  * `?q=` asks the question. Once the answer is whole its id joins the address,
@@ -25,6 +33,46 @@ import {
  * no longer kept, the question is asked again.
  */
 export function AnswerPage() {
+  const [note, say] = useState('')
+  const { status, page } = useAnswer(say)
+  return (
+    <>
+      {/* one element for as long as the page lives: a screen reader reads a
+          change of its text, and often skips an element that is new */}
+      <p className="sr-only" role="status">
+        {note || status}
+      </p>
+      {page}
+    </>
+  )
+}
+
+/**
+ * Somebody who asked starts reading at the question. The heading is replaced
+ * as the answer arrives, so the focus follows it, unless they moved it.
+ */
+function useFocusOnQuestion(question: string | undefined, settled: boolean) {
+  const following = useRef(false)
+  useLayoutEffect(() => {
+    const asked = takeAsked(question)
+    if (asked) following.current = true
+    if (!following.current) return
+    if (asked || document.activeElement === document.body) {
+      const heading = document.querySelector<HTMLElement>('main h1')
+      if (heading) {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+    }
+    if (settled) following.current = false
+  })
+}
+
+function useAnswer(say: (note: string) => void): {
+  /** What a screen reader is told. A problem has an alert of its own. */
+  status: string
+  page: ReactNode
+} {
   const params = useSearchParams()
   const question = paramText(params.get('q'))
   const id = paramText(params.get('id'))
@@ -48,41 +96,54 @@ export function AnswerPage() {
       )
   }, [doneId, question])
 
-  if (!question && !id) return <AskFirst />
-  if (!asking && gone) return <AnswerExpired />
+  useFocusOnQuestion(question, Boolean(error) || view?.stage === 'done')
+
+  if (!question && !id) return quiet(<AskFirst />)
+  if (!asking && gone) return quiet(<AnswerExpired />)
   if (error && !(asking ? asked : kept).isFetching) {
     const problem = isApiProblemError(error) ? error : undefined
     if (question && problem?.status === 422)
-      return (
+      return quiet(
         <QuestionRefused
           question={question}
           message={problem.fields?.question ?? problem.message}
-        />
+        />,
       )
     if (question && problem?.status === 429)
-      return (
+      return quiet(
         <AnswerRateLimited
           key={asked.errorUpdatedAt}
           question={question}
           at={asked.errorUpdatedAt}
           retryAfter={problem.response?.headers.get('retry-after') ?? null}
           retry={again}
-        />
+        />,
       )
-    return (
+    return quiet(
       <AnswerError
         question={question}
         cutOff={problem?.code === 'answer_cut_off'}
         retry={again}
-      />
+      />,
     )
   }
   if (!view || view.stage === 'searching')
-    return <AnswerLoading question={view?.answer.question ?? question} />
+    return {
+      status: progress(view),
+      page: <AnswerLoading question={view?.answer.question ?? question} />,
+    }
   if (
     view.answer.outcome === 'no_information' &&
     view.answer.places.length === 0
   )
-    return <Unanswered answer={view.answer} />
-  return <Answer key={view.answer.id} view={view} again={again} />
+    return {
+      status: progress(view),
+      page: <Unanswered answer={view.answer} />,
+    }
+  return {
+    status: progress(view),
+    page: <Answer key={view.answer.id} view={view} again={again} say={say} />,
+  }
 }
+
+const quiet = (page: ReactNode) => ({ status: '', page })

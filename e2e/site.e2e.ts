@@ -393,19 +393,19 @@ test('refusals each say what happened and what to do @phone', async ({
   allowResponseStatuses,
 }, testInfo) => {
   allowResponseStatuses(422, 429, 503)
+  // what the page shows, its status says to a screen reader
+  const status = page.locator('p[role="status"]')
+  const shown = page.locator('.ta-lead')
   await page.goto(ask('nothing found'))
-  await expect(
-    page.getByText('I don’t have good information on that.'),
-  ).toBeVisible()
-  await expect(page.getByText(/so I won’t guess\./)).toBeVisible()
+  for (const words of [shown, status])
+    await expect(words).toHaveText(
+      /^I don’t have good information on that\. .*so I won’t guess\.$/,
+    )
   await page.goto(ask('free table tonight'))
-  await expect(
-    page.getByText('I don’t have good information on that.'),
-  ).toBeVisible()
-  await expect(
-    page.getByText(/A travel guide does not have it\./),
-  ).toBeVisible()
-  await expect(page.getByText(/so I won’t guess\./)).toHaveCount(0)
+  for (const words of [shown, status])
+    await expect(words).toHaveText(
+      /^I don’t have good information on that\. .*A travel guide does not have it\.$/,
+    )
   await page.goto(ask('search away'))
   await expect(page.getByText('The answer could not be loaded.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()

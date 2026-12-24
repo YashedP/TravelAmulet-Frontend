@@ -1,0 +1,29 @@
+import type { AnswerView } from '@/lib/api/travel'
+import type { ApiAnswer } from '@/lib/api/travel-types'
+
+export const noInformation = 'I don’t have good information on that.'
+
+/** The API says why in a sentence. Answers from before it did have none. */
+export const whyNothing = ({ not_checked: why }: ApiAnswer) =>
+  why ??
+  'No passage in the travel guide comes close enough to answer it, so I won’t guess.'
+
+const plural = (count: number) => (count === 1 ? '1 place' : `${count} places`)
+
+/** What a screen reader is told, once for each step and not for each claim. */
+export function progress(view: AnswerView | undefined) {
+  if (!view || view.stage === 'searching') return 'Reading the travel guide'
+  const { stage, answer } = view
+  const found = plural(answer.places.length)
+  if (stage === 'writing' && answer.mode === 'written')
+    return `Found ${found}. Writing the answer.`
+  if (stage === 'done' && answer.outcome === 'no_information')
+    return answer.places.length
+      ? `${noInformation} Search found ${found}.`
+      : `${noInformation} ${whyNothing(answer)}`
+  if (stage === 'done')
+    return answer.mode === 'written'
+      ? `The answer is ready, with ${found}.`
+      : `Found ${found}.`
+  return ''
+}
