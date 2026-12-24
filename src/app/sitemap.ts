@@ -9,6 +9,9 @@ export const dynamic = 'force-dynamic'
 
 const staticRoutes = [
   frontendPaths.home,
+  frontendPaths.how,
+  frontendPaths.changes,
+  frontendPaths.credits,
   frontendPaths.docs,
   frontendPaths.legalPage('terms'),
   frontendPaths.legalPage('privacy'),

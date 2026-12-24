@@ -12,7 +12,6 @@ export function DocsFrame({
   children,
   tree,
   appName,
-  supportEmail,
   apiDocsUrl,
   loading = false,
   defaultPath,
@@ -20,7 +19,6 @@ export function DocsFrame({
   children: ReactNode
   tree?: DocPage
   appName: string
-  supportEmail: string
   apiDocsUrl: string
   defaultPath?: string
   loading?: boolean
@@ -34,7 +32,6 @@ export function DocsFrame({
           decodeURIComponent(pathname.replace(/^\/docs\/?/, '')) ||
           defaultPath ||
           '',
-        supportEmail,
         apiDocsUrl,
       }
     : null

@@ -3,6 +3,8 @@ export const frontendPaths = {
   answer: '/answer',
   place: (slug: string) => `/place/${slug}`,
   changes: '/changes',
+  how: '/how-it-works',
+  credits: '/credits',
   healthz: '/healthz',
   docs: '/docs',
   docsPage: (slug: string) => `/docs/${slug}`,

@@ -1,3 +1,7 @@
+import Link from 'next/link'
+
+import { frontendPaths } from '@/config/paths'
+import { siteConfig } from '@/config/site'
 import type { ApiChange, ApiFeaturedPlace } from '@/lib/api/travel-types'
 import { exampleQuestions } from '@/lib/travel/questions'
 import { cn } from '@/lib/utils'
@@ -28,6 +32,13 @@ export function Home({
             you can click.
           </p>
           <Ask placeholder={exampleQuestions[0]} />
+          {!siteConfig.writtenAnswers && (
+            <p className="ta-today">
+              Today you get the travel guide’s own passages. Written answers are
+              not switched on yet.{' '}
+              <Link href={frontendPaths.how}>How it works</Link>
+            </p>
+          )}
           <Questions title="Try one of these" />
         </div>
         {places.length > 0 && <Warmest places={places} start={month} />}

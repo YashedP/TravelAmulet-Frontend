@@ -31,6 +31,9 @@ export function Shell({ children }: { children: ReactNode }) {
             {siteConfig.name}
           </Link>
           <nav aria-label="Main">
+            <Link className="ta-wide" href={frontendPaths.how}>
+              How it works
+            </Link>
             <SessionBoundaryLink href={frontendPaths.appTrips}>
               Saved trips
             </SessionBoundaryLink>
