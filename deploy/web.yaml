@@ -23,9 +23,22 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      # It keeps nothing, so it leaves the other node to the database.
-      nodeSelector:
-        travelamulet.dev/role: stateless
+      # It keeps nothing, so it leaves the other node to the database, and goes
+      # there when the laptop is away: docs/failure-drills.md in the backend repository.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: travelamulet.dev/role
+                    operator: In
+                    values: [stateless]
+      # The default is five minutes. A short pause of the Wi-Fi is no reason to move:
+      # the node only counts as lost after about 45 seconds.
+      tolerations:
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
