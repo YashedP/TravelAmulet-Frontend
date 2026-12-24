@@ -9,6 +9,7 @@ import { travelPaths } from '@/lib/travel/routes'
 
 import { Ask } from './ask'
 import { Notice } from './notice'
+import { noInformation, whyNothing } from './progress'
 import { Questions } from './questions'
 
 /** Before anything has come back: the page's own shape, without words. */
@@ -20,7 +21,8 @@ export function AnswerLoading({ question }: { question?: string }) {
       ) : (
         <div className="ta-wait ta-wait-title" aria-hidden="true" />
       )}
-      <p className="ta-status" role="status">
+      {/* the page's own status says it to a screen reader */}
+      <p className="ta-status" aria-hidden="true">
         Reading the travel guide
       </p>
       <div className="ta-skeleton" aria-hidden="true">
@@ -152,15 +154,12 @@ export function QuestionRefused({
   )
 }
 
-/** The API says why in a sentence. Answers from before it did have none. */
 export function Unanswered({ answer }: { answer: ApiAnswer }) {
   return (
     <>
       <h1 className="ta-question">{answer.question}</h1>
-      <p className="ta-lead" role="status">
-        <b>I don’t have good information on that.</b>{' '}
-        {answer.not_checked ??
-          'No passage in the travel guide comes close enough to answer it, so I won’t guess.'}
+      <p className="ta-lead">
+        <b>{noInformation}</b> {whyNothing(answer)}
       </p>
       <div className="ta-lone">
         <Ask placeholder="Ask about another place" />

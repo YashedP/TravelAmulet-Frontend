@@ -33,7 +33,8 @@
 .ta .ta-skip:not(:focus) {
   clip-path: inset(50%);
 }
-.ta main:focus {
+/* a place to start reading, not a control */
+.ta :is(main, h1):focus {
   outline: none;
 }
 .ta-page {
@@ -262,6 +263,10 @@
   line-height: 1.45;
   outline: none;
 }
+/* the box has the frame */
+.ta .ta-ask textarea:focus-visible {
+  outline: none;
+}
 .ta-ask textarea::placeholder {
   color: #5a6078;
   opacity: 1;
@@ -400,9 +405,12 @@
   text-decoration-thickness: 3px;
   text-underline-offset: 0.16em;
 }
-.ta .ta-phrase:hover,
-.ta .ta-phrase[aria-current] {
+.ta .ta-phrase:hover {
   background: var(--ta-panel);
+}
+.ta .ta-phrase[aria-current] {
+  background: var(--ta-ink);
+  color: #fff;
 }
 .ta-status:not(:empty) {
   margin-top: 12px;
@@ -1101,6 +1109,18 @@
   .ta-bar > * {
     min-width: 0;
   }
+  /* what gets the focus stops below the bar, not under it */
+  html:has(.ta-bar) {
+    scroll-padding-top: 140px;
+  }
+  html:has(.ta-matches-head) {
+    scroll-padding-top: 88px;
+  }
+  @supports not selector(:has(a)) {
+    html {
+      scroll-padding-top: 140px;
+    }
+  }
   .ta-criteria {
     display: flex;
     gap: 6px;
@@ -1344,3 +1364,31 @@
   }
 }
 
+/* the visitor's own colours: backgrounds and shadows are gone, so lines carry
+   what they said */
+@media (forced-colors: active) {
+  .ta-ask,
+  .ta-button,
+  .ta-month button,
+  .ta-criteria button {
+    border: 2px solid;
+  }
+  .ta-ask:focus-within {
+    outline: 3px solid;
+  }
+  .ta-month output {
+    margin-inline: 0;
+  }
+  .ta-frame {
+    border: 2px solid;
+  }
+  .ta .ta-claim {
+    text-decoration: underline;
+  }
+  .ta .ta-phrase[aria-current],
+  .ta-criteria button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -1,7 +1,11 @@
+'use client'
+
 import Link from 'next/link'
 
 import { exampleQuestions } from '@/lib/travel/questions'
 import { travelPaths } from '@/lib/travel/routes'
+
+import { noteAsked } from './use-ask'
 
 /** Questions that are known to have good sources. */
 export function Questions({ title }: { title: string }) {
@@ -11,7 +15,11 @@ export function Questions({ title }: { title: string }) {
       <ul>
         {exampleQuestions.map((question) => (
           <li key={question}>
-            <Link prefetch={false} href={travelPaths.ask(question)}>
+            <Link
+              prefetch={false}
+              href={travelPaths.ask(question)}
+              onNavigate={() => noteAsked(question)}
+            >
               {question}
             </Link>
           </li>

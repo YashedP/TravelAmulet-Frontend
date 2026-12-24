@@ -279,6 +279,7 @@ export function TripsLoading() {
 
 export function TripPage({ id }: { id: string }) {
   const trip = useQuery(tripQueryOptions(useUserId(), id))
+  const [note, say] = useState('')
   if (trip.isPending) return <TripsLoading />
   if (!trip.data) {
     const missing =
@@ -318,7 +319,10 @@ export function TripPage({ id }: { id: string }) {
         {name && `, ${name}`}, saved {formatDay(savedAt)}. This is the answer as
         it was that day.
       </p>
-      <Answer view={{ stage: 'done', answer }} saved />
+      <p className="sr-only" role="status">
+        {note}
+      </p>
+      <Answer view={{ stage: 'done', answer }} say={say} saved />
     </>
   )
 }
