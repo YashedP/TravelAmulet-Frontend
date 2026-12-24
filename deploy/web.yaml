@@ -44,10 +44,6 @@ spec:
             # address, like every visitor.
             - name: SERVER_API_ORIGIN
               value: https://travelamulet-api.yashjani.com
-            # The API has no mail key yet, and a code that never arrives is
-            # worse than no form. Remove this line when it has one.
-            - name: EMAIL_SIGN_IN
-              value: 'off'
             # Collect garbage near this instead of passing the memory limit.
             - name: NODE_OPTIONS
               value: --max-old-space-size=192
