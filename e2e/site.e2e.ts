@@ -245,6 +245,52 @@ test('when the model fails, the written text gives way to the matches', async ({
   await expect(page.getByText('Ton Sai fits best.')).toHaveCount(0)
 })
 
+test('too little that held is said, and the places stay @phone', async ({
+  page,
+}) => {
+  await page.goto(ask('too little held'))
+  await expect(
+    page.getByText('I don’t have good information on that.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByText(/they do not clearly answer the question\./),
+  ).toBeVisible()
+  await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+  await expect(page.locator('.ta-table')).toHaveCount(0)
+  await expect(page.getByText('Written answers are not')).toHaveCount(0)
+  await expect(page.getByText('Not checked:')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
+  await expect(page.locator('p[role="status"]')).toHaveText(
+    /^I don’t have good information on that\. Search found 5 places\.$/,
+  )
+  await expectNoDocumentOverflow(page)
+})
+
+test('places without a claim are only named below the table @phone', async ({
+  page,
+}) => {
+  await page.goto(ask('nothing about two'))
+  const others = page.getByText(
+    'Also found, but no passage says that they fit:',
+  )
+  await expect(others).toBeVisible()
+  const note = page.locator('.ta-note').filter({ has: others })
+  await expect(note.getByRole('link')).toHaveCount(2)
+  await expect(note.getByRole('link', { name: 'Ton Sai' })).toHaveAttribute(
+    'href',
+    /^\/place\/ton-sai\?/,
+  )
+  await expect(page.locator('.ta-group')).toHaveCount(3)
+  await expect(page.locator('.ta-group h2').first()).toHaveText(/^1 /)
+  await expectNoDocumentOverflow(page)
+})
+
+test('what search could not check is said', async ({ page }) => {
+  await page.goto(ask('budget by search'))
+  await expect(page.getByText('Not checked:')).toBeVisible()
+  await expect(page.getByText(/the \$1,500 limit is not checked/)).toBeVisible()
+})
+
 test('places stand while the answer is still being written', async ({
   page,
 }) => {
@@ -349,6 +395,15 @@ test('refusals each say what happened and what to do @phone', async ({
   await expect(
     page.getByText('I don’t have good information on that.'),
   ).toBeVisible()
+  await expect(page.getByText(/so I won’t guess\./)).toBeVisible()
+  await page.goto(ask('free table tonight'))
+  await expect(
+    page.getByText('I don’t have good information on that.'),
+  ).toBeVisible()
+  await expect(
+    page.getByText(/A travel guide does not have it\./),
+  ).toBeVisible()
+  await expect(page.getByText(/so I won’t guess\./)).toHaveCount(0)
   await page.goto(ask('search away'))
   await expect(page.getByText('The answer could not be loaded.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()

@@ -44,13 +44,12 @@ docker run -p 3000:3000 travelamulet-frontend
 About 66 MB compressed, runs as user 1000, and works with a read-only file system if
 `/app/.next/cache` is writable. `GET /healthz` answers 200 without asking the API.
 
-| Setting                    | When                                                    | Default                                 |
-| -------------------------- | ------------------------------------------------------- | --------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`      | build argument                                          | `https://travelamulet.yashjani.com`     |
-| `NEXT_PUBLIC_API_BASE_URL` | build argument: the API as the browser reaches it       | `https://travelamulet-api.yashjani.com` |
-| `SERVER_API_ORIGIN`        | run time: the API as this server reaches it             | the public API address                  |
-| `EMAIL_SIGN_IN`            | run time: `off` while the API cannot send sign-in codes | on                                      |
-| `PORT`                     | run time                                                | `3000`                                  |
+| Setting                    | When                                              | Default                                 |
+| -------------------------- | ------------------------------------------------- | --------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`      | build argument                                    | `https://travelamulet.yashjani.com`     |
+| `NEXT_PUBLIC_API_BASE_URL` | build argument: the API as the browser reaches it | `https://travelamulet-api.yashjani.com` |
+| `SERVER_API_ORIGIN`        | run time: the API as this server reaches it       | the public API address                  |
+| `PORT`                     | run time                                          | `3000`                                  |
 
 ## Deployment
 
@@ -59,7 +58,8 @@ Every push to `main` that passes `verify` is built as
 [deploy/kustomization.yaml](deploy/kustomization.yaml). Argo CD, set up in the backend
 repository, follows that folder. To go back, revert the commit that changed the tag.
 
-**When the API gets a mail key,** remove `EMAIL_SIGN_IN` from `deploy/web.yaml`.
+**When the API gets a mail key,** sign-in by email opens by itself: the API says so in
+`public_config.email_enabled`.
 
 ## Check it
 

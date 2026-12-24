@@ -29,6 +29,7 @@ async function fillAccount(page: Page) {
           ...authenticatedSession.public_config,
           google_oauth_enabled: true,
           github_oauth_enabled: true,
+          email_enabled: true,
         },
       },
     }),

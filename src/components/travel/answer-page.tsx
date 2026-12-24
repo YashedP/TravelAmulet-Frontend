@@ -79,7 +79,10 @@ export function AnswerPage() {
   }
   if (!view || view.stage === 'searching')
     return <AnswerLoading question={view?.answer.question ?? question} />
-  if (view.answer.outcome === 'no_information')
-    return <Unanswered question={view.answer.question} />
+  if (
+    view.answer.outcome === 'no_information' &&
+    view.answer.places.length === 0
+  )
+    return <Unanswered answer={view.answer} />
   return <Answer key={view.answer.id} view={view} again={again} />
 }

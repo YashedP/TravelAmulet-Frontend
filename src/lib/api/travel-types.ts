@@ -118,15 +118,38 @@ export type ApiLeadSegment = {
   cite: ApiCite | null
 }
 
-/** The whole answer in one piece: `GET /v1/answers/{id}`, and in a trip. */
-export type ApiAnswer = ApiAnswerHead & {
+/** Why there is no good information. The API may add one, so it can be another word. */
+export type ApiDeclineReason =
+  | 'live_information'
+  | 'personal_advice'
+  | 'not_travel'
+  | 'impossible'
+  | 'unknown_place'
+  | 'limits_not_met'
+  | 'not_in_guide'
+  | 'not_supported'
+
+/** How an answer ended. */
+export type ApiAnswerEnd = {
+  /**
+   * `no_information` comes without places, or with them when too little of
+   * what the model wrote about them held (`not_supported`).
+   */
   outcome: 'answered' | 'no_information'
-  places: ApiRankedPlace[]
-  passages: Record<string, ApiPassage>
-  lead: ApiLeadSegment[]
-  claims: ApiClaim[]
+  /** What was not checked, or why there is no information. */
   not_checked: string | null
+  /** Missing in answers and trips from before 24 December 2026. */
+  decline_reason?: ApiDeclineReason | null
 }
+
+/** The whole answer in one piece: `GET /v1/answers/{id}`, and in a trip. */
+export type ApiAnswer = ApiAnswerHead &
+  ApiAnswerEnd & {
+    places: ApiRankedPlace[]
+    passages: Record<string, ApiPassage>
+    lead: ApiLeadSegment[]
+    claims: ApiClaim[]
+  }
 
 /** The stream of `POST /v1/answers`, in the order it is sent. */
 export type ApiAnswerEvent =
@@ -145,13 +168,7 @@ export type ApiAnswerEvent =
         resets_at: string | null
       }
     }
-  | {
-      event: 'done'
-      data: {
-        outcome: 'answered' | 'no_information'
-        not_checked: string | null
-      }
-    }
+  | { event: 'done'; data: ApiAnswerEnd }
   | { event: 'error'; data: { code: string; title: string; status: number } }
 
 export type ApiChange = {

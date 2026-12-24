@@ -8,10 +8,15 @@ import type { ApiChange, ApiChangeList } from '@/lib/api/travel-types'
 import { formatBytes, formatDay, formatTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
-/** What the edit did, as far as the API knows it. */
+/**
+ * What the edit did, as far as the API knows it. The note is a stranger's
+ * plain text, and is sometimes withheld. Moves and restores have neither.
+ */
 function changeNote({ note, section, bytes }: ApiChange) {
   const what = note ?? (section && `${section} section edited`)
-  return [what, bytes !== null && formatBytes(bytes)].filter(Boolean).join(', ')
+  return [what?.replace(/\.$/, ''), bytes !== null && formatBytes(bytes)]
+    .filter(Boolean)
+    .join(', ')
 }
 
 function ChangesTable({ items }: { items: readonly ApiChange[] }) {
@@ -44,7 +49,7 @@ function ChangesTable({ items }: { items: readonly ApiChange[] }) {
               <td>
                 {note && `${note}. `}
                 <a href={change.url}>
-                  See the edit
+                  See the change
                   <span className="sr-only"> of {change.article}</span>
                 </a>
               </td>
@@ -65,8 +70,8 @@ export function RecentChanges({ items }: { items: readonly ApiChange[] }) {
     <section className="ta-recent">
       <h2 className="ta-h">Recently changed places</h2>
       <p>
-        The newest edits in our copy of the travel guide, up to{' '}
-        {formatDay(newest.edited_at)}.{' '}
+        Edits to the travel guide reach our search within minutes. The newest is
+        from {formatDay(newest.edited_at)}.{' '}
         <Link href={travelPaths.changes}>See more recent changes</Link>
       </p>
       <ChangesTable items={items} />
@@ -85,7 +90,7 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
       <h1 className="ta-question">Recently changed places</h1>
       <p className="ta-lead">
         {newest
-          ? `The newest edit of each article in our copy of the travel guide, up to ${formatDay(newest.edited_at)}.`
+          ? `Every edit to a travel guide article, newest first. Each one is listed once our search knows it, usually within minutes. The newest is from ${formatDay(newest.edited_at)}.`
           : 'There are no edits to show yet.'}
       </p>
       {[...days].map(([day, edits]) => (

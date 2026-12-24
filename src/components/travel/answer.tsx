@@ -21,6 +21,8 @@ function progress({ stage, answer }: AnswerView) {
   const found = plural(answer.places.length)
   if (stage === 'writing' && answer.mode === 'written')
     return `Found ${found}. Writing the answer.`
+  if (stage === 'done' && answer.outcome === 'no_information')
+    return `I don’t have good information on that. Search found ${found}.`
   if (stage === 'done')
     return answer.mode === 'written'
       ? `The answer is ready, with ${found}.`
@@ -28,8 +30,15 @@ function progress({ stage, answer }: AnswerView) {
   return ''
 }
 
+/** Why there is no written text above the places. */
 function SearchOnlyNotice({ answer }: { answer: AnswerView['answer'] }) {
   const { reason, resets_at: resets } = answer
+  if (answer.outcome === 'no_information')
+    return (
+      <Notice title="I don’t have good information on that.">
+        {answer.not_checked} These are the closest places that search found.
+      </Notice>
+    )
   const back = resets
     ? ` Written answers return at ${formatLocalTime(resets)}.`
     : ''
@@ -66,7 +75,9 @@ export function Answer({
   saved?: boolean
 }) {
   const { answer, stage } = view
-  const written = answer.mode === 'written'
+  // a model wrote, but too little of it held to show any
+  const unsupported = answer.outcome === 'no_information'
+  const written = answer.mode === 'written' && !unsupported
   const asked = answer.month === null ? null : answer.month - 1
   const [month, setMonth] = useState<number | null>(asked)
   const [need, setNeed] = useState<string | null>(null)
@@ -192,7 +203,7 @@ export function Answer({
       ) : (
         <Matches answer={answer} month={month} setMonth={setMonth} />
       )}
-      {written && stage === 'done' && answer.not_checked && (
+      {!unsupported && stage === 'done' && answer.not_checked && (
         <p className="ta-note">
           <span>
             <b>Not checked:</b> {answer.not_checked}
