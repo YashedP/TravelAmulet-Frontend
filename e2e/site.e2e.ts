@@ -5,12 +5,14 @@ import { apiAnswer, apiTrips } from '../src/fixtures/travel/api-example'
 import type { ApiTripSummary } from '../src/lib/api/travel-types'
 import {
   appOrigin,
+  authenticatedSession,
   expect,
   guestSession,
   test,
 } from './authenticated-app.fixture'
 import {
   apiOrigin,
+  bounds,
   corsHeaders,
   expectNoDocumentOverflow,
   isPhone,
@@ -621,6 +623,83 @@ test('signed out, saving leads to sign-in and trips stay closed', async ({
   await expect(page).toHaveURL(/\/auth$/)
 })
 
+const closedSession = {
+  ...guestSession,
+  public_config: { ...guestSession.public_config, email_enabled: false },
+}
+
+test('while nobody can sign in, no public page leads to a closed door @phone', async ({
+  page,
+  allowResponseStatuses,
+}) => {
+  allowResponseStatuses(404)
+  await page.route(`${apiOrigin}/v1/session`, (route) =>
+    route.fulfill({ headers: corsHeaders(appOrigin), json: closedSession }),
+  )
+  for (const path of [
+    '/',
+    kept('climbing'),
+    ask('model away'),
+    '/place/hampi',
+    '/place/atlantis',
+    '/changes',
+    '/how-it-works',
+    '/credits',
+    '/legal/terms',
+    '/docs/introduction',
+  ]) {
+    const session = page.waitForResponse(`${apiOrigin}/v1/session`)
+    await page.goto(path)
+    await session
+    await expect(h1(page)).toBeVisible()
+    await expect(
+      page.locator('a[href^="/auth"], a[href^="/app"]'),
+      path,
+    ).toHaveCount(0)
+  }
+  // the pages themselves still answer, and lead on
+  await page.goto('/app/trips')
+  await expect(h1(page)).toHaveText('Sign-in is not open yet')
+  await page.getByRole('link', { name: 'Ask a question' }).click()
+  await expect(page).toHaveURL(`${appOrigin}/`)
+})
+
+test('the header follows the session @phone', async ({ page }, testInfo) => {
+  const links = page.getByRole('banner').getByRole('link')
+  const visible = async () => (await links.allInnerTexts()).filter(Boolean)
+  const site = ['How it works', 'Code']
+  let session: object = closedSession
+  await page.route(`${apiOrigin}/v1/session`, (route) =>
+    route.fulfill({ headers: corsHeaders(appOrigin), json: session }),
+  )
+  await page.goto('/how-it-works')
+  await expect.poll(visible).toEqual(['TravelAmulet', ...site])
+  await expect(links.filter({ hasText: 'How it works' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(links.filter({ hasText: 'Code' })).toHaveAccessibleName(
+    'Code on GitHub',
+  )
+  const rest = isPhone(testInfo) ? [] : site
+  session = {
+    ...closedSession,
+    public_config: {
+      ...closedSession.public_config,
+      github_oauth_enabled: true,
+    },
+  }
+  await page.reload()
+  await expect
+    .poll(visible)
+    .toEqual(['TravelAmulet', 'Saved trips', 'Sign in', ...rest])
+  session = { ...guestSession, ...authenticatedSession }
+  await page.reload()
+  await expect
+    .poll(visible)
+    .toEqual(['TravelAmulet', 'Saved trips', 'Account', ...rest])
+})
+
 test('a failed session read leaves the product usable and asks once', async ({
   page,
   allowResponseStatuses,
@@ -637,9 +716,8 @@ test('a failed session read leaves the product usable and asks once', async ({
   })
   await page.goto(kept('climbing'))
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
-  ).toBeVisible()
+  // nobody knows whether sign-in works, so nothing leads to it
+  await expect(page.locator('a[href^="/auth"], a[href^="/app"]')).toHaveCount(0)
   const before = reads
   await page.goto('/app/trips')
   await expect(
@@ -667,7 +745,17 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   await page.goto('/place/too-large')
   await expect(page.getByText('No climate for this area.')).toBeVisible()
   await expect(page.getByText(/one country at a time/)).toBeVisible()
+  // one frame, and a box to go on from
   expect((await page.goto('/place/atlantis'))?.status()).toBe(404)
+  await expect(h1(page)).toHaveText('We have no page for this place')
+  await expect(page).toHaveTitle(/^We have no page for this place/)
+  await expect(page.locator('header')).toHaveCount(1)
+  await expect(page.locator('footer')).toHaveCount(1)
+  await expect(page.getByLabel('Where do you want to go?')).toBeVisible()
+  await page.goto('/place')
+  await expect(page).toHaveURL(`${appOrigin}/`)
+  await page.goto('/legal')
+  await expect(page).toHaveURL(`${appOrigin}/legal/terms`)
   await page.goto('/changes')
   await expect(page.getByText('Sacheon').first()).toBeVisible()
   await expect(
@@ -704,11 +792,16 @@ test('every page fits every width', async ({ page }) => {
       ask('live search'),
       '/place/tromso',
       '/changes',
+      '/how-it-works',
       '/app/trips',
     ]) {
       await page.goto(path)
       await expect(h1(page)).toBeVisible()
       await expectNoDocumentOverflow(page, `${path} at ${width}`)
+      await page.evaluate(() => document.fonts.ready)
+      const brand = await bounds(page.locator('.ta-brand'))
+      const links = await bounds(page.locator('.ta-top nav'))
+      expect(brand.x + brand.width, `${path} at ${width}`).toBeLessThan(links.x)
     }
   }
 })

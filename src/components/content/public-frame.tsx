@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { PublicFooter } from '@/components/marketing/public-footer'
 import { PublicNavbar } from '@/components/marketing/public-navbar'
-import { useSessionQuery } from '@/lib/api/session'
+import { signInOpen, useSessionQuery } from '@/lib/api/session'
 import { cn } from '@/lib/utils'
 
 /**
@@ -85,6 +85,7 @@ export function PublicFrame({
         appName={appName}
         isAuthenticated={session?.authenticated === true}
         requiresOnboarding={session?.requires_onboarding === true}
+        signInOpen={signInOpen(session)}
       />
       <div className="app dwin">
         {sidebar}

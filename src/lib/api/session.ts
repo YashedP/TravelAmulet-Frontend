@@ -102,6 +102,16 @@ export function useSessionQuery() {
   return useQuery(sessionQueryOptions())
 }
 
+/** Whether any way to sign in works. Unknown until the session is read. */
+export function signInOpen(session: SessionResponse | undefined) {
+  const config = session?.public_config
+  return Boolean(
+    config?.email_enabled ||
+    config?.google_oauth_enabled ||
+    config?.github_oauth_enabled,
+  )
+}
+
 export function invalidateSession(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: sessionQueryKey })
 }

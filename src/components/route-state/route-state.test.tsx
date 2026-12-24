@@ -39,9 +39,9 @@ describe('route loading', () => {
   test('app loading stands in the site frame once, without account data', () => {
     const { rerender } = at('/app/trips', <RouteLoading label="Loading app" />)
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(
-      nav.getByRole('link', { name: 'Saved trips' }).getAttribute('href'),
-    ).toBe('/app/trips')
+    // no session has been read, so there are no account links yet
+    expect(nav.queryByRole('link', { name: 'Saved trips' })).toBeNull()
+    expect(nav.getByRole('link', { name: 'How it works' })).toBeTruthy()
     expect(screen.getAllByRole('main').length).toBe(1)
     rerender(<RouteLoading label="Loading app" surface="content" />)
     expect(screen.getByLabelText('Loading app')).toBeTruthy()

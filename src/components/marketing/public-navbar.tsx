@@ -27,12 +27,15 @@ type PublicNavbarProps = {
   appName?: string
   isAuthenticated?: boolean
   requiresOnboarding?: boolean
+  /** Whether anybody can sign in; without it there is no link to a closed door. */
+  signInOpen?: boolean
 }
 
 export function PublicNavbar({
   appName = siteConfig.name,
   isAuthenticated = false,
   requiresOnboarding = false,
+  signInOpen = false,
 }: PublicNavbarProps) {
   const actionHref = isAuthenticated
     ? requiresOnboarding
@@ -63,11 +66,13 @@ export function PublicNavbar({
           <a href={apiDocsUrl}>API Docs</a>
         </nav>
         <div className="pnav-act">
-          <Button asChild variant="secondary">
-            <SessionBoundaryLink href={actionHref}>
-              {actionLabel}
-            </SessionBoundaryLink>
-          </Button>
+          {(isAuthenticated || signInOpen) && (
+            <Button asChild variant="secondary">
+              <SessionBoundaryLink href={actionHref}>
+                {actionLabel}
+              </SessionBoundaryLink>
+            </Button>
+          )}
           <Sheet>
             <span className="pnav-menu">
               <SheetTrigger asChild>
@@ -125,13 +130,15 @@ export function PublicNavbar({
                     <a href={apiDocsUrl}>API Documentation</a>
                   </SheetClose>
                 </nav>
-                <SheetClose asChild>
-                  <Button asChild>
-                    <SessionBoundaryLink href={actionHref} className="wide">
-                      {actionLabel}
-                    </SessionBoundaryLink>
-                  </Button>
-                </SheetClose>
+                {(isAuthenticated || signInOpen) && (
+                  <SheetClose asChild>
+                    <Button asChild>
+                      <SessionBoundaryLink href={actionHref} className="wide">
+                        {actionLabel}
+                      </SessionBoundaryLink>
+                    </Button>
+                  </SheetClose>
+                )}
               </div>
             </SheetContent>
           </Sheet>

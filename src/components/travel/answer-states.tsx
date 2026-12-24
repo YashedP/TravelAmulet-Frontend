@@ -198,6 +198,18 @@ export function AskFirst() {
   )
 }
 
+export function MissingPlace() {
+  return (
+    <>
+      <h1 className="ta-question">We have no page for this place</h1>
+      <p className="ta-lead">Ask where to go instead.</p>
+      <div className="ta-lone">
+        <Ask placeholder="Where do you want to go?" />
+      </div>
+    </>
+  )
+}
+
 export function MissingPage() {
   return (
     <>

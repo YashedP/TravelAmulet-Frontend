@@ -44,6 +44,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   height: 80px;
 }
 .ta .ta-brand {
@@ -53,13 +54,30 @@
 }
 .ta-top nav {
   display: flex;
-  gap: 26px;
+  gap: 20px;
+  white-space: nowrap;
+}
+.ta .ta-top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .ta .ta-top nav a {
   text-decoration: none;
 }
-.ta .ta-top nav a:hover {
+.ta .ta-top nav a:is(:hover, [aria-current]) {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 399px) {
+  .ta-top nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .ta .ta-brand {
+    font-size: 18px;
+  }
 }
 .ta-foot {
   display: flex;
@@ -72,12 +90,17 @@
   font-size: var(--ta-t-small);
 }
 .ta-foot p {
-  max-width: 700px;
+  flex-basis: 100%;
 }
 .ta-foot nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 0 18px;
+}
+.ta-foot nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }
 .ta-h {
   font: 700 22px / 1.25 var(--ta-head);
