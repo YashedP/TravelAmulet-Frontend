@@ -5,15 +5,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
+import { useAuthPath, useSaving } from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { frontendPaths } from '@/config/paths'
 import { getSession, setSession } from '@/lib/api/session'
-import type { SessionResponse } from '@/lib/api/types'
 import { consumeAuthReturnIntent } from '@/lib/auth/recent-auth-return-intent'
-import { authPostSuccessPath, authSuccessPath } from '@/lib/auth/routes'
+import {
+  authPostSuccessPath,
+  authSuccessPath,
+  noteAnswerToSave,
+} from '@/lib/auth/routes'
+import {
+  markSaveAfterSignIn,
+  takeSaveAfterSignIn,
+} from '@/lib/auth/save-marker'
 import { formActionErrorMessage } from '@/lib/forms/problem'
 
 type AuthCompleteStateProps = {
@@ -23,6 +31,8 @@ type AuthCompleteStateProps = {
 export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const saving = useSaving()
+  const authPath = useAuthPath()
   const hasRoutedRef = useRef(false)
   const sessionQuery = useQuery({
     queryKey: ['auth', 'complete', 'session', auth],
@@ -40,9 +50,22 @@ export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
     setSession(queryClient, session)
 
     hasRoutedRef.current = true
+    const began = takeSaveAfterSignIn(saving)
     const intent = consumeAuthReturnIntent(session.user?.id)
-    router.replace(authCompleteRedirectPath(session, intent?.return_path))
-  }, [auth, queryClient, router, sessionQuery.data])
+    if (session.authenticated && session.requires_onboarding) {
+      // the answer is saved when the name is given, so the proof goes along
+      if (began) markSaveAfterSignIn(saving)
+      router.replace(authSuccessPath(session, saving))
+      return
+    }
+    if (saving && began && session.authenticated) noteAnswerToSave(saving)
+    router.replace(
+      !session.authenticated
+        ? authSuccessPath(session, saving)
+        : ((saving ? undefined : intent?.return_path) ??
+            authPostSuccessPath(session, saving)),
+    )
+  }, [auth, queryClient, router, saving, sessionQuery.data])
 
   if (sessionQuery.isError) {
     return (
@@ -63,7 +86,7 @@ export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
               {sessionQuery.isFetching ? 'Trying' : 'Try again'}
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <SessionBoundaryLink href={frontendPaths.auth}>
+              <SessionBoundaryLink href={authPath(frontendPaths.auth)}>
                 Back to sign in
               </SessionBoundaryLink>
             </Button>
@@ -80,15 +103,4 @@ export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
       <Skeleton />
     </div>
   )
-}
-
-function authCompleteRedirectPath(
-  session: SessionResponse,
-  returnPath: string | undefined,
-) {
-  if (!session.authenticated || session.requires_onboarding) {
-    return authSuccessPath(session)
-  }
-
-  return returnPath ?? authPostSuccessPath(session)
 }

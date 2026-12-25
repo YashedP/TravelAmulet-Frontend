@@ -4,6 +4,7 @@ import { extname, relative, resolve } from 'node:path'
 const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx'])
 const sessionStorageAllowlist = new Set([
   'src/lib/auth/recent-auth-return-intent.ts',
+  'src/lib/auth/save-marker.ts',
 ])
 const persistencePackages = [
   '@tanstack/query-async-storage-persister',
@@ -36,7 +37,7 @@ const sourceRules: SecurityRule[] = [
     id: 'session-storage',
     pattern: /\bsessionStorage\b/,
     message:
-      'sessionStorage is reserved for the reviewed recent-auth return intent.',
+      'sessionStorage is reserved for the reviewed return intents and the save marker.',
     allowedFiles: sessionStorageAllowlist,
   },
   {
