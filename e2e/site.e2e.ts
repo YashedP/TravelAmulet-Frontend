@@ -837,6 +837,7 @@ test('a long search says so once, and a kept answer is not searched', async ({
 for (const [kind, id] of [
   ['written', 'ans_climbing'],
   ['searched', 'ans_searched'],
+  ['longer', 'ans_longer'],
 ])
   test(`a finished ${kind} answer is there before the script, and stays where it stands @phone`, async ({
     page,
@@ -878,6 +879,24 @@ for (const [kind, id] of [
     expect(await lines()).toEqual(before)
     expect(asked).toEqual([])
   })
+
+test.describe('in another time zone than the server', () => {
+  test.use({ timezoneId: 'Pacific/Kiritimati' })
+  test('a limit says when it ends in the visitor’s own time', async ({
+    page,
+  }) => {
+    // a page that React had to draw again would say so in the console
+    await openAnswer(page, '/answer?id=ans_limit')
+    const local = new Date('2026-12-24T00:00:00Z').toLocaleTimeString('en', {
+      timeZone: 'Pacific/Kiritimati',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    await expect(
+      page.getByText(`Written answers return at ${local}.`),
+    ).toBeVisible()
+  })
+})
 
 test('a corrected question is offered beside the places too', async ({
   page,

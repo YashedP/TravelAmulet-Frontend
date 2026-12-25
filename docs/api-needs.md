@@ -31,12 +31,13 @@ invalid_csrf_token`) is read again and the request is sent once more.
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Featured places, the example answer, the home page's changes, a place   | The website's server                                                    | 5 minutes, for everybody                                                    |
 | A place opened from an answer, or without weather yet; the changes page | The website's server                                                    | Not kept                                                                    |
-| A finished answer, opened by its id                                     | The website's server, for at most a second; without a reply the browser | Not kept on the server                                                      |
+| A finished answer, opened by its id                                     | The website's server, for at most a second; without a reply the browser | Not on the server; in the browser as below                                  |
 | Asking, older changes                                                   | The browser                                                             | Until the page is closed or 10 minutes unused. Never asked twice on its own |
 | Saved trips                                                             | The browser                                                             | 30 seconds, then read again when the page gets the focus                    |
 
 The website's server reads public pages, so they arrive whole, work without JavaScript, and an
-unknown place is a real `404`.
+unknown place is a real `404`. A finished answer needs no script file either, but it replaces the loading
+page with a few lines of script in the page itself, so it does need JavaScript.
 
 A place opened from an answer also reads that answer, at the same time and for at most one second: it
 holds the matched passages and the other places. Without it the page shows less and nothing else.

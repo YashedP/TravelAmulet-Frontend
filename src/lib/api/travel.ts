@@ -189,8 +189,10 @@ export function askedAnswerOptions(question: string) {
   })
 }
 
-/** Reads a finished answer. It never changes, and is kept for some days. */
-/** `read` is the same answer, when the website's server has read it already. */
+/**
+ * Reads a finished answer. It never changes, and is kept for some days.
+ * `read` is the same answer, when the website's server has read it already.
+ */
 export function keptAnswerOptions(id: string, read?: ApiAnswer) {
   return queryOptions({
     queryKey: answerQueryKeys.kept(id),
@@ -200,7 +202,8 @@ export function keptAnswerOptions(id: string, read?: ApiAnswer) {
     }),
     initialData: read && ((): AnswerView => ({ stage: 'done', answer: read })),
     staleTime: Infinity,
-    gcTime: 10 * 60_000,
+    // on the server a timer would hold the answer long after its page was sent
+    gcTime: typeof window === 'undefined' ? Infinity : 10 * 60_000,
     refetchOnReconnect: false,
   })
 }

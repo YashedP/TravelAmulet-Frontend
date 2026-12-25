@@ -588,6 +588,13 @@ function read(url: URL): unknown {
   }
   if (kind === 'answers' && id === 'example') return example()
   if (kind === 'answers' && id === 'ans_long_names') return longNames()
+  // over the length that is folded, and yet not cut on a phone
+  if (kind === 'answers' && id === 'ans_longer')
+    return named(
+      searched,
+      'Somewhere warm in February with good climbing, under $1,500 for a week, and safe to go alone',
+      id,
+    )
   if (kind === 'answers')
     return (
       [searched, slowAnswer].find((answer) => answer.id === id) ??

@@ -197,8 +197,11 @@ function Heading({
   const id = useId()
   const words = useRef<HTMLSpanElement>(null)
   const [whole, setWhole] = useState(false)
-  // null until the browser has looked; the button's place is kept for it
-  const [cut, setCut] = useState<boolean | null>(null)
+  const [cut, setCut] = useState(false)
+  // The server cannot see whether words are cut. It keeps the button's place,
+  // which then stays, so nothing below it moves.
+  const hydrated = useHydrated()
+  const [fromServer] = useState(!hydrated)
   const long = question.length > longFrom
   const folded = long && !whole
   useLayoutEffect(() => {
@@ -228,11 +231,11 @@ function Heading({
       </h1>
       <div className="ta-question-foot" data-saves={saves || undefined}>
         {action}
-        {long && (cut !== false || whole) && (
+        {long && (fromServer || cut || whole) && (
           <button
             type="button"
             className="ta-back"
-            data-idle={cut === null || undefined}
+            data-idle={(!cut && !whole) || undefined}
             aria-expanded={whole}
             aria-controls={id}
             onClick={() => setWhole(!whole)}
