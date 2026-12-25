@@ -134,6 +134,12 @@ export const shots: Shot[] = [
   },
   { name: 'place-no-country', path: '/place/too-large' },
   { name: 'place-no-weather', path: '/place/no-weather' },
+  ...['queued', 'limit', 'failed'].flatMap((state): Shot[] => [
+    { name: `reason-place-${state}`, path: `/place/no-weather-${state}` },
+    { name: `reason-some-${state}`, path: ask(`some weather ${state}`) },
+    { name: `reason-none-${state}`, path: ask(`no weather ${state}`) },
+    { name: `reason-written-${state}`, path: `/answer?id=ans_written_${state}` },
+  ]),
   { name: 'place-unknown', path: '/place/atlantis' },
   { name: 'changes', path: '/changes' },
   {

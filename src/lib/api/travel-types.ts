@@ -43,6 +43,9 @@ export type ApiClimate = {
 
 export type ApiClimateStatus = 'ok' | 'no_location' | 'unavailable'
 
+/** Why a place is `unavailable`. */
+export type ApiClimateReason = 'queued' | 'daily_limit' | 'failed'
+
 export type ApiAdvisoryStatus =
   'ok' | 'domestic' | 'no_country' | 'none_found' | 'unavailable'
 
@@ -71,6 +74,10 @@ export type ApiPlace = {
   revised_at: string
   climate: ApiClimate | null
   climate_status: ApiClimateStatus
+  /** Missing in answers and trips from before 25 December 2026. */
+  climate_reason?: ApiClimateReason | null
+  /** When the source's daily allowance starts again. Only for `daily_limit`. */
+  climate_retry_at?: string | null
   advisory: ApiAdvisory | null
   advisory_status: ApiAdvisoryStatus
 }

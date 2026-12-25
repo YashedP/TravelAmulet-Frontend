@@ -1693,6 +1693,83 @@ test('a place without weather looks again when asked', async ({ page }) => {
   }
 })
 
+test('a place says why its weather is missing, and offers only what can work @phone', async ({
+  page,
+}) => {
+  const status = page.locator('.ta-notice [role="status"]')
+  const look = page.getByRole('button', { name: 'Look again' })
+  await page.goto('/place/no-weather-queued')
+  await expect(status).toHaveText(/^It is on its way\./)
+  await look.click()
+  await expect(status).toHaveText(/^It is still on its way\./)
+  await page.goto('/place/no-weather-failed')
+  await expect(status).toHaveText(/^We could not read it/)
+  await look.click()
+  await expect(status).toHaveText(/^We still could not read it\./)
+  await page.goto('/place/no-weather-limit')
+  await expect(status).toContainText('is used up. It resets at')
+  await expect(look).toHaveCount(0)
+  // a limit that is over is no reason any more
+  await page.goto('/place/no-weather-over')
+  await expect(status).toHaveText(/^It usually comes within a minute/)
+  await expect(look).toBeVisible()
+})
+
+test('another reason after looking again moves nothing below it @phone', async ({
+  page,
+}) => {
+  const status = page.locator('.ta-notice [role="status"]')
+  for (const [state, said] of [
+    ['limit', /is used up\./],
+    ['failed', /^We still could not read it\./],
+  ] as const) {
+    await openReady(page, `/place/then-${state}-${randomUUID()}`)
+    const below = page.locator('.ta-notice + *')
+    const before = await bounds(below)
+    await page.getByRole('button', { name: 'Look again' }).click()
+    await expect(status).toHaveText(said)
+    expect(await bounds(below)).toEqual(before)
+    // where the button is gone, the focus is on what came instead of it
+    await expect(
+      state === 'limit'
+        ? status
+        : page.getByRole('button', { name: 'Look again' }),
+    ).toBeFocused()
+  }
+})
+
+test.describe('missing weather, far from the server’s time zone', () => {
+  test.use({ timezoneId: 'Asia/Kolkata' })
+  test('every kind of answer gives the reason, with the reset in local time', async ({
+    page,
+  }) => {
+    const used = /allowance from the free weather source is used up/
+    await page.goto('/place/no-weather-limit')
+    await expect(page.getByText(used)).toContainText(/resets at 5:30\sAM\./)
+    for (const [kind, count] of [
+      ['some', 2],
+      ['written', 2],
+      ['no', 1],
+    ] as const) {
+      await openReady(page, kept(`${kind}_limit`))
+      const limit = page.getByText(used)
+      await expect(limit).toHaveCount(count)
+      await expect(limit.first()).toContainText(/until 5:30\sAM\./)
+      await openReady(page, kept(`${kind}_queued`))
+      await expect(page.getByText(/Look on .+ in a minute\./)).toHaveCount(
+        count,
+      )
+      await openReady(page, kept(`${kind}_failed`))
+      await expect(page.getByText(/We could not read it\./)).toHaveCount(count)
+      // written before the reset, and read after it
+      await openReady(page, kept(`${kind}_over`))
+      await expect(
+        page.getByText(/^No weather for th(is place|ese places) yet\.$/),
+      ).toHaveCount(count)
+    }
+  })
+})
+
 test('every page fits every width', async ({ page }) => {
   test.setTimeout(120_000)
   await mockTrips(page)

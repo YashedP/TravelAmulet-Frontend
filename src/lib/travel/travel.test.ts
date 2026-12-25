@@ -19,6 +19,7 @@ import {
   shortName,
   stepsAbove,
 } from './format'
+import { whyNoneHasWeather, whyNoWeather } from './no-weather'
 import {
   firstSentence,
   introduction,
@@ -316,6 +317,36 @@ test('a town is named only when it is not the place itself', () => {
   expect(climateSpot(place)).toBe('La Libertad')
   expect(climateSpot({ ...place, name: 'La Libertad' })).toBeUndefined()
   expect(climateSpot({ ...place, climate: null })).toBeUndefined()
+})
+
+test('missing weather has the API’s reason, and a limit only until it is over', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z')
+  const resets = '2026-12-26T00:00:00Z'
+  const place = (climate_reason?: unknown, climate_retry_at?: string) =>
+    ({
+      climate_status: 'unavailable',
+      climate_reason,
+      climate_retry_at,
+    }) as Parameters<typeof whyNoWeather>[0]
+  const limited = place('daily_limit', resets)
+  expect(whyNoWeather(limited, now)).toEqual({ reason: 'daily_limit', resets })
+  expect(whyNoWeather(limited, Date.parse(resets)).reason).toBe('unknown')
+  expect(whyNoWeather(place('daily_limit'), now)).toEqual({
+    reason: 'daily_limit',
+  })
+  expect(whyNoWeather(place('queued'), now).reason).toBe('queued')
+  expect(whyNoWeather(place('failed'), now).reason).toBe('failed')
+  expect(whyNoWeather(place('a new one'), now).reason).toBe('failed')
+  expect(whyNoWeather(place(), now).reason).toBe('unknown')
+
+  const all = (...places: ReturnType<typeof place>[]) =>
+    whyNoneHasWeather(places, now).reason
+  expect(all(place('queued'), place('queued'))).toBe('queued')
+  expect(all(place('queued'), place('failed'))).toBe('unknown')
+  expect(all(place('queued'), limited)).toBe('daily_limit')
+  expect(
+    all({ ...place(), climate_status: 'no_location' }, place('failed')),
+  ).toBe('failed')
 })
 
 test('an answer’s age and its link’s last day are said in the reader’s own time', () => {

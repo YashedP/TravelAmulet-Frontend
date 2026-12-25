@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 
 import type { ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
 import {
@@ -29,6 +29,7 @@ import {
   MonthTrack,
   type MonthControl,
 } from './months'
+import { NoWeatherYet } from './no-weather'
 import { Notice } from './notice'
 import {
   AlsoFound,
@@ -106,7 +107,7 @@ export function PlacePage({
           It is too large for one set of numbers. Its towns have their own.
         </Notice>
       ) : (
-        <NoWeatherYet onLook={() => setLooked(true)} />
+        <NoWeatherYet place={place} onLook={() => setLooked(true)} />
       )}
       {!place.climate && within}
       <FoundPassages passages={found.passages} />
@@ -158,42 +159,6 @@ function Above({
         ))}
       </ol>
     </nav>
-  )
-}
-
-/** The visit puts the place on a list, which is read in the background. */
-function NoWeatherYet({ onLook }: { onLook: () => void }) {
-  const router = useRouter()
-  const [looking, look] = useTransition()
-  const [again, setAgain] = useState(false)
-  return (
-    <Notice
-      title="No weather for this place yet."
-      action={
-        <button
-          type="button"
-          className="ta-back"
-          // not `disabled`: that would take the focus away
-          aria-disabled={looking}
-          onClick={(event) => {
-            if (looking) return
-            // Safari does not focus a button that is pressed
-            event.currentTarget.focus()
-            setAgain(true)
-            onLook()
-            look(() => router.refresh())
-          }}
-        >
-          Look again
-        </button>
-      }
-    >
-      <span role="status">
-        {again && !looking
-          ? 'Still nothing. On a busy day it can take until tomorrow.'
-          : 'It usually comes within a minute. On a busy day it can take until tomorrow.'}
-      </span>
-    </Notice>
   )
 }
 
