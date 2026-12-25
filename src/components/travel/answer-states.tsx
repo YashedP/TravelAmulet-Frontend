@@ -38,33 +38,44 @@ export function AnswerLoading({ question }: { question?: string }) {
   )
 }
 
+/** What went wrong, by the API's code. Only a broken connection is called one. */
+const failures: Record<string, { title: string; advice?: string }> = {
+  answer_cut_off: {
+    title: 'The connection broke before any place was found.',
+  },
+  search_timeout: {
+    title: 'The search took too long.',
+    advice: 'Trying again usually works.',
+  },
+  search_unavailable: { title: 'Search does not work right now.' },
+  internal_error: { title: 'Something went wrong on our side.' },
+}
+
 export function AnswerError({
   question,
-  cutOff = false,
+  code = '',
   retry,
 }: {
   question?: string
-  /** The connection broke, rather than the search. */
-  cutOff?: boolean
+  code?: string
   retry: () => void
 }) {
+  const { title, advice } = failures[code] ?? {
+    title: 'The answer could not be loaded.',
+  }
   return (
     <>
       <h1 className="ta-question">{question ?? 'Something went wrong'}</h1>
       <Notice
         alert
-        title={
-          cutOff
-            ? 'The connection broke before any place was found.'
-            : 'The answer could not be loaded.'
-        }
+        title={title}
         action={
           <button type="button" className="ta-button" onClick={retry}>
             Try again
           </button>
         }
       >
-        {question && 'Your question is still here.'}
+        {advice ?? (question && 'Your question is still here.')}
       </Notice>
     </>
   )

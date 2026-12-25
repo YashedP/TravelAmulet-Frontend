@@ -32,6 +32,16 @@ const named = (answer: ApiAnswer, question: string, id: string) => ({
 
 type Step = ApiAnswerEvent | 'break' | 'hold'
 
+const tooSlow = (): Step => ({
+  event: 'error',
+  data: {
+    code: 'search_timeout',
+    title: 'Search took too long',
+    status: 503,
+    counted: false,
+  },
+})
+
 /** Questions that end in a state of their own, by their exact words. */
 const scenarios: Record<string, () => Step[]> = {
   // a real reply of 23 December 2026, with climate missing everywhere
@@ -156,6 +166,19 @@ const scenarios: Record<string, () => Step[]> = {
       data: { code: 'internal_error', title: 'Failed', status: 500 },
     },
   ],
+  // nothing could be shown, and the API says why
+  'slow twice': () => [tooSlow()],
+  'our fault': () => [
+    {
+      event: 'error',
+      data: {
+        code: 'internal_error',
+        title: 'Failed',
+        status: 500,
+        counted: false,
+      },
+    },
+  ],
   'answered before': () =>
     apiEvents({
       ...named(apiAnswer(sample('aurora')), 'answered before', 'ans_before'),
@@ -217,9 +240,20 @@ async function ask(request: IncomingMessage, response: ServerResponse) {
         },
       })
   }
+  // the first try is too slow, and the next finds places
+  if (question.startsWith('slow once') && !slowBefore.has(question)) {
+    slowBefore.add(question)
+    return void stream(response, [tooSlow()])
+  }
   const known = allAnswers.find((answer) => answer.question === question)
   const steps: Step[] =
     scenarios[question]?.() ?? apiEvents(apiAnswer(known ?? sample('climbing')))
+  await stream(response, steps)
+}
+const tooMany = new Set<string>()
+const slowBefore = new Set<string>()
+
+async function stream(response: ServerResponse, steps: Step[]) {
   response.writeHead(200, {
     'content-type': 'text/event-stream',
     'cache-control': 'no-store',
@@ -235,7 +269,6 @@ async function ask(request: IncomingMessage, response: ServerResponse) {
   }
   response.end()
 }
-const tooMany = new Set<string>()
 
 function read(url: URL): unknown {
   const [, , kind, id] = url.pathname.split('/')

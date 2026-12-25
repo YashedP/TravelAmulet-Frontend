@@ -151,6 +151,15 @@ export type ApiAnswer = ApiAnswerHead &
     claims: ApiClaim[]
   }
 
+/** Why nothing could be shown: `search_timeout`, `search_unavailable`, or another. */
+export type ApiAnswerError = {
+  code: string
+  title: string
+  status: number
+  /** False when the question was given back to the visitor's allowance. */
+  counted?: boolean
+}
+
 /** The stream of `POST /v1/answers`, in the order it is sent. */
 export type ApiAnswerEvent =
   | { event: 'answer'; data: ApiAnswerHead }
@@ -169,7 +178,7 @@ export type ApiAnswerEvent =
       }
     }
   | { event: 'done'; data: ApiAnswerEnd }
-  | { event: 'error'; data: { code: string; title: string; status: number } }
+  | { event: 'error'; data: ApiAnswerError }
 
 export type ApiChange = {
   id: string
