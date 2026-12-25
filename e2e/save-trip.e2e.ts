@@ -250,6 +250,118 @@ test('an address alone never writes to an account', async ({ page }) => {
   expect(saves(calls)).toBe(1)
 })
 
+test.describe('through Google, which leaves the site', () => {
+  /** The API's half: it signs in and gives the answer's id back. */
+  async function mockGoogle(page: Page, named = true) {
+    const state = await mockSignIn(page, named)
+    const config = {
+      ...guestSession.public_config,
+      google_oauth_enabled: true,
+    }
+    await page.route(`${apiOrigin}/v1/session`, (route) =>
+      route.fulfill({
+        headers,
+        json: {
+          ...(state.signedIn ? authenticatedSession : guestSession),
+          requires_onboarding: state.signedIn && !state.named,
+          public_config: config,
+        },
+      }),
+    )
+    const started: string[] = []
+    await page.route(`${apiOrigin}/auth/google**`, (route) => {
+      const { search, searchParams } = new URL(route.request().url())
+      started.push(search)
+      state.signedIn = true
+      const back = `${appOrigin}${complete(searchParams.get('save'))}`
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(back)})</script>`,
+      })
+    })
+    return { state, started }
+  }
+  const complete = (save: string | null) =>
+    `/auth/complete?auth=oauth${save ? `&save=${save}` : ''}`
+  const google = (page: Page) =>
+    page.getByRole('link', { name: 'Continue with Google' })
+  const notSaved = async (page: Page, calls: string[]) => {
+    await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+    await expect(page.getByRole('button', { name: 'Save trip' })).toBeVisible()
+    expect(saves(calls)).toBe(0)
+  }
+
+  test('the answer is saved once', async ({ page }) => {
+    const { started } = await mockGoogle(page)
+    const calls = await mockTrips(page)
+    await page.goto('/auth?save=ans_lakes')
+    await google(page).click()
+    await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+    await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+    expect(started).toEqual(['?save=ans_lakes'])
+    expect(saves(calls)).toBe(1)
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+  })
+
+  test('a new account saves it when the name is given', async ({ page }) => {
+    await mockGoogle(page, false)
+    const calls = await mockTrips(page)
+    await page.goto('/auth?save=ans_lakes')
+    await google(page).click()
+    await expect(page).toHaveURL(/\/auth\/onboarding\?save=ans_lakes$/)
+    await page.getByLabel('Name', { exact: true }).fill('Robin')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+    expect(saves(calls)).toBe(1)
+  })
+
+  test('a crafted address does not write to an account that is signed in', async ({
+    page,
+  }) => {
+    const { state } = await mockGoogle(page)
+    state.signedIn = true
+    const calls = await mockTrips(page)
+    await page.goto(complete('ans_lakes'))
+    await notSaved(page, calls)
+  })
+
+  test('a crafted start of the sign-in does not either', async ({ page }) => {
+    // the provider may ask nothing, so one press on somebody's link ends here
+    const { started } = await mockGoogle(page)
+    const calls = await mockTrips(page)
+    await page.goto(`${apiOrigin}/auth/google?save=ans_lakes`)
+    await notSaved(page, calls)
+    expect(started).toHaveLength(1)
+  })
+
+  test('nor with a new account, whose first name would save it', async ({
+    page,
+  }) => {
+    await mockGoogle(page, false)
+    await mockTrips(page)
+    await page.goto(`${apiOrigin}/auth/google?save=ans_lakes`)
+    await expect(page).toHaveURL(/\/auth\/onboarding$/)
+  })
+
+  test('nor after a sign-in for another answer was left', async ({ page }) => {
+    const { state } = await mockGoogle(page)
+    const calls = await mockTrips(page)
+    await page.goto('/auth?save=ans_climbing')
+    await page.route(`${apiOrigin}/auth/google**`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'Choose an account' }),
+    )
+    await google(page).click()
+    await expect(page.getByText('Choose an account')).toBeVisible()
+    state.signedIn = true
+    await page.goto(complete('ans_lakes'))
+    await notSaved(page, calls)
+    // and what was left over is used up
+    await page.goto(complete('ans_climbing'))
+    await expect(page.getByRole('button', { name: 'Save trip' })).toBeVisible()
+    expect(saves(calls)).toBe(0)
+  })
+})
+
 test.describe('what could not be saved after signing in says why', () => {
   const signInFor = async (page: Page, id: string) => {
     await page.goto(`/auth?save=${id}`)
