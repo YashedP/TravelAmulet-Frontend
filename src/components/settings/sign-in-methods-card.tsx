@@ -142,8 +142,7 @@ export function SignInMethodsCard({
               <TriangleAlert aria-hidden="true" />
               <AlertTitle>Sign-in methods could not be loaded</AlertTitle>
               <AlertDescription>
-                Refresh this section before changing password or connected
-                identity settings.
+                They have to be read before you can change them.
               </AlertDescription>
               <Button
                 type="button"

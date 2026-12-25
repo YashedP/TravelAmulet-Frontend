@@ -161,7 +161,7 @@ function Above({
   )
 }
 
-/** This visit made the API ask for the weather, so a minute later it is there. */
+/** The visit puts the place on a list, which is read in the background. */
 function NoWeatherYet({ onLook }: { onLook: () => void }) {
   const router = useRouter()
   const [looking, look] = useTransition()

@@ -820,8 +820,14 @@ test('a long search says so once, and a kept answer is not searched', async ({
   await expect(status).toHaveText(
     'Still searching. This can take a few seconds.',
   )
+  // another question starts to wait from the beginning
+  await page.getByRole('button', { name: 'Change question' }).click()
+  await page.getByLabel('Your question').fill('one place')
+  await page.keyboard.press('Enter')
+  await expect(h1(page)).toHaveText('one place')
+  await expect(status).toHaveText('Searching the travel guide')
   release()
-  await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+  await expect(page.locator('.ta-matches > li')).toHaveCount(1)
   await page.route(`${apiOrigin}/v1/answers/*`, () => {})
   await page.goto(kept('climbing'))
   await expect(status).toHaveText('Loading the answer')

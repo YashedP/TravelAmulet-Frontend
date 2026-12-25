@@ -75,7 +75,7 @@ export function RecentAuthCompleteState({
         <Mail aria-hidden="true" />
         <AlertTitle>Finishing identity confirmation</AlertTitle>
         <AlertDescription>
-          Checking your session and returning you to the right place...
+          Checking your session and returning you to the right place.
         </AlertDescription>
       </Alert>
       <div aria-label="Finishing identity confirmation" className="bars">

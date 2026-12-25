@@ -75,17 +75,17 @@ function useFocusOnQuestion(question: string | undefined, settled: boolean) {
   })
 }
 
-/** Whether this question has been searched for longer than usual. */
-function useSlow(waiting: boolean) {
+/** Whether the question being searched for takes longer than usual. */
+function useSlow(question: string | undefined) {
   const [slow, setSlow] = useState(false)
   useEffect(() => {
-    if (!waiting) return
+    if (question === undefined) return
     const timer = setTimeout(() => setSlow(true), slowAfter)
     return () => {
       clearTimeout(timer)
       setSlow(false)
     }
-  }, [waiting])
+  }, [question])
   return slow
 }
 
@@ -114,7 +114,9 @@ function useAnswerOf(
   })
   const { data: view, error, refetch } = asking ? asked : kept
   const slow = useSlow(
-    asking && asked.isFetching && (!view || view.stage === 'searching'),
+    asking && asked.isFetching && (!view || view.stage === 'searching')
+      ? question
+      : undefined,
   )
   const client = useQueryClient()
   const router = useRouter()

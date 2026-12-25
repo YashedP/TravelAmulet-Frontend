@@ -350,7 +350,10 @@ function fallbackProblem(status: number, statusText: string): ProblemDetails {
     type: 'about:blank',
     title: statusText || 'Request failed',
     status,
-    detail: 'Something went wrong on our side. Try again.',
+    detail:
+      status >= 500
+        ? 'Something went wrong on our side. Try again.'
+        : 'Our server did not accept this. Try again later.',
     code: 'request_failed',
   }
 }
