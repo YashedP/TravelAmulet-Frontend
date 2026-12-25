@@ -256,8 +256,9 @@ function ClimateChart({
   const facts = climateFacts(climate)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    // the button took the focus with it, unless the reader had moved on
-    if (arrived && document.activeElement === document.body)
+    // the button took the focus with it, unless the reader had moved on; some
+    // browsers give a press on a button to <main> instead
+    if (arrived && document.activeElement?.matches('body, main'))
       heading.current?.focus({ preventScroll: true })
   }, [arrived])
   return (
