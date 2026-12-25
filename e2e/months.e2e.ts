@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-app.fixture'
-import { bounds, isPhone, touch, openAnswer } from './helpers'
+import { bounds, isPhone, touch, openReady } from './helpers'
 
 const written = '/answer?id=ans_climbing'
 const search = `/answer?${new URLSearchParams({ q: 'model away' })}`
@@ -49,7 +49,7 @@ test('a swipe that starts on a year scrolls the page and chooses nothing @phone'
 }, testInfo) => {
   test.skip(!isPhone(testInfo), 'needs a touch screen')
   for (const path of ['/', search, written, place]) {
-    await page.goto(path)
+    await openReady(page, path)
     await expect(year(page)).toBeVisible()
     const before = await month(page).textContent()
     const rows = await order(page)
@@ -96,7 +96,7 @@ test('a finger taps a month, and a sideways drag chooses on release @phone', asy
 test('a mouse follows the same rule, and may let go outside the year', async ({
   page,
 }) => {
-  await openAnswer(page, written)
+  await openReady(page, written)
   await expect(month(page)).toHaveText('February')
   const from = await middleOf(page, 3)
   // a press alone, or a move down the page, is not a choice
@@ -182,7 +182,7 @@ for (const [name, path] of Object.entries({
   test(`the stepper stays under the pointer: ${name} @phone`, async ({
     page,
   }) => {
-    await page.goto(path)
+    await openReady(page, path)
     const next = page.getByRole('button', { name: 'Next month' })
     await next.scrollIntoViewIfNeeded()
     const box = await bounds(next)
@@ -197,7 +197,7 @@ for (const [name, path] of Object.entries({
 test('the way back to the asked month returns the focus @phone', async ({
   page,
 }) => {
-  await openAnswer(page, '/answer?id=ans_aurora')
+  await openReady(page, '/answer?id=ans_aurora')
   const status = page.locator('p[role="status"]')
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(status).toContainText('Temperatures are for January.')

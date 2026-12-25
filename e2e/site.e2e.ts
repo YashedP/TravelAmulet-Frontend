@@ -16,7 +16,7 @@ import {
   corsHeaders,
   expectNoDocumentOverflow,
   isPhone,
-  openAnswer,
+  openReady,
 } from './helpers'
 import { longQuestion } from './travel-api'
 import { mockTrips } from './trips-api'
@@ -109,7 +109,7 @@ test('the needs stand in the order of the question, all of them in view @phone',
   page,
 }, testInfo) => {
   test.skip(!isPhone(testInfo), 'only a narrow window has the buttons')
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   const needs = page.locator('.ta-criteria button')
   await expect(needs).toHaveText([
     'Warm in February',
@@ -125,7 +125,7 @@ test('a narrow answer compares one criterion for every place @phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   const shown = page.locator('.ta-need[data-shown]:visible')
   await expect(shown).toHaveCount(5)
   await expect(page.locator('.ta-strip:visible')).toHaveCount(5)
@@ -708,7 +708,7 @@ test('a browser that will not copy shows the address, selected', async ({
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined })
   })
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   await page.getByRole('button', { name: 'Copy link' }).click()
   const field = page.getByLabel('Link to this answer')
   await expect(field).toBeFocused()
@@ -886,7 +886,7 @@ test.describe('in another time zone than the server', () => {
     page,
   }) => {
     // a page that React had to draw again would say so in the console
-    await openAnswer(page, '/answer?id=ans_limit')
+    await openReady(page, '/answer?id=ans_limit')
     const local = new Date('2026-12-24T00:00:00Z').toLocaleTimeString('en', {
       timeZone: 'Pacific/Kiritimati',
       hour: 'numeric',
@@ -1036,7 +1036,7 @@ test('a long question is folded, and the first place is on the first screen @pho
 test('the source opens and closes from the keyboard @phone', async ({
   page,
 }, testInfo) => {
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   const claim = page
     .locator('.ta-lead')
     .getByRole('link', { name: 'over seven hundred bolted routes' })
@@ -1062,7 +1062,7 @@ test('the source opens and closes from the keyboard @phone', async ({
 test('on a wide window Tab goes on past the open source, and Escape still closes it', async ({
   page,
 }) => {
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   const claims = page.locator('.ta-lead a')
   await claims.nth(1).press('Enter')
   const source = page.getByRole('dialog')
@@ -1088,7 +1088,7 @@ test('an open source never covers the sentence it belongs to', async ({
   await page.setViewportSize({ width: 1440, height: 900 })
   // the panel's place, without its way there
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   const source = page.getByRole('dialog')
   const claims = page.locator('.ta-lead a, .ta-row .ta-claim')
   await expect(claims.first()).toBeVisible()
@@ -1133,7 +1133,7 @@ test('the first Tab offers to skip to the content', async ({ page }) => {
 test('choosing a month changes the question, and the home page’s order', async ({
   page,
 }) => {
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'warm in March',
@@ -1163,7 +1163,7 @@ test('choosing a month changes the question, and the home page’s order', async
 test('a question without a month shows the whole year until one is chosen', async ({
   page,
 }) => {
-  await openAnswer(page, kept('aurora'))
+  await openReady(page, kept('aurora'))
   await expect(
     page.getByText(/Days from \d+°F in \w+ to 64°F in July/),
   ).toBeVisible()
@@ -1175,7 +1175,7 @@ test('a question without a month shows the whole year until one is chosen', asyn
 })
 
 test('countries say where their climate was read', async ({ page }) => {
-  await openAnswer(page, kept('surf'))
+  await openReady(page, kept('surf'))
   await expect(page.getByText('July at La Libertad:')).toBeVisible()
   await expect(page.getByText('July at Santa Catalina:')).toBeVisible()
 })
@@ -1202,7 +1202,7 @@ test('a larger place names the town of its weather in the heading, and introduce
 test('an answer opened by its id names the tab after its question', async ({
   page,
 }) => {
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   await expect(page).toHaveTitle(`${question} | TravelAmulet`)
 })
 
@@ -1210,7 +1210,7 @@ test('a trip is saved, opened, named, removed and put back @phone', async ({
   page,
 }) => {
   const calls = await mockTrips(page)
-  await openAnswer(page, kept('lakes'))
+  await openReady(page, kept('lakes'))
   await page.getByRole('button', { name: 'Save trip' }).click()
   await page.getByRole('link', { name: 'See saved trips' }).click()
   await expect(page).toHaveURL(/\/app\/trips$/)
@@ -1278,7 +1278,7 @@ test('trips that cannot be saved, read or changed say why', async ({
         : route.fallback(),
     )
   await refuse('/v1/trips', 'POST', 409, 'trip_limit_reached')
-  await openAnswer(page, kept('lakes'))
+  await openReady(page, kept('lakes'))
   await page.getByRole('button', { name: 'Save trip' }).click()
   await expect(page.getByText(/^You have 100 saved trips/)).toBeVisible()
 
@@ -1320,7 +1320,7 @@ test('signed out, saving leads to sign-in and trips stay closed', async ({
   page,
 }) => {
   await asGuest(page)
-  await openAnswer(page, kept('lakes'))
+  await openReady(page, kept('lakes'))
   await page.getByRole('link', { name: 'Sign in to save' }).click()
   await expect(page).toHaveURL(/\/auth\?save=ans_lakes$/)
   await page.goto('/app/trips')
@@ -1422,7 +1422,7 @@ test('a failed session read leaves the product usable and asks once', async ({
       json: {},
     })
   })
-  await openAnswer(page, kept('climbing'))
+  await openReady(page, kept('climbing'))
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
   // nobody knows whether sign-in works, so nothing leads to it
   await expect(page.locator('a[href^="/auth"], a[href^="/app"]')).toHaveCount(0)

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { apiTrips } from '../src/fixtures/travel/api-example'
 
 import { expect, test } from './authenticated-app.fixture'
-import { openAnswer } from './helpers'
+import { openReady } from './helpers'
 import { mockTrips } from './trips-api'
 
 /** Counts every animation and transition that starts, whatever starts it. */
@@ -41,7 +41,7 @@ test('closing a source gives the focus back at once, and the panel goes @phone',
       document.head.append(style)
     }),
   )
-  await openAnswer(page, '/answer?id=ans_climbing')
+  await openReady(page, '/answer?id=ans_climbing')
   const claim = page.locator('.ta-find .ta-claim:visible').first()
   const panel = page.locator('.ta-source')
   await claim.focus()

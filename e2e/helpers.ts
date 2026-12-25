@@ -14,12 +14,14 @@ export async function openPage(page: Page, path: string) {
 }
 
 /**
- * Opens a finished answer and waits until its controls work. It can be read
- * before the script is here; the line about its age is the browser's own.
+ * Opens a page, and waits until its controls work when it is a finished
+ * answer: that can be read before the script is here, and the line about its
+ * age is the browser's own.
  */
-export async function openAnswer(page: Page, path: string) {
+export async function openReady(page: Page, path: string) {
   await page.goto(path)
-  await expect(page.locator('.ta-age')).not.toBeEmpty()
+  if (path.startsWith('/answer?id='))
+    await expect(page.locator('.ta-age')).not.toBeEmpty()
 }
 
 /**
