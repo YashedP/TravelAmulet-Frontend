@@ -2278,6 +2278,9 @@ seconds. What is older is a selection, and the page says so where it begins. `co
 `null` while there are no live edits. An article can be there more than once. The page opens
 with the newest one and how fast it was.
 
+How it works reads the same list for one live line, and waits at most one second for it. The line is
+left out when there is no reply, or no edit from the last day.
+
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
 - `searchable_at` less `edited_at` is how long the edit took to be searchable. `null` for what did not
   come from the live feed: the page then tells no delay.

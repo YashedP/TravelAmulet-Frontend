@@ -3,6 +3,7 @@ import 'server-only'
 import { cache } from 'react'
 
 import { apiPaths } from '@/config/paths'
+import { newestOf } from '@/lib/travel/changes'
 import { exampleOf } from '@/lib/travel/example'
 
 import { contentGet } from './content'
@@ -49,10 +50,23 @@ export async function getAnswer(id: string) {
   }
 }
 
-export function getChanges() {
+export function getChanges(timeoutMs?: number) {
   return contentGet<ApiChangeList>(
     `${apiPaths.changes}?limit=${changesPageSize}`,
+    { timeoutMs },
   )
+}
+
+/** One line of How it works, which does not wait long for it. */
+const newestTimeoutMs = 1000
+
+/** The newest edit in search, or nothing when there is no answer or no news. */
+export async function getNewestChange() {
+  try {
+    return newestOf((await getChanges(newestTimeoutMs)).items)
+  } catch {
+    return undefined
+  }
 }
 
 export async function getFeaturedPlaces() {

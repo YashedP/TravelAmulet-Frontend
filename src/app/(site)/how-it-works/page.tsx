@@ -1,5 +1,8 @@
+import { connection } from 'next/server'
+
 import { HowItWorks } from '@/components/travel/how-it-works'
 import { frontendPaths } from '@/config/paths'
+import { getNewestChange } from '@/lib/api/travel-server'
 import { buildPageMetadata } from '@/lib/metadata'
 
 export const metadata = buildPageMetadata({
@@ -9,6 +12,8 @@ export const metadata = buildPageMetadata({
   path: frontendPaths.how,
 })
 
-export default function HowItWorksPage() {
-  return <HowItWorks />
+export default async function HowItWorksPage() {
+  // one line of it is live
+  await connection()
+  return <HowItWorks newest={await getNewestChange()} />
 }

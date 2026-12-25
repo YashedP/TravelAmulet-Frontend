@@ -129,6 +129,7 @@
     .ta-own-words a,
     :is(.ta-real, .ta-also) h3 a,
     .ta-real-foot a,
+    :is(.ta-live, .ta-code, .ta-proof) a,
     .ta-level
   ) {
   --reach: calc((var(--ta-target) - 1.15em) / 2);
@@ -1517,6 +1518,32 @@
   align-items: center;
   min-height: var(--ta-target);
 }
+.ta-live,
+.ta-code {
+  max-width: var(--ta-measure);
+  margin-top: var(--ta-s-12);
+}
+/* three measured numbers, each with its limits in the same breath */
+.ta-proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ta-s-24) var(--ta-s-48);
+  margin-top: var(--ta-s-32);
+  padding: var(--ta-s-24);
+  border-radius: var(--ta-r-panel);
+  background: var(--ta-panel);
+}
+.ta-proof li {
+  display: grid;
+  align-content: space-between;
+  gap: var(--ta-s-8);
+}
+.ta-proof b {
+  display: block;
+  margin-bottom: var(--ta-s-4);
+  font: var(--ta-w-head) var(--ta-t-title) / var(--ta-l-display) var(--ta-head);
+  letter-spacing: -0.028em;
+}
 .ta-now {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1850,9 +1877,16 @@
   .ta .ta-top .ta-wide {
     display: none;
   }
-  .ta-now,
-  .ta-steps {
+  .ta-now {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ta-proof {
+    margin-inline: calc(-1 * var(--ta-s-8));
+    padding: var(--ta-s-16);
+    gap: var(--ta-s-24);
+  }
+  .ta-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ta-now {
     margin-inline: calc(-1 * var(--ta-s-8));
@@ -1864,11 +1898,9 @@
   .ta-steps > li {
     padding: var(--ta-s-16) var(--ta-s-16) var(--ta-s-16);
   }
-  .ta-steps > li + li::before {
-    content: '\2193' / '';
-    top: -32px;
-    left: 16px;
-    width: auto;
+  /* an arrow between two that stand side by side */
+  .ta-steps > li:nth-child(odd)::before {
+    content: none;
   }
   .ta-measured,
   .ta-measured tbody,
@@ -2004,6 +2036,36 @@
   }
 }
 @media (max-width: 639px) {
+  .ta-proof {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--ta-s-24);
+  }
+  .ta-proof li + li {
+    padding-top: var(--ta-s-24);
+    border-top: 1px solid var(--ta-rule);
+  }
+  /* one card with a row for each step */
+  .ta-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-radius: var(--ta-r-panel);
+    background: var(--ta-panel);
+  }
+  .ta-steps-later {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--ta-line);
+  }
+  .ta-steps > li {
+    background: none;
+    box-shadow: none;
+  }
+  .ta-steps > li + li {
+    border-top: 1px solid var(--ta-rule);
+    border-radius: 0;
+  }
+  .ta-steps > li + li::before {
+    content: none;
+  }
   .ta-phone {
     display: block;
   }
