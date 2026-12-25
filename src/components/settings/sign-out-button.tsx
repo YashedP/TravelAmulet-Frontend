@@ -12,6 +12,7 @@ import {
   signOutBrowserSession,
   useBrowserSessionCsrf,
 } from '@/lib/api/session'
+import { sayFarewell } from '@/lib/auth/farewell'
 import type { SessionResponse } from '@/lib/api/types'
 
 export function SignOutButton({ session }: { session: SessionResponse }) {
@@ -21,8 +22,9 @@ export function SignOutButton({ session }: { session: SessionResponse }) {
   const signOut = useMutation({
     mutationFn: () => signOutBrowserSession(queryClient),
     onSuccess: async () => {
+      sayFarewell('signed-out')
       await clearAuthenticatedSession(queryClient)
-      router.replace(frontendPaths.auth)
+      router.replace(frontendPaths.home)
       router.refresh()
     },
     onError: (error) => {

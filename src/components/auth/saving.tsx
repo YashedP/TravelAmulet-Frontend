@@ -33,7 +33,7 @@ export const useSaving = () => use(SavingContext).save
 export function useSignInTitle() {
   const { save, trips } = use(SavingContext)
   if (save) return 'Sign in to save this trip'
-  return trips ? 'Sign in to see your saved trips' : 'Welcome'
+  return trips ? 'Sign in to see your saved trips' : 'Sign in'
 }
 
 /** Links between the sign-in pages, which keep what the visitor came for. */

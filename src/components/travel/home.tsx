@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { Ask } from './ask'
 import { RecentChanges } from './changes'
 import { ExampleAnswer } from './example-answer'
+import { Goodbye } from './goodbye'
 import { Questions } from './questions'
 import { Warmest } from './warmest'
 
@@ -31,6 +32,7 @@ export function Home({
   const year = places.length > 0 && <Warmest places={places} start={month} />
   return (
     <>
+      <Goodbye />
       <div
         className={cn(
           'ta-home',

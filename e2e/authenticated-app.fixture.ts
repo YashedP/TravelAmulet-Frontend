@@ -247,13 +247,6 @@ export async function fulfillAPIRequest(route: Route) {
         total_count: filteredAPIKeys.length,
         page_start: 0,
       })
-    case '/v1/account/avatar':
-      await route.fulfill({
-        status: 200,
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"/>',
-      })
-      return true
     default:
       return false
   }

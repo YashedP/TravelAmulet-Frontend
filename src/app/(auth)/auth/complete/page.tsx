@@ -1,6 +1,8 @@
 import { AuthCompleteState } from '@/components/auth/auth-complete-state'
+import { AuthErrorState } from '@/components/auth/auth-error-state'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { frontendPaths } from '@/config/paths'
+import { isAuthCompleteResult } from '@/lib/auth/outcomes'
 import { buildPageMetadata } from '@/lib/metadata'
 import { firstQueryValue } from '@/lib/url/search-params'
 
@@ -12,8 +14,8 @@ type AuthCompletePageProps = {
 }
 
 export const metadata = buildPageMetadata({
-  title: 'Completing Authentication',
-  description: 'Finishing authentication.',
+  title: 'Finishing sign-in',
+  description: 'Taking you to the right place.',
   path: frontendPaths.authComplete,
 })
 
@@ -24,16 +26,12 @@ export default async function AuthCompletePage({
   const auth = firstQueryValue(query.auth)
   const authError = firstQueryValue(query.auth_error)
 
+  if (authError || !isAuthCompleteResult(auth))
+    return <AuthErrorState code={authError} />
+
   return (
-    <AuthShell
-      title={authError ? 'Authentication failed' : 'Finishing sign in'}
-      subtitle={
-        authError
-          ? 'The request could not be completed'
-          : 'Taking you to the right place'
-      }
-    >
-      <AuthCompleteState auth={auth} authError={authError} />
+    <AuthShell title="Finishing sign-in">
+      <AuthCompleteState auth={auth} />
     </AuthShell>
   )
 }

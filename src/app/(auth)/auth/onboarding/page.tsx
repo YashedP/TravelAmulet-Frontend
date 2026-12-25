@@ -5,15 +5,15 @@ import { frontendPaths } from '@/config/paths'
 import { buildPageMetadata } from '@/lib/metadata'
 
 export const metadata = buildPageMetadata({
-  title: 'Onboarding',
-  description: 'Finish setting up your TravelAmulet profile.',
+  title: 'What should we call you?',
+  description: 'Choose the name for your TravelAmulet account.',
   path: frontendPaths.authOnboarding,
 })
 
 export default function OnboardingPage() {
   return (
     <SessionBoundary mode="onboarding" loadingLabel="Checking session">
-      <AuthShell title="Welcome!" subtitle="What should we call you?">
+      <AuthShell title="What should we call you?">
         <OnboardingForm />
       </AuthShell>
     </SessionBoundary>

@@ -5,7 +5,7 @@ import { frontendPaths } from '@/config/paths'
 import { buildPageMetadata } from '@/lib/metadata'
 
 export const metadata = buildPageMetadata({
-  title: 'Reset Password',
+  title: 'Reset password',
   description: 'Choose a new password after verifying your reset code.',
   path: frontendPaths.authResetPassword,
 })

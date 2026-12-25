@@ -32,7 +32,6 @@ export function AuthRouteLoading({ label }: { label: string }) {
           >
             <header className="eh">
               <h1>{title}</h1>
-              <p className="small">Sign in or create your account</p>
             </header>
             <FieldGroup>
               <div className="oauth" aria-hidden="true">
@@ -52,8 +51,7 @@ export function AuthRouteLoading({ label }: { label: string }) {
                 </span>
               </FieldGroup>
               <p className="small">
-                New accounts are created automatically when you continue with a
-                provider.
+                New here? The code also creates your account.
               </p>
               <Button asChild variant="ghost" className="w-full">
                 <SessionBoundaryLink

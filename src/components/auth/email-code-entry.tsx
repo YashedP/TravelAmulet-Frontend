@@ -59,6 +59,8 @@ export function EmailCodeEntry({
   const [validationError, setValidationError] = useState<string>()
   const submittedCodeRef = useRef<string | undefined>(undefined)
   const wasSending = useRef(isSending)
+  // when the last code had been sent as another one was asked for
+  const [resentFrom, setResentFrom] = useState<number>()
   const timing = emailChallengeTiming({
     expiresAt,
     failedAttempts,
@@ -79,6 +81,14 @@ export function EmailCodeEntry({
     : isVerifying
       ? 'Verifying...'
       : `Expires in ${formatDuration(timing.expiresInSeconds)}.`
+
+  // The countdown is for the eye. Out loud only sending is said here; errors
+  // and the code running out have their own alert.
+  const announced = isSending
+    ? 'Sending another code.'
+    : resentFrom !== undefined && sentAt !== resentFrom
+      ? 'Another code was sent.'
+      : ''
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1_000)
@@ -163,8 +173,9 @@ export function EmailCodeEntry({
         </Field>
 
         <div className={inDialog ? 'grid justify-items-center gap-1' : 'meta'}>
-          <span className="small" aria-live="polite">
-            {statusMessage}
+          <span className="small">{statusMessage}</span>
+          <span className="sr-only" role="status">
+            {announced}
           </span>
           <Button
             type="button"
@@ -175,6 +186,7 @@ export function EmailCodeEntry({
             status={isSending ? 'pending' : 'idle'}
             onClick={() => {
               setValidationError(undefined)
+              setResentFrom(sentAt)
               onResend()
             }}
           >

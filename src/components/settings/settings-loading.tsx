@@ -67,7 +67,6 @@ export function SettingsLoading({ tab }: { tab: SettingsTab }) {
             {tab === 'account' ? (
               <>
                 <LoadingSetting title="Name" bar="name" />
-                <LoadingSetting title="Avatar" bar="provider" />
                 <LoadingSetting title="Email" bar="email" />
               </>
             ) : (

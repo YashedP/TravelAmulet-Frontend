@@ -20,7 +20,7 @@ export function PasswordPageView() {
   }
 
   return (
-    <AuthShell title={title} subtitle="Sign in with your password">
+    <AuthShell title={title} subtitle="With your email and password">
       <FieldGroup>
         <PasswordLoginForm />
         {session.public_config.google_oauth_enabled ||

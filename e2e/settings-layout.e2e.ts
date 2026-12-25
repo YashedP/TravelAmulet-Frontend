@@ -79,7 +79,7 @@ async function fillAccount(page: Page) {
  * the right, centred on them, and the same room on every side.
  */
 for (const [tab, count] of [
-  ['account', 8],
+  ['account', 7],
   ['sessions', 2],
 ] as const)
   test(`${tab} settings stand on the same edges @phone`, async ({ page }) => {
@@ -184,7 +184,7 @@ for (const [address, id, section, now] of [
     /\?tab=sessions#sessions$/,
   ],
   ['?tab=api-credentials#api', 'api', 'API keys', /#api$/],
-  ['#avatar', 'avatar', 'Account', /settings#avatar$/],
+  ['#methods', 'methods', 'Account', /settings#methods$/],
   ['#sessions', 'sessions', 'Sessions', /\?tab=sessions#sessions$/],
 ] as const)
   test(`an old link to ${address} still lands on ${id}`, async ({ page }) => {
@@ -273,33 +273,6 @@ test('a name is changed in a window that shows what went wrong and closes when i
   await expect(page.locator('#profile')).toContainText('Robin P.')
   expect(calls).toBe(2)
   await expect(page.getByRole('button', { name: 'Change name' })).toBeFocused()
-})
-
-test('removing the avatar asks in a window of its own and gives the focus back', async ({
-  page,
-}) => {
-  let calls = 0
-  await page.route(`${apiOrigin}/v1/account/avatar*`, (route) => {
-    if (route.request().method() !== 'DELETE') return route.fallback()
-    calls++
-    return route.fulfill({ headers, status: 204 })
-  })
-  await openPage(page, '/app/settings')
-  const change = page.getByRole('button', { name: 'Change avatar' })
-  await change.click()
-  await page.getByRole('button', { name: 'Remove avatar' }).click()
-  const question = page.getByRole('alertdialog', { name: 'Remove avatar' })
-  await expect(question).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await expect(question).toBeHidden()
-  await expect(change).toBeFocused()
-  expect(calls).toBe(0)
-  await change.click()
-  await page.getByRole('button', { name: 'Remove avatar' }).click()
-  await question.getByRole('button', { name: 'Remove', exact: true }).click()
-  await expect(page.getByText('Avatar removed')).toBeVisible()
-  expect(calls).toBe(1)
 })
 
 test('an email changes once its code is entered, and the page says so until then', async ({

@@ -1,67 +1,25 @@
-export type AuthErrorCopy = {
-  title: string
-  description: string
+/** One sentence for each way that Google or GitHub can fail. */
+const authErrorSentences: Record<string, string> = {
+  email_not_verified:
+    'Verify your email with Google or GitHub, then try again.',
+  oauth_state_invalid:
+    'It took too long, or began in another browser, so start again here.',
+  oauth_identity_unavailable:
+    'Google or GitHub did not give us what an account needs, so use another method.',
+  oauth_identity_not_linked:
+    'Sign in with an email code, then connect that Google or GitHub account in your account.',
+  oauth_identity_already_linked:
+    'That Google or GitHub account belongs to another account here, so use a different one.',
+  oauth_provider_already_connected:
+    'You have another Google or GitHub account connected already, so use that one or an email code.',
+  recent_auth_required: 'Confirm that it is you, then try again.',
 }
 
-const authErrorCopy: Record<string, AuthErrorCopy> = {
-  session_failed: {
-    title: 'Session could not be created',
-    description:
-      'Try again. If the problem continues, use another sign-in method.',
-  },
-  email_not_verified: {
-    title: 'Provider email is not verified',
-    description:
-      'Your provider email must be verified before you can continue. Verify it with your provider, then try again.',
-  },
-  oauth_start_failed: {
-    title: 'Provider sign-in could not start',
-    description: 'Try again or use another sign-in method.',
-  },
-  oauth_state_invalid: {
-    title: 'Provider sign-in expired',
-    description: 'Start provider sign-in again from this device.',
-  },
-  oauth_exchange_failed: {
-    title: 'Provider sign-in failed',
-    description: 'Try again or use another sign-in method.',
-  },
-  oauth_identity_unavailable: {
-    title: 'Provider account unavailable',
-    description:
-      'We could not read the required account information from your provider. Try again or use another sign-in method.',
-  },
-  oauth_identity_not_linked: {
-    title: 'Sign-in method is not connected',
-    description:
-      'That provider account is not connected to an existing account. Sign in with email or password, then connect it from settings.',
-  },
-  oauth_identity_already_linked: {
-    title: 'Provider account is already linked',
-    description:
-      'That provider account is already connected to another account. Use a different provider account or continue with email.',
-  },
-  oauth_provider_already_connected: {
-    title: 'Provider is already connected',
-    description:
-      'That provider is already connected to this account. Continue with email or choose another sign-in method.',
-  },
-  recent_auth_required: {
-    title: 'Confirm your identity',
-    description: 'Confirm your identity before continuing.',
-  },
-  oauth_session_failed: {
-    title: 'Session could not be updated',
-    description: 'Try again or use another sign-in method.',
-  },
-  oauth_failed: {
-    title: 'Provider sign-in failed',
-    description: 'Try again or use another sign-in method.',
-  },
-}
-
-export function authErrorCopyFor(code: string | undefined) {
-  return code ? authErrorCopy[code] : undefined
+/** What to do next, by the API's code. */
+export function authErrorSentence(code: string | undefined) {
+  return (
+    (code && authErrorSentences[code]) || 'Try again, or use another method.'
+  )
 }
 
 export function isAuthCompleteResult(

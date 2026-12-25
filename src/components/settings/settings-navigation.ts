@@ -9,7 +9,7 @@ export const settingsSections = [
   {
     tab: 'account',
     label: 'Account',
-    ids: ['profile', 'avatar', 'email', 'methods', 'danger'],
+    ids: ['profile', 'email', 'methods', 'danger'],
   },
   { tab: 'sessions', label: 'Sessions', ids: ['sessions'] },
   { tab: 'api-credentials', label: 'API keys', ids: ['api'] },

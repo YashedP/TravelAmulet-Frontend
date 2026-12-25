@@ -499,23 +499,11 @@
   .ra.stack {
     gap: var(--ta-s-12);
   }
-  /* the picture as it is, or as it will be, beside what to do about it */
-  .avatar-choice {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--ta-s-16);
-  }
-  .avatar-choice .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ta-s-8);
-  }
-  .avatar-choice .avatar {
-    font-size: var(--ta-t-place);
-  }
-  .avatar-choice .small {
-    overflow-wrap: anywhere;
+  /* what goes with an account */
+  .gone ul {
+    margin-top: var(--ta-s-4);
+    padding-left: 1.2em;
+    list-style: disc;
   }
   /* what a new key can do: a line for each part of the product, its two ticks in columns of their own */
   .perm {

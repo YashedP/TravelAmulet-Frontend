@@ -26,6 +26,7 @@ const { EmailCodeAuthForm } = await import('./email-code-auth-form')
 const { EmailCodeEntry } = await import('./email-code-entry')
 const { SignInClosed } = await import('./sign-in-closed')
 const { EmailSignIn } = await import('./email-sign-in')
+const { NewAccounts } = await import('./new-accounts')
 const { AuthPageView } = await import('./auth-page-view')
 const { AuthCompleteState } = await import('./auth-complete-state')
 const { ForgotPasswordPageView } = await import('./forgot-password-page-view')
@@ -236,7 +237,7 @@ describe('email-code auth flow', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
-    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
     expect(screen.getByDisplayValue('person@example.com')).toBeTruthy()
     expect(
       screen.getByRole('link', { name: 'Continue with Google' }),
@@ -640,8 +641,42 @@ test('stacks the expiry over a full-width resend in the dialog layout', () => {
   expect(resend.classList.contains('btn-sm')).toBe(false)
   expect(resend.classList.contains('w-full')).toBe(true)
   expect(resend.parentElement?.className).toContain('justify-items-center')
-  expect(resend.previousElementSibling?.textContent).toMatch(/^Expires in /)
+  expect(resend.parentElement?.firstElementChild?.textContent).toMatch(
+    /^Expires in /,
+  )
 })
+
+test.each([
+  [false, false, true, 'New here? The code also creates your account.'],
+  [true, false, true, 'New here? Each of these also creates your account.'],
+  [
+    true,
+    false,
+    false,
+    'New here? Continuing with Google also creates your account.',
+  ],
+  [
+    true,
+    true,
+    false,
+    'New here? Continuing with Google or GitHub also creates your account.',
+  ],
+])(
+  'says how an account begins (Google %s, GitHub %s, email %s)',
+  (google, github, email, words) => {
+    render(
+      <NewAccounts
+        publicConfig={{
+          ...sessionFixture().public_config,
+          google_oauth_enabled: google,
+          github_oauth_enabled: github,
+          email_enabled: email,
+        }}
+      />,
+    )
+    expect(screen.getByText(words)).toBeTruthy()
+  },
+)
 
 function renderWithQueryClient(queryClient: QueryClient, children: ReactNode) {
   return render(
