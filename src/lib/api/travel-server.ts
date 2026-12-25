@@ -9,6 +9,7 @@ import { contentGet } from './content'
 import { isApiProblemError } from './problem'
 import {
   changesPageSize,
+  type ApiAnswer,
   type ApiChangeList,
   type ApiExampleAnswer,
   type ApiFeaturedPlace,
@@ -32,6 +33,21 @@ export const getPlacePage = cache(async (id: string, answer?: string) => {
     throw error
   }
 })
+
+/** The place page is whole without it, so it does not wait long. */
+const answerTimeoutMs = 1000
+
+/** A finished answer, or nothing when it is too old, too slow or unknown. */
+export async function getAnswer(id: string) {
+  try {
+    return await contentGet<ApiAnswer>(apiPaths.answers.answer(id), {
+      fresh: true,
+      timeoutMs: answerTimeoutMs,
+    })
+  } catch {
+    return undefined
+  }
+}
 
 export function getChanges(limit = changesPageSize) {
   return contentGet<ApiChangeList>(`${apiPaths.changes}?limit=${limit}`)

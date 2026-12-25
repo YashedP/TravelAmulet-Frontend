@@ -145,3 +145,11 @@ export function opening(text: string) {
 export function isLong(text: string) {
   return text.length + (text.split('\n').length - 1) * 60 > 520
 }
+
+/**
+ * How long the marker takes, in milliseconds. It crosses the words as a hand
+ * would: longer for more of them.
+ */
+export function drawTime(words: string) {
+  return Math.min(700, Math.max(280, words.length * 12))
+}

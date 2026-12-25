@@ -37,6 +37,9 @@ invalid_csrf_token`) is read again and the request is sent once more.
 The website's server reads public pages, so they arrive whole, work without JavaScript, and an
 unknown place is a real `404`.
 
+A place opened from an answer also reads that answer, at the same time and for at most one second: it
+holds the matched passages and the other places. Without it the page shows less and nothing else.
+
 ## Quotes
 
 Every claim names the exact words that support it:
@@ -2083,12 +2086,13 @@ in the box: it would cost whoever opened the link part of their allowance, so on
 
 `GET /v1/places/{id}?answer={answer_id}`. `404 place_not_found` for an unknown one.
 
-| Field        | Notes                                                                         |
-| ------------ | ----------------------------------------------------------------------------- |
-| `breadcrumb` | From the continent to the place. A step without a page has `id: null`         |
-| `passages`   | Up to 12. `section` is the full path of headings, such as `Get in > By plane` |
-| `cites`      | The answer's cites in these passages, to mark them. Empty for search results  |
-| `question`   | The answer's question, or `null`                                              |
+| Field        | Notes                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| `breadcrumb` | From the continent to the place. A step without a page has `id: null`                         |
+| `passages`   | Up to 12. `section` is the full path of headings, such as `Get in > By plane`                 |
+| `cites`      | The answer's cites in these passages, to mark them. Empty for search results                  |
+| `inside`     | Up to six places directly below this one; `[]` when there are none. Missing from an older API |
+| `question`   | The answer's question, or `null`                                                              |
 
 <!-- example:place -->
 
@@ -2252,7 +2256,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
       "quote": "Because of the proximity of the sea, the bolts tend to rust, so it's worth sticking to new or rebolted routes."
     }
   ],
-  "question": "Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone"
+  "question": "Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone",
+  "inside": []
 }
 ```
 

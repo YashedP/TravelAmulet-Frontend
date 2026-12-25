@@ -80,6 +80,7 @@
   --ta-gutter: 20px; /* the page's edge on a narrow window */
   /* the year column and the source panel that opens over it */
   --ta-col-year: 478px;
+  --ta-col-name: 240px; /* names of the guide's sections, beside their words */
   /* how tall a control is at least; what is too short reaches past its words */
   --ta-target: 32px;
 

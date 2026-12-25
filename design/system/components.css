@@ -127,7 +127,7 @@
     .ta-way-back a,
     .ta-match-facts a,
     .ta-own-words a,
-    .ta-real h3 a,
+    :is(.ta-real, .ta-also) h3 a,
     .ta-real-foot a,
     .ta-level
   ) {
@@ -1221,7 +1221,7 @@
 }
 .ta-says dl > div {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: var(--ta-col-name) minmax(0, 1fr);
   gap: var(--ta-s-4) var(--ta-s-48);
   padding-block: var(--ta-s-24);
   border-top: 1px solid var(--ta-rule);
@@ -1232,6 +1232,118 @@
 .ta-says dd {
   font-size: var(--ta-t-read);
   line-height: var(--ta-l-read);
+}
+/* a section of the guide is a row that opens: its name, how it starts, a sign */
+.ta-chapters {
+  margin-top: var(--ta-s-16);
+  border-bottom: 1px solid var(--ta-rule);
+}
+.ta-chapters details {
+  border-top: 1px solid var(--ta-rule);
+}
+.ta-chapters summary {
+  display: grid;
+  grid-template-columns: var(--ta-col-name) minmax(0, var(--ta-measure)) minmax(0, 1fr);
+  gap: 0 var(--ta-s-48);
+  align-items: center;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+}
+.ta-chapters summary::-webkit-details-marker {
+  display: none;
+}
+.ta-chapters summary::after {
+  content: '+';
+  grid-column: -2;
+  justify-self: end;
+  font-size: var(--ta-t-place);
+}
+.ta-chapters [open] > summary::after {
+  content: '\2212';
+}
+.ta-chapters summary:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ta-chapters h3 {
+  font: var(--ta-w-head) var(--ta-t-sub) / var(--ta-l-head) var(--ta-head);
+}
+.ta-chapters summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ta-chapters [open] > summary span {
+  visibility: hidden;
+}
+.ta-chapters details > :not(summary) {
+  /* under how the passage starts, not under the name */
+  margin-left: calc(var(--ta-col-name) + var(--ta-s-48));
+}
+.ta-chapters .ta-passage {
+  font-size: var(--ta-t-read);
+  line-height: var(--ta-l-read);
+}
+.ta-chapters .ta-passage + .ta-passage {
+  margin-top: var(--ta-s-16);
+}
+.ta-chapters details[open] {
+  padding-bottom: var(--ta-s-24);
+}
+.ta-says dd b {
+  font-weight: var(--ta-w-strong);
+}
+/* the ways on from a place */
+.ta-also,
+.ta-inside {
+  margin-top: var(--ta-s-64);
+}
+.ta-chapters h4 {
+  font-weight: var(--ta-w-strong);
+}
+.ta-chapters + p {
+  margin-top: var(--ta-s-16);
+}
+.ta-also > p {
+  margin-top: var(--ta-s-4);
+}
+.ta-also .ta-strip {
+  margin-top: var(--ta-s-12);
+}
+.ta-also ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ta-s-24) var(--ta-s-48);
+  margin-top: var(--ta-s-16);
+}
+.ta-also h3 {
+  margin-bottom: var(--ta-s-4);
+  font: var(--ta-w-head) var(--ta-t-place) / var(--ta-l-head) var(--ta-head);
+}
+.ta-inside ul,
+.ta-fill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ta-s-32);
+  margin-top: var(--ta-s-8);
+}
+.ta-inside a,
+.ta-fill button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-align: left;
+}
+/* without script nothing could unfold it */
+@media (scripting: none) {
+  .ta-passage[data-folded] {
+    max-height: none;
+    mask-image: none;
+  }
+  .ta-passage[data-folded] + .ta-back {
+    display: none;
+  }
 }
 
 /* saved trips */
@@ -1663,8 +1775,19 @@
   .ta-col svg text {
     font-size: var(--ta-t-tiny);
   }
-  .ta-says dl > div {
+  .ta-says dl > div,
+  .ta-also ul {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ta-chapters summary {
+    min-height: var(--ta-target);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ta-chapters summary span {
+    display: none;
+  }
+  .ta-chapters details > :not(summary) {
+    margin-left: 0;
   }
   .ta .ta-top .ta-wide {
     display: none;

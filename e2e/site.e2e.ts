@@ -1428,6 +1428,83 @@ test('a place opens with what it is, and its month and answer stay in the addres
   await expect(page.getByText('March:')).toBeVisible()
 })
 
+test('a place leads with what was found for the question, and leads on @phone', async ({
+  page,
+}) => {
+  await page.goto('/place/hampi?answer=ans_searched&month=2')
+  const found = page.locator('section').filter({
+    has: page.getByRole('heading', {
+      name: 'Found for your question',
+      exact: true,
+    }),
+  })
+  // the words that search matched, open, and not in yellow
+  await expect(found.locator('dd b').first()).toBeVisible()
+  await expect(page.locator('mark')).toHaveCount(0)
+  // it is the first thing after the year
+  const next = page.locator('figure + section h2').first()
+  await expect(next).toHaveText('Found for your question')
+
+  // the other places keep the answer and the month
+  await page.getByRole('button', { name: 'Next month' }).click()
+  const also = page.locator('.ta-also')
+  await expect(also.getByRole('listitem')).toHaveCount(4)
+  await expect(also.getByRole('link').first()).toHaveAttribute(
+    'href',
+    /^\/place\/[\w-]+\?answer=ans_searched&month=3$/,
+  )
+
+  // an example fills the box and asks nothing
+  const example = page.locator('.ta-fill button').first()
+  const words = (await example.textContent())!
+  await example.click()
+  const box = page.getByLabel('Where do you want to go?')
+  await expect(box).toHaveValue(words)
+  await expect(box).toBeFocused()
+  await expect(page).toHaveURL(/\/place\/hampi/)
+})
+
+test('a place page is whole without its answer, and without script', async ({
+  page,
+  browser,
+}) => {
+  // the API still names the cited words when the answer comes too late
+  await page.goto('/place/hampi?answer=ans_slow&month=2')
+  await expect(page.locator('mark').first()).toBeVisible()
+  await expect(page.locator('.ta-also')).toHaveCount(0)
+  await page.goto('/place/hampi?answer=ans_gone')
+  await expect(
+    page.getByRole('heading', { name: 'What the guide says' }),
+  ).toBeVisible()
+  await expect(page.getByText('for your question')).toHaveCount(0)
+
+  // a chapter opens in place
+  await page.goto('/place/hampi')
+  const chapter = page.locator('details').last()
+  await expect(chapter.locator('.ta-passage').first()).toBeHidden()
+  await chapter.locator('summary').click()
+  await expect(chapter.locator('.ta-passage').first()).toBeVisible()
+
+  // an area too large for one climate names places inside it at once
+  await page.goto('/place/too-large')
+  await expect(page.locator('.ta-notice + section h2')).toHaveText(
+    'Places in Scandinavia',
+  )
+  await expect(
+    page.getByRole('link', { name: 'Hampi', exact: true }),
+  ).toBeVisible()
+
+  const context = await browser.newContext({
+    baseURL: appOrigin,
+    javaScriptEnabled: false,
+  })
+  const plain = await context.newPage()
+  await plain.goto('/place/hampi')
+  await plain.locator('summary').first().click()
+  await expect(plain.locator('details .ta-passage').first()).toBeVisible()
+  await context.close()
+})
+
 test('Back to a place shows the month that was chosen there', async ({
   page,
 }) => {

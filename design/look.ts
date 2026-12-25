@@ -103,6 +103,10 @@ const shots: Shot[] = [
     name: 'place-from-answer',
     path: '/place/hampi?answer=ans_climbing&month=2',
   },
+  {
+    name: 'place-from-search',
+    path: '/place/hampi?answer=ans_searched&month=2',
+  },
   { name: 'place-no-country', path: '/place/too-large' },
   { name: 'place-no-weather', path: '/place/no-weather' },
   { name: 'place-unknown', path: '/place/atlantis' },

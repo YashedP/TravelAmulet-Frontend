@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation'
 import { PlacePage } from '@/components/travel/place'
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
-import { getPlacePage } from '@/lib/api/travel-server'
+import { getAnswer, getPlacePage } from '@/lib/api/travel-server'
 import { buildPageMetadata } from '@/lib/metadata'
+import { foundFor } from '@/lib/travel/found'
 import { shortName } from '@/lib/travel/format'
 import { firstSentence, introduction, shorten } from '@/lib/travel/passage'
 import { paramText } from '@/lib/travel/routes'
@@ -37,6 +38,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 // No loading.tsx here: it would send 200 before we know that the place exists.
 export default async function PlaceRoute(props: Props) {
+  // both at once: the answer only adds to the page
+  const answer = props.searchParams.then(({ answer: id }) => {
+    const text = paramText(id)
+    return text ? getAnswer(text) : undefined
+  })
   const { page, answerId } = await read(props)
   if (!page) notFound()
   const first = introduction(shortName(page.place.name), page.passages)
@@ -45,6 +51,7 @@ export default async function PlaceRoute(props: Props) {
       page={page}
       sentence={first && firstSentence(first)}
       answerId={answerId}
+      found={foundFor(page, await answer)}
     />
   )
 }
