@@ -344,6 +344,52 @@ test.describe('broken streams', () => {
   })
 })
 
+test('a search that took too long says so, and asks again only when told @phone', async ({
+  page,
+  allowResponseStatuses,
+}, testInfo) => {
+  allowResponseStatuses(503)
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  const slow = page.getByText('The search took too long.')
+  const again = page.getByRole('button', { name: 'Try again' })
+
+  await page.goto(
+    ask(`slow once ${testInfo.project.name} ${testInfo.retry} ${Date.now()}`),
+  )
+  await expect(slow).toBeVisible()
+  await expect(page.getByText('Trying again usually works.')).toBeVisible()
+  await expect(page.getByText(/connection/)).toHaveCount(0)
+  await page.waitForTimeout(500)
+  expect(asked).toBe(1)
+  await again.click()
+  await expect(
+    page.getByRole('link', { name: 'Ton Sai', exact: true }),
+  ).toBeVisible()
+  await expect(h1(page)).toBeFocused()
+  expect(asked).toBe(2)
+
+  asked = 0
+  await page.goto(ask('slow twice'))
+  await expect(slow).toBeVisible()
+  await again.click()
+  await expect.poll(() => asked).toBe(2)
+  await expect(slow).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(asked).toBe(2)
+
+  await page.goto(ask('our fault'))
+  await expect(
+    page.getByText('Something went wrong on our side.'),
+  ).toBeVisible()
+  // refused before the stream began
+  await page.goto(ask('search away'))
+  await expect(page.getByText('Search does not work right now.')).toBeVisible()
+  await expectNoDocumentOverflow(page)
+})
+
 test('opening an answer’s address reads the session once', async ({ page }) => {
   let reads = 0
   await page.route(`${apiOrigin}/v1/session`, async (route) => {
@@ -407,7 +453,7 @@ test('refusals each say what happened and what to do @phone', async ({
       /^I don’t have good information on that\. .*A travel guide does not have it\.$/,
     )
   await page.goto(ask('search away'))
-  await expect(page.getByText('The answer could not be loaded.')).toBeVisible()
+  await expect(page.getByText('Search does not work right now.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
   await expectNoDocumentOverflow(page)
 

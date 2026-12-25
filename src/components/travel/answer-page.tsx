@@ -26,7 +26,7 @@ import {
   Unanswered,
 } from './answer-states'
 import { progress } from './progress'
-import { takeAsked } from './use-ask'
+import { noteAsked, takeAsked } from './use-ask'
 
 /**
  * `?q=` asks the question. Once the answer is whole its id joins the address,
@@ -85,7 +85,11 @@ function useAnswer(say: (note: string) => void): {
     enabled: asking,
   })
   const { data: view, error, refetch } = asking ? asked : kept
-  const again = () => void refetch()
+  const again = () => {
+    // the pressed button goes, so the focus moves to the question
+    if (question) noteAsked(question)
+    void refetch()
+  }
   const doneId = asking && view?.stage === 'done' ? view.answer.id : undefined
 
   useEffect(() => {
@@ -126,11 +130,7 @@ function useAnswer(say: (note: string) => void): {
         />,
       )
     return quiet(
-      <AnswerError
-        question={question}
-        cutOff={problem?.code === 'answer_cut_off'}
-        retry={again}
-      />,
+      <AnswerError question={question} code={problem?.code} retry={again} />,
     )
   }
   if (!view || view.stage === 'searching')

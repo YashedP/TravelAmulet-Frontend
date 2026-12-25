@@ -13,6 +13,7 @@ import { sendWithSessionCsrf } from './session'
 import {
   changesPageSize,
   type ApiAnswer,
+  type ApiAnswerError,
   type ApiAnswerEvent,
   type ApiChangeList,
   type ApiTrip,
@@ -84,6 +85,10 @@ const answerCutOff = () =>
     code: 'answer_cut_off',
   })
 
+/** The API ended the stream itself and said why: nobody's connection broke. */
+const answerFailed = ({ code, title, status }: ApiAnswerError) =>
+  new ApiProblemError({ type: 'about:blank', title, status, code })
+
 function getAnswer(id: string, signal?: AbortSignal) {
   return apiGet<ApiAnswer>(apiPaths.answers.answer(id), { signal })
 }
@@ -103,9 +108,13 @@ async function askQuestion(
     }),
   )
   let view: AnswerView | undefined
+  let failure: ApiAnswerError | undefined
   try {
     for await (const { event, data } of readEvents(response)) {
-      if (event === 'error') break
+      if (event === 'error') {
+        failure = JSON.parse(data) as ApiAnswerError
+        break
+      }
       view = applyAnswerEvent(view, {
         event,
         data: JSON.parse(data),
@@ -118,6 +127,7 @@ async function askQuestion(
     // otherwise the connection broke, which is handled below
   }
   if (signal.aborted) throw signal.reason
+  if (failure && !view?.answer.places.length) throw answerFailed(failure)
   if (!view) throw answerCutOff()
   // Usually gone, because the API stops when its reader leaves. It is there
   // when only the last events were lost.
@@ -132,7 +142,8 @@ async function askQuestion(
 
 /**
  * Asks, and holds the answer while it arrives. A question costs the visitor
- * part of an allowance, so nothing but asking it again sends it twice.
+ * part of an allowance, and a slow service gets slower when questions repeat
+ * themselves, so nothing but asking it again sends it twice.
  */
 export function askedAnswerOptions(question: string) {
   return queryOptions({

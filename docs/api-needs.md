@@ -66,7 +66,11 @@ stream of server-sent events, read with `fetch`.
 - `mode` may come before `done`: the model failed. Everything written goes, and the page
   becomes the search-only page.
 - `error` may replace any later event. With places, they stay, with a button to ask again.
-  Without, the page says that the answer could not be loaded.
+  Without, the page says what its `code` means, with the same button: `search_timeout` ("The
+  search took too long."), `search_unavailable` or `internal_error`. The same codes can come as a
+  `503`. The question was given back then, at most once a minute (`counted: false`), so trying again
+  is free. **The website does not try again by itself**: the API asks for that, because repeats
+  double its work when it is slow for everybody.
 - A comment line comes every 10 seconds. After 35 seconds of silence the website takes the
   connection for broken.
 - **After a broken stream** the website reads `GET /v1/answers/{id}` once. It is usually `404`,
