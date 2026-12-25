@@ -129,6 +129,25 @@ test('the answer to save survives the password pages and the first name', async 
   expect(saves(calls)).toBe(1)
 })
 
+test('a press before the script is here cannot lose the answer to save', async ({
+  page,
+}) => {
+  await mockSignIn(page)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/auth?save=ans_lakes', { waitUntil: 'commit' })
+  await expect(page.getByText('Sign in with password instead')).toBeVisible()
+  // no link of the page's first picture leads to a sign-in page without the id
+  await expect(page.locator('main a[href^="/auth"]')).toHaveCount(0)
+  release()
+  await page.getByRole('link', { name: 'Sign in with password' }).click()
+  await expect(page).toHaveURL(/\/auth\/password\?save=ans_lakes$/)
+})
+
 test('the answer to save survives a new password', async ({ page }) => {
   await mockSignIn(page)
   const calls = await mockTrips(page)

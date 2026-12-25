@@ -5,7 +5,12 @@ import { createContext, use, type ReactNode } from 'react'
 
 import { answerIdIn, authForTrips, authPath } from '@/lib/auth/routes'
 
-const SavingContext = createContext<{ save?: string; trips?: boolean }>({})
+const SavingContext = createContext<{
+  save?: string
+  trips?: boolean
+  /** The address has been read. The page's first picture is built without it. */
+  known?: boolean
+}>({})
 
 /**
  * What somebody is signing in for: an answer to save, or their trips. It stays
@@ -18,6 +23,7 @@ export function Saving({ children }: { children: ReactNode }) {
   return (
     <SavingContext
       value={{
+        known: true,
         save: answerIdIn(params.get('save')),
         trips: params.get('for') === 'trips',
       }}
@@ -28,6 +34,9 @@ export function Saving({ children }: { children: ReactNode }) {
 }
 
 export const useSaving = () => use(SavingContext).save
+
+/** False before the script is here. A link drawn then would lose the answer. */
+export const useSavingKnown = () => Boolean(use(SavingContext).known)
 
 /** The name of the pages where signing in starts. */
 export function useSignInTitle() {
