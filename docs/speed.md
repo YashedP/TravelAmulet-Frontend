@@ -61,10 +61,10 @@ The home page's JavaScript is close to its budget (250 KB). While a written answ
 layout shifted by 0.10 to 0.19 before the pass and by at most 0.003 after it (`bun design/motion.ts shift` measures it).
 
 **The main thread on the live address** was blocked for about 1.1 s on a phone on 23 December (0.2 s on a
-desktop), which breaks the budget. On 25 December fifteen runs on five pages gave 1 to 117 ms, inside it. The
-difference is a script that Cloudflare adds to every page: its bot check
-(`/cdn-cgi/challenge-platform/…`, "JavaScript Detections"). It also adds its analytics beacon. Both are
-settings of the Cloudflare zone, not of this repository.
+desktop), which breaks the budget. The time came from a script that Cloudflare adds to every page: its bot
+check (`/cdn-cgi/challenge-platform/…`, "JavaScript Detections"). On 25 December the script was still there,
+and fifteen runs on five pages gave 1 to 117 ms, so it varies. Cloudflare also adds its analytics beacon.
+Both are settings of the Cloudflare zone, not of this repository.
 
 A new question is in neither table, because its time is the search's own: places arrive in about
 2 to 4 seconds. The question and the page's shape stand there at once.

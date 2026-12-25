@@ -1160,7 +1160,7 @@
     min-width: 180px;
     max-width: 320px;
   }
-  .search svg.lucide {
+  .search > svg.lucide {
     position: absolute;
     left: 10px;
     top: calc((max(34px, var(--ta-target)) - 14px) / 2);
