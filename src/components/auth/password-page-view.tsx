@@ -3,6 +3,7 @@
 import { AuthShell } from '@/components/auth/auth-shell'
 import { OAuthButtons } from '@/components/auth/oauth-buttons'
 import { PasswordLoginForm } from '@/components/auth/password-login-form'
+import { useAuthPath, useSignInTitle } from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
@@ -10,6 +11,8 @@ import { frontendPaths } from '@/config/paths'
 import { useSessionQuery } from '@/lib/api/session'
 
 export function PasswordPageView() {
+  const title = useSignInTitle()
+  const authPath = useAuthPath()
   const { data: session } = useSessionQuery()
 
   if (!session) {
@@ -17,7 +20,7 @@ export function PasswordPageView() {
   }
 
   return (
-    <AuthShell title="Welcome" subtitle="Sign in with your password">
+    <AuthShell title={title} subtitle="Sign in with your password">
       <FieldGroup>
         <PasswordLoginForm />
         {session.public_config.google_oauth_enabled ||
@@ -26,7 +29,7 @@ export function PasswordPageView() {
         ) : null}
         <OAuthButtons publicConfig={session.public_config} />
         <Button asChild variant="ghost" className="w-full">
-          <SessionBoundaryLink href={frontendPaths.auth}>
+          <SessionBoundaryLink href={authPath(frontendPaths.auth)}>
             Continue with Email
           </SessionBoundaryLink>
         </Button>

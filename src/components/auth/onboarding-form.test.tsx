@@ -8,6 +8,7 @@ import type { SessionResponse } from '@/lib/api/types'
 
 const router = {
   push: mock(),
+  replace: mock(),
 }
 
 mock.module('next/navigation', () => ({
@@ -23,6 +24,7 @@ type FetchRequest = (input: string, init: RequestInit) => Promise<Response>
 
 beforeEach(() => {
   router.push.mockClear()
+  router.replace.mockClear()
   window.location.href = 'https://example.com/auth/onboarding'
 })
 
@@ -44,7 +46,7 @@ test('requires a name before submitting onboarding', async () => {
     'true',
   )
   expect(fetchMock).not.toHaveBeenCalled()
-  expect(router.push).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
 })
 
 test('prevents duplicate submissions and sign out while onboarding is pending', async () => {
@@ -70,15 +72,18 @@ test('prevents duplicate submissions and sign out while onboarding is pending', 
   const form = submit.closest('form')!
   fireEvent.submit(form)
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-  expect(router.push).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
 
   request.resolve(new Response(null, { status: 204 }))
   await waitFor(() => expect(submit.getAttribute('data-status')).toBe('done'))
   expect(submit.hasAttribute('disabled')).toBe(true)
   fireEvent.submit(form)
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/app/trips'), {
-    timeout: 3000,
-  })
+  await waitFor(
+    () => expect(router.replace).toHaveBeenCalledWith('/app/trips'),
+    {
+      timeout: 3000,
+    },
+  )
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
@@ -105,14 +110,14 @@ test('stores the refreshed session when the success display is interrupted', asy
         .getAttribute('data-status'),
     ).toBe('done'),
   )
-  expect(router.push).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
   unmount()
 
   await waitFor(() => {
     expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(
       session,
     )
-    expect(router.push).not.toHaveBeenCalled()
+    expect(router.replace).not.toHaveBeenCalled()
   })
 })
 
@@ -128,9 +133,12 @@ test('saves the name and refreshed session, then opens saved trips', async () =>
   await user.type(screen.getByLabelText('Name'), '  Casey Example  ')
   await user.click(screen.getByRole('button', { name: 'Continue' }))
 
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/app/trips'), {
-    timeout: 3000,
-  })
+  await waitFor(
+    () => expect(router.replace).toHaveBeenCalledWith('/app/trips'),
+    {
+      timeout: 3000,
+    },
+  )
   expect(fetchMock).toHaveBeenCalledTimes(2)
   const [onboardingUrl, onboardingInit] = fetchMock.mock.calls[0]!
   expect(onboardingUrl).toMatch(/\/v1\/auth\/onboarding$/)
@@ -183,7 +191,7 @@ test('shows problem field errors on the name without navigating', async () => {
   expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(
     sessionFixture(true),
   )
-  expect(router.push).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
 })
 
 test('shows a generic failure and allows retrying onboarding', async () => {
@@ -207,7 +215,7 @@ test('shows a generic failure and allows retrying onboarding', async () => {
   ).toBe(false)
   await user.click(retry)
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-  expect(router.push).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
 })
 
 test('signs out, clears authenticated cache, and routes back to sign in', async () => {

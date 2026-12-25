@@ -13,7 +13,6 @@ import { Matches } from './matches'
 import { Notice } from './notice'
 import { useKeptPlaces } from './order'
 import { QuestionHead } from './question-head'
-import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
 
 const steps: Partial<Record<AnswerView['stage'], string>> = {
@@ -79,6 +78,7 @@ export function Answer({
         again={again}
         // a saved trip is no link that somebody else can open
         answer={saved ? null : stage === 'done' ? answer : undefined}
+        savable={written && stage !== 'cut-off'}
         say={say}
         widest={
           written && askedName && answer.phrases.length > 0
@@ -146,11 +146,6 @@ export function Answer({
             )
           })}
         </LeadRoom>
-      )}
-      {written && !saved && (
-        <div className="ta-actions">
-          <SaveTrip answerId={stage === 'done' ? answer.id : undefined} />
-        </div>
       )}
       <div ref={page}>
         {written ? (

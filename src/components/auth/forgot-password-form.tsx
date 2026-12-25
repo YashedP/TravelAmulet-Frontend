@@ -9,6 +9,7 @@ import type { z } from 'zod'
 
 import { AuthFormError } from '@/components/auth/auth-form-error'
 import { EmailCodeEntry } from '@/components/auth/email-code-entry'
+import { useAuthPath } from '@/components/auth/saving'
 import { useAuthSession } from '@/components/auth/use-auth-session'
 import { Button } from '@/components/ui/button'
 import {
@@ -50,6 +51,7 @@ export function ForgotPasswordForm({
   onChallengeChange,
 }: ForgotPasswordFormProps) {
   const router = useRouter()
+  const authPath = useAuthPath()
   const { csrfToken, hasCsrfToken, isSessionLoading, sessionErrorMessage } =
     useAuthSession()
   const [challenge, setChallenge] = useState<ActivePasswordResetChallenge>()
@@ -102,7 +104,7 @@ export function ForgotPasswordForm({
     onSuccess: () => {
       setCodeError(undefined)
       setFormError(undefined)
-      router.push(frontendPaths.authResetPassword)
+      router.push(authPath(frontendPaths.authResetPassword))
     },
     onError: (error) => {
       setCode('')

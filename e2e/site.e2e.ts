@@ -2,9 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { Page } from '@playwright/test'
 
-import { allAnswers, getAnswer } from '../src/fixtures/travel'
-import { apiAnswer, apiTrips } from '../src/fixtures/travel/api-example'
-import type { ApiTripSummary } from '../src/lib/api/travel-types'
+import { getAnswer } from '../src/fixtures/travel'
 import {
   appOrigin,
   authenticatedSession,
@@ -20,6 +18,7 @@ import {
   isPhone,
 } from './helpers'
 import { longQuestion } from './travel-api'
+import { mockTrips } from './trips-api'
 
 const question = getAnswer('climbing')!.question
 /** Asks a question; e2e/travel-api.ts decides what comes back. */
@@ -30,88 +29,6 @@ const asGuest = (page: Page) =>
   page.route(`${apiOrigin}/v1/session`, (route) =>
     route.fulfill({ headers: corsHeaders(appOrigin), json: guestSession }),
   )
-
-/** Saved trips for one page, as the API keeps them. */
-async function mockTrips(page: Page, start = apiTrips()) {
-  let trips = start
-  const removed = new Map<string, ApiTripSummary>()
-  const calls: string[] = []
-  await page.route(`${apiOrigin}/v1/trips**`, async (route) => {
-    const request = route.request()
-    const url = new URL(request.url())
-    const [, , , id, action] = url.pathname.split('/')
-    const method = request.method()
-    calls.push(`${method} ${url.pathname}`)
-    const headers = {
-      ...corsHeaders(appOrigin),
-      'access-control-allow-headers': 'content-type, x-csrf-token',
-      'access-control-allow-methods': 'GET, POST, PATCH, DELETE',
-    }
-    const reply = (status: number, json?: unknown) =>
-      route.fulfill({
-        status,
-        headers: {
-          ...headers,
-          'content-type':
-            status < 400 ? 'application/json' : 'application/problem+json',
-        },
-        body: json === undefined ? '' : JSON.stringify(json),
-      })
-    const problem = (status: number, code: string) =>
-      reply(status, { type: 'about:blank', title: code, status, code })
-    if (method === 'OPTIONS') return reply(204)
-    if (method !== 'GET' && request.headers()['x-csrf-token'] === undefined)
-      return problem(403, 'invalid_csrf_token')
-    const trip = trips.find((item) => item.id === id)
-    if (method === 'GET' && !id)
-      return reply(200, { items: trips, next_cursor: null })
-    if (method === 'POST' && !id) {
-      const answerId = (request.postDataJSON() as { answer_id: string })
-        .answer_id
-      const answer = allAnswers
-        .map(apiAnswer)
-        .find((item) => item.id === answerId)
-      if (!answer) return problem(404, 'answer_not_found')
-      const saved: ApiTripSummary = {
-        ...start[0]!,
-        id: `trip-${answerId}`,
-        name: null,
-        answer_id: answerId,
-        question: answer.question,
-        saved_at: '2026-12-23T15:00:00Z',
-      }
-      trips = [saved, ...trips]
-      return reply(201, saved)
-    }
-    if (method === 'POST' && action === 'restore') {
-      const back = removed.get(id!)
-      if (!back) return problem(404, 'trip_not_found')
-      trips = [back, ...trips]
-      return reply(200, back)
-    }
-    if (!trip) return problem(404, 'trip_not_found')
-    if (method === 'DELETE') {
-      removed.set(trip.id, trip)
-      trips = trips.filter((item) => item !== trip)
-      return reply(204)
-    }
-    if (method === 'PATCH') {
-      const { name } = request.postDataJSON() as { name: string | null }
-      const renamed = { ...trip, name }
-      trips = trips.map((item) => (item === trip ? renamed : item))
-      return reply(200, renamed)
-    }
-    return reply(200, {
-      id: trip.id,
-      name: trip.name,
-      saved_at: trip.saved_at,
-      answer: allAnswers
-        .map(apiAnswer)
-        .find((item) => item.id === trip.answer_id),
-    })
-  })
-  return calls
-}
 
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 })
 
@@ -1153,7 +1070,7 @@ test('a trip is saved, opened, named, removed and put back @phone', async ({
   const calls = await mockTrips(page)
   await page.goto(kept('lakes'))
   await page.getByRole('button', { name: 'Save trip' }).click()
-  await page.getByRole('link', { name: 'your trips' }).click()
+  await page.getByRole('link', { name: 'See saved trips' }).click()
   await expect(page).toHaveURL(/\/app\/trips$/)
   const trips = page.locator('.ta-trips > li')
   await expect(trips).toHaveCount(3)
@@ -1213,7 +1130,7 @@ test('trips that cannot be saved, read or changed say why', async ({
   await refuse('/v1/trips', 'POST', 409, 'trip_limit_reached')
   await page.goto(kept('lakes'))
   await page.getByRole('button', { name: 'Save trip' }).click()
-  await expect(page.getByText(/as many trips as an account/)).toBeVisible()
+  await expect(page.getByText(/^You have 100 saved trips/)).toBeVisible()
 
   await refuse('/v1/trips/*', 'PATCH', 500, 'internal_error')
   await refuse('/v1/trips/*', 'DELETE', 500, 'internal_error')
@@ -1252,7 +1169,7 @@ test('signed out, saving leads to sign-in and trips stay closed', async ({
   await asGuest(page)
   await page.goto(kept('lakes'))
   await page.getByRole('link', { name: 'Sign in to save' }).click()
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth\?save=ans_lakes$/)
   await page.goto('/app/trips')
   await expect(page).toHaveURL(/\/auth$/)
 })

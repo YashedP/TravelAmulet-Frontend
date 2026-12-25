@@ -13,7 +13,7 @@
  */
 import { mkdirSync } from 'node:fs'
 
-import { chromium, type Page } from '@playwright/test'
+import { chromium, type Page, type Route } from '@playwright/test'
 import sharp from 'sharp'
 
 import {
@@ -22,6 +22,8 @@ import {
   guestSession,
 } from '../e2e/authenticated-app.fixture'
 import { longQuestion } from '../e2e/travel-api'
+import { apiTrips } from '../src/fixtures/travel/api-example'
+import type { ApiTripSummary } from '../src/lib/api/travel-types'
 
 const origin = 'http://127.0.0.1:3100'
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
@@ -31,11 +33,19 @@ type Shot = {
   name: string
   path: string
   group?: Group
-  session?: 'closed' | 'open' | 'in'
+  /** `new` has signed in and has no name yet; `failed` cannot be read. */
+  session?: 'closed' | 'open' | 'new' | 'in' | 'failed'
+  /** What the API refuses: `POST /v1/trips` and the like, with its code. */
+  refuses?: Record<string, string>
   act?: (page: Page) => Promise<void>
 }
 const press = (name: RegExp) => (page: Page) =>
   page.getByRole('button', { name }).first().click()
+
+const signInWithEmail = async (page: Page) => {
+  await page.getByLabel('Email', { exact: true }).fill('robin@example.com')
+  await page.getByRole('button', { name: 'Continue with Email' }).click()
+}
 
 const shots: Shot[] = [
   { name: 'home', path: '/' },
@@ -130,6 +140,40 @@ const shots: Shot[] = [
     path: '/auth/password',
     group: 'account',
     session: 'open',
+  },
+  { name: 'save-signed-out', path: '/answer?id=ans_lakes', session: 'open' },
+  { name: 'save-signed-in', path: '/answer?id=ans_lakes', session: 'in' },
+  {
+    name: 'save-saved',
+    path: '/answer?id=ans_lakes',
+    session: 'in',
+    act: press(/^Save trip$/),
+  },
+  {
+    name: 'save-limit',
+    path: '/answer?id=ans_lakes',
+    session: 'in',
+    refuses: { 'POST /v1/trips': 'trip_limit_reached' },
+    act: press(/^Save trip$/),
+  },
+  {
+    name: 'sign-in-to-save',
+    path: '/auth?save=ans_lakes',
+    group: 'account',
+    session: 'open',
+  },
+  {
+    name: 'sign-in-code',
+    path: '/auth',
+    group: 'account',
+    session: 'open',
+    act: signInWithEmail,
+  },
+  {
+    name: 'onboarding',
+    path: '/auth/onboarding',
+    group: 'account',
+    session: 'new',
   },
   { name: 'trips', path: '/app/trips', session: 'in' },
   { name: 'trip', path: '/app/trips/trip-japan', session: 'in' },
@@ -264,6 +308,62 @@ const [first = '', second = '', third = ''] = process.argv.slice(2)
 if (first === 'compare') await compare(second, third)
 else await look(first, second)
 
+/** The browser tests' API, and the few writes a picture needs. */
+async function reply(
+  route: Route,
+  { session = 'closed', refuses = {} }: Shot,
+  trips: ApiTripSummary[],
+): Promise<unknown> {
+  const request = route.request()
+  const path = new URL(request.url()).pathname
+  const send = (json: unknown, status = 200) =>
+    route.fulfill({
+      status,
+      contentType: status < 400 ? 'application/json' : 'application/problem+json',
+      body: json === undefined ? '' : JSON.stringify(json),
+      headers: {
+        'access-control-allow-origin': origin,
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-headers': 'content-type, x-csrf-token',
+        'access-control-allow-methods': 'GET, POST, PATCH, DELETE',
+      },
+    })
+  const problem = (status: number, code: string) =>
+    send({ type: 'about:blank', title: code, status, code }, status)
+  if (path === '/v1/session') {
+    if (session === 'failed') return problem(503, 'internal_error')
+    const base =
+      session === 'in' || session === 'new' ? authenticatedSession : guestSession
+    return send({
+      ...base,
+      requires_onboarding: session === 'new',
+      public_config: {
+        ...base.public_config,
+        email_enabled: session !== 'closed',
+      },
+    })
+  }
+  if (path === '/v1/trips' && request.method() === 'GET')
+    return send({ items: trips, next_cursor: null })
+  if (path.startsWith('/v1/answers') || request.method() === 'GET')
+    return (await fulfillAPIRequest(route)) || route.abort('failed')
+  if (request.method() === 'OPTIONS') return send(undefined, 204)
+  const code = refuses[`${request.method()} ${path}`]
+  if (code) return problem(409, code)
+  if (path === '/v1/auth/email-challenges')
+    return send({
+      status: 'sent',
+      challenge_id: 'look',
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+    })
+  if (path === '/v1/trips') {
+    const { answer_id } = request.postDataJSON() as { answer_id: string }
+    trips.unshift({ ...trips[0]!, id: 'trip-new', answer_id })
+    return send(trips[0], 201)
+  }
+  return send(undefined, 204)
+}
+
 async function look(folder: string, some: string) {
   const parts = some.split(',')
   mkdirSync(folder, { recursive: true })
@@ -286,25 +386,10 @@ async function look(folder: string, some: string) {
         hasTouch: phone,
         permissions: ['clipboard-write'],
       })
-      const { session = 'closed' } = shot
-      await context.route('http://127.0.0.1:8090/v1/**', async (route) => {
-        if (!route.request().url().endsWith('/v1/session'))
-          return (await fulfillAPIRequest(route)) || route.abort('failed')
-        const base = session === 'in' ? authenticatedSession : guestSession
-        return route.fulfill({
-          json: {
-            ...base,
-            public_config: {
-              ...base.public_config,
-              email_enabled: session !== 'closed',
-            },
-          },
-          headers: {
-            'access-control-allow-origin': origin,
-            'access-control-allow-credentials': 'true',
-          },
-        })
-      })
+      const trips = apiTrips()
+      await context.route('http://127.0.0.1:8090/v1/**', (route) =>
+        reply(route, shot, trips),
+      )
       const page = await context.newPage()
       await page.goto(origin + shot.path)
       await page.evaluate(() => document.fonts.ready)

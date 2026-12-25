@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { siteConfig } from '@/config/site'
 import type { ApiAnswer } from '@/lib/api/travel-types'
+import { clearAnswerToSave, isAnswerToSave } from '@/lib/auth/routes'
 import { formatLocalTime, withWidest } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
@@ -16,7 +17,6 @@ import { Notice } from './notice'
 import { noVerdict, whyNothing } from './progress'
 import { QuestionHead } from './question-head'
 import { Questions } from './questions'
-import { SaveTrip } from './save-trip'
 import { noteAsked } from './use-ask'
 
 /** A table of nothing, as wide and as high as most answers are. */
@@ -61,6 +61,7 @@ export function AnswerLoading({
       {question ? (
         <QuestionHead
           question={question}
+          savable={written}
           // the month's name gets this room as soon as the answer starts
           widest={
             written && question.length <= 90 ? withWidest(question) : undefined
@@ -75,9 +76,6 @@ export function AnswerLoading({
       {written ? (
         <>
           <LeadRoom whole={false}>{step}</LeadRoom>
-          <div className="ta-actions">
-            <SaveTrip />
-          </div>
           <div inert aria-hidden="true">
             <AnswerTable
               answer={unknown}
@@ -294,11 +292,23 @@ export function Unanswered({
  * A link to an answer that is gone. Asking again costs whoever opened it, so
  * its question waits in the box. A link without one has an empty box.
  */
-export function AnswerExpired({ question }: { question?: string }) {
+export function AnswerExpired({
+  id,
+  question,
+}: {
+  id?: string
+  question?: string
+}) {
+  // somebody signed in to save it, and it ran out meanwhile
+  const [unsaved] = useState(() => isAnswerToSave(id))
+  useEffect(() => {
+    if (unsaved) clearAnswerToSave()
+  }, [unsaved])
   return (
     <>
       <h1 className="ta-question">This answer is no longer kept</h1>
       <p className="ta-lead">
+        {unsaved && 'It could not be saved. '}
         Answers are kept for three days. Ask again for a fresh one.
       </p>
       <div className="ta-lone">

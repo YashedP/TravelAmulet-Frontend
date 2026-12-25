@@ -10,6 +10,7 @@ import type { z } from 'zod'
 import { useAuthFeedback } from '@/components/auth/use-auth-feedback'
 import { AuthFormError } from '@/components/auth/auth-form-error'
 import { EmailCodeEntry } from '@/components/auth/email-code-entry'
+import { useSaving } from '@/components/auth/saving'
 import { useAuthSession } from '@/components/auth/use-auth-session'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,6 +50,7 @@ export function EmailCodeAuthForm({
   onChallengeChange,
 }: EmailCodeAuthFormProps) {
   const router = useRouter()
+  const saving = useSaving()
   const feedback = useAuthFeedback()
   const queryClient = useQueryClient()
   const { csrfToken, hasCsrfToken, isSessionLoading, sessionErrorMessage } =
@@ -104,7 +106,7 @@ export function EmailCodeAuthForm({
       if (!shown) return
       setCodeError(undefined)
       setFormError(undefined)
-      router.push(authPostSuccessPath(session))
+      router.replace(authPostSuccessPath(session, saving))
     },
     onError: (error) => {
       feedback.refuse()

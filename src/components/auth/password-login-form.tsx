@@ -10,6 +10,7 @@ import type { z } from 'zod'
 
 import { useAuthFeedback } from '@/components/auth/use-auth-feedback'
 import { AuthFormError } from '@/components/auth/auth-form-error'
+import { useAuthPath, useSaving } from '@/components/auth/saving'
 import { useAuthSession } from '@/components/auth/use-auth-session'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,6 +36,8 @@ type PasswordLoginFormValues = z.infer<typeof passwordLoginSchema>
 
 export function PasswordLoginForm() {
   const router = useRouter()
+  const saving = useSaving()
+  const authPath = useAuthPath()
   const feedback = useAuthFeedback()
   const queryClient = useQueryClient()
   const { csrfToken, hasCsrfToken, isSessionLoading, sessionErrorMessage } =
@@ -57,7 +60,7 @@ export function PasswordLoginForm() {
       setSession(queryClient, session)
       if (!shown) return
       setFormError(undefined)
-      router.push(authPostSuccessPath(session))
+      router.replace(authPostSuccessPath(session, saving))
     },
     onError: (error) => {
       feedback.refuse()
@@ -118,7 +121,9 @@ export function PasswordLoginForm() {
           <span className="lrow">
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <Button asChild variant="ghost" size="sm">
-              <SessionBoundaryLink href={frontendPaths.authForgotPassword}>
+              <SessionBoundaryLink
+                href={authPath(frontendPaths.authForgotPassword)}
+              >
                 Forgot password?
               </SessionBoundaryLink>
             </Button>

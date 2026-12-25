@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { AuthShell } from '@/components/auth/auth-shell'
+import { useSaving } from '@/components/auth/saving'
 import { Button } from '@/components/ui/button'
 import { RouteError } from '@/components/route-state/route-error'
 import { RouteLoading } from '@/components/route-state/route-loading'
@@ -11,7 +12,9 @@ import { frontendPaths } from '@/config/paths'
 import { useSessionQuery } from '@/lib/api/session'
 import type { SessionResponse } from '@/lib/api/types'
 import {
+  authSuccessPath,
   clearRecentAuthDestination,
+  noteAnswerToSave,
   peekRecentAuthDestination,
 } from '@/lib/auth/routes'
 
@@ -30,16 +33,28 @@ export function SessionBoundary({
 }: SessionBoundaryProps) {
   const router = useRouter()
   const sessionQuery = useSessionQuery()
-  const redirectPath = sessionQuery.data
-    ? sessionBoundaryRedirect(mode, sessionQuery.data)
+  const saving = useSaving()
+  const session = sessionQuery.data
+  const redirectPath = session
+    ? sessionBoundaryRedirect(mode, session, saving)
     : null
+  const signedIn = Boolean(
+    session?.authenticated && !session.requires_onboarding,
+  )
+  // whether signing in was still to be done while this page was open
+  const began = useRef(false)
+
+  useEffect(() => {
+    if (session && !signedIn) began.current = true
+  }, [session, signedIn])
 
   useEffect(() => {
     if (redirectPath) {
+      if (saving && signedIn && began.current) noteAnswerToSave(saving)
       router.replace(redirectPath)
       if (mode === 'guest') clearRecentAuthDestination()
     }
-  }, [mode, redirectPath, router])
+  }, [mode, redirectPath, router, saving, signedIn])
 
   if (sessionQuery.isPending || redirectPath) {
     return <RouteLoading label={loadingLabel} />
@@ -79,6 +94,8 @@ export function SessionBoundary({
 export function sessionBoundaryRedirect(
   mode: SessionBoundaryMode,
   session: SessionResponse,
+  /** The answer somebody is signing in to save. */
+  saving?: string,
 ) {
   if (mode === 'guest') {
     if (!session.authenticated) {
@@ -86,16 +103,18 @@ export function sessionBoundaryRedirect(
     }
 
     return session.requires_onboarding
-      ? frontendPaths.authOnboarding
-      : (peekRecentAuthDestination() ?? frontendPaths.appTrips)
+      ? authSuccessPath(session, saving)
+      : (peekRecentAuthDestination() ?? authSuccessPath(session, saving))
+  }
+
+  if (mode === 'onboarding') {
+    return session.authenticated && session.requires_onboarding
+      ? null
+      : authSuccessPath(session, saving)
   }
 
   if (!session.authenticated) {
     return frontendPaths.auth
-  }
-
-  if (mode === 'onboarding') {
-    return session.requires_onboarding ? null : frontendPaths.appTrips
   }
 
   return session.requires_onboarding ? frontendPaths.authOnboarding : null

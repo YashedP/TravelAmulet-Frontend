@@ -16,6 +16,7 @@ import { formatAnswered } from '@/lib/travel/format'
 
 import { AskBox } from './ask'
 import { CopyButton, LinkField, useCopyLink } from './copy-link'
+import { SaveButton, SavedLink, useSaveTrip } from './save-trip'
 
 /** From here on a question is set smaller, and folded after three lines. */
 const longFrom = 90
@@ -58,6 +59,7 @@ export function QuestionHead({
   failed = false,
   again,
   answer,
+  savable = false,
   say = () => {},
 }: {
   question: string
@@ -71,13 +73,16 @@ export function QuestionHead({
   again?: () => void
   /** The finished answer, whose link can be copied; null where it has none. */
   answer?: ApiAnswer | null
-  /** Tells a screen reader that the link was copied. */
+  /** The page has a place for Save. Only a written answer can be kept. */
+  savable?: boolean
+  /** Tells a screen reader that the link was copied, or the trip saved. */
   say?: (note: string) => void
 }) {
   const { draft, setDraft } = use(DraftContext)
   const opener = useRef<HTMLButtonElement>(null)
   const closed = useRef(false)
   const link = useCopyLink(answer ?? undefined, say)
+  const save = useSaveTrip(answer ?? undefined, savable, say)
   const open = failed || draft !== null
   const close = () => {
     closed.current = true
@@ -109,6 +114,7 @@ export function QuestionHead({
     <Heading
       question={question}
       widest={widest}
+      saves={savable && save.state !== 'closed'}
       action={
         <>
           <button
@@ -120,6 +126,15 @@ export function QuestionHead({
             Change question
           </button>
           {answer !== null && <CopyButton {...link} />}
+          {savable && answer !== null && (
+            <SaveButton
+              {...save}
+              press={() => {
+                link.forget()
+                save.press()
+              }}
+            />
+          )}
         </>
       }
       note={
@@ -127,8 +142,18 @@ export function QuestionHead({
           <>
             {/* one line, whatever it says, so nothing below it moves */}
             <span className="ta-age">
-              {link.until ?? (answer && formatAnswered(answer.created_at))}
+              {link.until ??
+                (save.state === 'saved' ? (
+                  <SavedLink />
+                ) : (
+                  answer && formatAnswered(answer.created_at)
+                ))}
             </span>
+            {save.refusal && (
+              <span className="ta-refused" role="alert">
+                {save.refusal} {save.full && <SavedLink />}
+              </span>
+            )}
             {link.address && <LinkField address={link.address} />}
           </>
         )
@@ -154,14 +179,17 @@ function OpenBox({ grab, children }: { grab: boolean; children: ReactNode }) {
 function Heading({
   question,
   widest,
+  saves,
   action,
   note,
   children,
 }: {
   question: string
   widest?: string
+  /** Save stands in the row too, which is then full on a phone. */
+  saves: boolean
   action: ReactNode
-  /** After the buttons: how old the answer is, or how long its link works. */
+  /** After the buttons: how old the answer is, how long its link works, or where it is saved. */
   note: ReactNode
   children: ReactNode
 }) {
@@ -196,7 +224,7 @@ function Heading({
       >
         <span ref={words}>{children}</span>
       </h1>
-      <div className="ta-question-foot">
+      <div className="ta-question-foot" data-saves={saves || undefined}>
         {action}
         {long && (cut || whole) && (
           <button

@@ -1,0 +1,230 @@
+import type { Page } from '@playwright/test'
+
+import { apiTrips } from '../src/fixtures/travel/api-example'
+
+import {
+  appOrigin,
+  authenticatedSession,
+  expect,
+  guestSession,
+  test,
+} from './authenticated-app.fixture'
+import { apiOrigin, corsHeaders, expectNoDocumentOverflow } from './helpers'
+import { mockTrips } from './trips-api'
+
+const lakes = '/answer?id=ans_lakes'
+const headers = corsHeaders(appOrigin)
+const h1 = (page: Page) => page.getByRole('heading', { level: 1 })
+const saves = (calls: string[]) =>
+  calls.filter((call) => call === 'POST /v1/trips').length
+
+/** An API that signs somebody in by code or password, and asks for a name first when `named` is false. */
+async function mockSignIn(page: Page, named = true) {
+  const state = { signedIn: false, named }
+  const session = () => ({
+    ...(state.signedIn ? authenticatedSession : guestSession),
+    requires_onboarding: state.signedIn && !state.named,
+  })
+  const answer = (path: string, reply: () => object | null) =>
+    page.route(`${apiOrigin}${path}`, (route) => {
+      const json = reply()
+      return json
+        ? route.fulfill({ headers, json })
+        : route.fulfill({ headers, status: 204 })
+    })
+  await answer('/v1/session', session)
+  await answer('/v1/auth/email-challenges', () => ({
+    status: 'sent',
+    challenge_id: 'save',
+    expires_at: new Date(Date.now() + 600_000).toISOString(),
+  }))
+  for (const path of [
+    '/v1/auth/email-challenges/save/verify',
+    '/v1/auth/password',
+  ])
+    await answer(path, () => {
+      state.signedIn = true
+      return session()
+    })
+  await answer('/v1/auth/onboarding', () => {
+    state.named = true
+    return null
+  })
+  return state
+}
+
+async function askForCode(page: Page) {
+  await page.getByLabel('Email', { exact: true }).fill('robin@example.com')
+  await page.getByRole('button', { name: 'Continue with Email' }).click()
+  await expect(page.getByLabel('Email code', { exact: true })).toBeVisible()
+}
+
+const enterCode = (page: Page) =>
+  page.getByLabel('Email code', { exact: true }).fill('ABCDEFGH')
+
+test('signing in to save returns to the answer, saved once @phone', async ({
+  page,
+}) => {
+  await mockSignIn(page)
+  const calls = await mockTrips(page)
+  await page.goto(lakes)
+  await page.getByRole('link', { name: 'Sign in to save' }).click()
+  await expect(page).toHaveURL(/\/auth\?save=ans_lakes$/)
+  await expect(h1(page)).toHaveText('Sign in to save this trip')
+  await askForCode(page)
+  // a reload forgets the code that was sent, and not what it was for
+  await page.reload()
+  await expect(h1(page)).toHaveText('Sign in to save this trip')
+  await askForCode(page)
+  await enterCode(page)
+
+  await expect(page).toHaveURL(new RegExp(`${lakes.replace('?', '\\?')}$`))
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'See saved trips' }),
+  ).toBeVisible()
+  expect(saves(calls)).toBe(1)
+  await expectNoDocumentOverflow(page)
+
+  // the same address again leads to the answer and writes nothing
+  await page.goto('/auth?save=ans_lakes')
+  await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(saves(calls)).toBe(1)
+})
+
+test('the answer to save survives the password pages and the first name', async ({
+  page,
+}) => {
+  await mockSignIn(page, false)
+  const calls = await mockTrips(page)
+  await page.goto('/auth?save=ans_lakes')
+  await page.getByRole('link', { name: 'Sign in with password' }).click()
+  await expect(page).toHaveURL(/\/auth\/password\?save=ans_lakes$/)
+  await expect(h1(page)).toHaveText('Sign in to save this trip')
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(page).toHaveURL(/\/auth\/forgot-password\?save=ans_lakes$/)
+  await page.getByRole('link', { name: 'Back to password sign in' }).click()
+  await expect(page).toHaveURL(/\/auth\/password\?save=ans_lakes$/)
+  await page.getByLabel('Email', { exact: true }).fill('robin@example.com')
+  await page.getByLabel('Password', { exact: true }).fill('a-valid-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page).toHaveURL(/\/auth\/onboarding\?save=ans_lakes$/)
+  await page.reload()
+  await page.getByLabel('Name', { exact: true }).fill('Robin')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(saves(calls)).toBe(1)
+})
+
+test('signing in in another tab saves what this one waits for', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const state = await mockSignIn(page)
+  const calls = await mockTrips(page)
+  await page.goto('/auth?save=ans_lakes')
+  await expect(h1(page)).toHaveText('Sign in to save this trip')
+  await expect(
+    page.getByRole('button', { name: 'Continue with Email' }),
+  ).toBeEnabled()
+  state.signedIn = true
+  await page.clock.fastForward(31_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(saves(calls)).toBe(1)
+})
+
+for (const address of ['https://example.com/x', '//example.com', '../app'])
+  test(`only an answer's id is taken from the address: ${address}`, async ({
+    page,
+  }) => {
+    await mockSignIn(page)
+    const calls = await mockTrips(page)
+    await page.goto(`/auth?save=${encodeURIComponent(address)}`)
+    await expect(h1(page)).toBeVisible()
+    await expect(h1(page)).not.toHaveText('Sign in to save this trip')
+    await askForCode(page)
+    await enterCode(page)
+    await expect(page).toHaveURL(`${appOrigin}/app/trips`)
+    expect(saves(calls)).toBe(0)
+  })
+
+test('an address alone never writes to an account', async ({ page }) => {
+  const calls = await mockTrips(page)
+  await page.goto('/auth?save=ans_lakes')
+  await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+  // it waits for a press, which keeps the focus
+  const save = page.getByRole('button', { name: 'Save trip' })
+  await save.focus()
+  expect(saves(calls)).toBe(0)
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  await save.focus()
+  const before = await save.boundingBox()
+  await page.keyboard.press('Enter')
+  const saved = page.getByRole('button', { name: 'Saved' })
+  await expect(saved).toBeFocused()
+  expect(await saved.boundingBox()).toEqual(before)
+  await expect(
+    page.getByRole('link', { name: 'See saved trips' }),
+  ).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(saved).toBeVisible()
+  expect(saves(calls)).toBe(1)
+})
+
+test.describe('what could not be saved after signing in says why', () => {
+  const signInFor = async (page: Page, id: string) => {
+    await page.goto(`/auth?save=${id}`)
+    await askForCode(page)
+    await enterCode(page)
+    await expect(page).toHaveURL(new RegExp(`/answer\\?id=${id}$`))
+  }
+
+  test('the account is full', async ({ page, allowResponseStatuses }) => {
+    allowResponseStatuses(409)
+    await mockSignIn(page)
+    const [trip] = apiTrips()
+    await mockTrips(
+      page,
+      Array.from({ length: 100 }, (_, at) => ({
+        ...trip!,
+        id: `trip-${at}`,
+        answer_id: `ans_${at}`,
+      })),
+    )
+    await signInFor(page, 'ans_lakes')
+    const why = page.getByRole('alert').filter({ hasText: '100 saved trips' })
+    await expect(why).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save trip' })).toBeVisible()
+    await why.getByRole('link', { name: 'See saved trips' }).click()
+    await expect(page).toHaveURL(/\/app\/trips$/)
+  })
+
+  test('the answer is no longer kept', async ({
+    page,
+    allowResponseStatuses,
+  }) => {
+    allowResponseStatuses(404)
+    await mockSignIn(page)
+    await signInFor(page, 'ans_old')
+    await expect(h1(page)).toHaveText('This answer is no longer kept')
+    await expect(page.getByText('It could not be saved.')).toBeVisible()
+  })
+
+  test('the answer is only a search', async ({
+    page,
+    allowResponseStatuses,
+  }) => {
+    allowResponseStatuses(409)
+    await mockSignIn(page)
+    await mockTrips(page)
+    await signInFor(page, 'ans_searched')
+    await expect(
+      page.getByText('Only a written answer can be saved.'),
+    ).toBeVisible()
+  })
+})

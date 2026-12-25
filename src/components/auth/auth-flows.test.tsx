@@ -130,7 +130,7 @@ describe('email-code auth flow', () => {
 
     expect(await screen.findByText(/too many incorrect attempts/i)).toBeTruthy()
     expect(verificationAttempts).toBe(5)
-    expect(router.push).not.toHaveBeenCalled()
+    expect(router.replace).not.toHaveBeenCalled()
   })
 
   test.each([{ interrupted: false }, { interrupted: true }])(
@@ -181,7 +181,7 @@ describe('email-code auth flow', () => {
             .getAttribute('data-status'),
         ).toBe('done'),
       )
-      expect(router.push).not.toHaveBeenCalled()
+      expect(router.replace).not.toHaveBeenCalled()
 
       if (interrupted) unmount()
 
@@ -191,9 +191,9 @@ describe('email-code auth flow', () => {
             queryClient.getQueryData<SessionResponse>(sessionQueryKey),
           ).toEqual(authenticatedSession)
           if (interrupted) {
-            expect(router.push).not.toHaveBeenCalled()
+            expect(router.replace).not.toHaveBeenCalled()
           } else {
-            expect(router.push).toHaveBeenCalledWith('/auth/onboarding')
+            expect(router.replace).toHaveBeenCalledWith('/auth/onboarding')
           }
         },
         { timeout: 3000 },
@@ -309,7 +309,7 @@ describe('password auth flow', () => {
             .getAttribute('data-status'),
         ).toBe('done'),
       )
-      expect(router.push).not.toHaveBeenCalled()
+      expect(router.replace).not.toHaveBeenCalled()
 
       if (interrupted) unmount()
 
@@ -319,9 +319,9 @@ describe('password auth flow', () => {
             queryClient.getQueryData<SessionResponse>(sessionQueryKey),
           ).toEqual(authenticatedSession)
           if (interrupted) {
-            expect(router.push).not.toHaveBeenCalled()
+            expect(router.replace).not.toHaveBeenCalled()
           } else {
-            expect(router.push).toHaveBeenCalledWith('/app/trips')
+            expect(router.replace).toHaveBeenCalledWith('/app/trips')
           }
         },
         { timeout: 3000 },
