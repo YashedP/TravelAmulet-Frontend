@@ -159,12 +159,17 @@ test('a list read before the trip was saved does not take Saved away', async ({
       .fulfill({ headers, json: { items: apiTrips(), next_cursor: null } })
       .catch(() => {})
   })
+  const dropped = page.waitForEvent(
+    'requestfailed',
+    (request) =>
+      request.method() === 'GET' && request.url().includes('/trips?'),
+  )
   await page.goto(lakes)
   await page.getByRole('button', { name: 'Save trip' }).click()
   const saved = page.getByRole('button', { name: 'Saved' })
   await expect(saved).toBeVisible()
+  await dropped
   release()
-  await page.waitForTimeout(300)
   await expect(saved).toBeVisible()
 })
 

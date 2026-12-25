@@ -1270,6 +1270,7 @@ test('a failed session read leaves the product usable and asks once', async ({
   // nobody knows whether sign-in works, so nothing leads to it
   await expect(page.locator('a[href^="/auth"], a[href^="/app"]')).toHaveCount(0)
   const before = reads
+  expect(before).toBe(1)
   await page.goto('/app/trips')
   await expect(
     page.getByRole('heading', { name: 'Session check failed' }),

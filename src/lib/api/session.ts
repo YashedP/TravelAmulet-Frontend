@@ -195,6 +195,7 @@ function dropAuthenticatedDataAfterSignOut(
     return
   }
 
+  clearAnswerToSave()
   queryClient.removeQueries({
     predicate: (query) => query.queryKey[0] !== sessionQueryKey[0],
   })
