@@ -1269,6 +1269,7 @@ test('a failed session read leaves the product usable and asks once', async ({
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
   // nobody knows whether sign-in works, so nothing leads to it
   await expect(page.locator('a[href^="/auth"], a[href^="/app"]')).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
   const before = reads
   expect(before).toBe(1)
   await page.goto('/app/trips')

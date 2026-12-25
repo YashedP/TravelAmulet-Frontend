@@ -18,6 +18,7 @@ test('an answer waits to be saved for a minute at most', () => {
   expect(isAnswerToSave('ans_lakes')).toBe(true)
   expect(isAnswerToSave('ans_other')).toBe(false)
   expect(isAnswerToSave(undefined)).toBe(false)
+  expect(isAnswerToSave('ans_lakes', Date.now() + 50_000)).toBe(true)
   expect(isAnswerToSave('ans_lakes', Date.now() + 60_000)).toBe(false)
 })
 
