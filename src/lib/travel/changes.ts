@@ -13,10 +13,10 @@ export function isBot(change: ApiChange) {
 
 /** What a folded row holds. What another bot does is not known. */
 export function botEdits(items: readonly ApiChange[]) {
-  const edits = items.length === 1 ? '1 edit' : `${items.length} edits`
-  return items.every(checksLinks)
-    ? `${edits} by a link-checking bot`
-    : `${edits} by bots`
+  const one = items.length === 1
+  const edits = one ? '1 edit' : `${items.length} edits`
+  if (items.every(checksLinks)) return `${edits} by a link-checking bot`
+  return `${edits} by ${one ? 'a bot' : 'bots'}`
 }
 
 /** Seconds from the edit until search knew it, or null when that is not known. */

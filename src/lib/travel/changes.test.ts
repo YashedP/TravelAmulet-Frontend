@@ -66,6 +66,7 @@ test('only a bot that says so is called a link checker', () => {
   expect(botEdits([links])).toBe('1 edit by a link-checking bot')
   expect(botEdits([links, links])).toBe('2 edits by a link-checking bot')
   expect(botEdits([links, edit({ bot: true })])).toBe('2 edits by bots')
+  expect(botEdits([edit({ bot: true })])).toBe('1 edit by a bot')
 })
 
 test('the first rows count people, with the bot edits between them', () => {
