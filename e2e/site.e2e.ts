@@ -185,6 +185,22 @@ test('the home page shows one real answer, and opens it without asking @phone', 
   expect(asked).toBe(0)
 })
 
+test('the needs stand in the order of the question, all of them in view @phone', async ({
+  page,
+}, testInfo) => {
+  test.skip(!isPhone(testInfo), 'only a narrow window has the buttons')
+  await page.goto(kept('climbing'))
+  const needs = page.locator('.ta-criteria button')
+  await expect(needs).toHaveText([
+    'Warm in February',
+    'Good climbing',
+    'Cost',
+    'Going alone',
+  ])
+  for (const need of await needs.all())
+    await expect(need).toBeInViewport({ ratio: 1 })
+})
+
 test('a narrow answer compares one criterion for every place @phone', async ({
   page,
 }) => {
@@ -377,7 +393,53 @@ test('places stand while the answer is still being written', async ({
   await expect(page.locator('p[role="status"]')).toHaveText(
     /^Found 5 places\. Writing the answer\.$/,
   )
-  await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
+  // both have their place already
+  await expect(page.getByRole('button', { name: 'Save trip' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeDisabled()
+})
+
+test('a place’s sentences come together, when all of them are there', async ({
+  page,
+}) => {
+  await page.goto(ask('half written'))
+  const rows = page.locator('.ta-row')
+  await expect(rows.nth(0).locator('.ta-claim')).toHaveCount(6)
+  await expect(rows.nth(1).getByRole('link', { name: 'Rai Leh' })).toBeVisible()
+  await expect(rows.nth(1).locator('.ta-claim')).toHaveCount(0)
+})
+
+test('nothing moves while a written answer arrives @phone', async ({
+  page,
+}) => {
+  await asGuest(page)
+  await page.route(`${apiOrigin}/v1/answers`, (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), 'x-pace': '60' },
+    }),
+  )
+  await page.addInitScript(() => {
+    const seen = { shift: 0, tops: [] as number[] }
+    Object.assign(window, { seen })
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        seen.shift += (entry as unknown as { value: number }).value
+    }).observe({ type: 'layout-shift', buffered: true })
+    const look = () => {
+      const table = document.querySelector('.ta-table')
+      const top = table && Math.round(table.getBoundingClientRect().top)
+      if (top && top !== seen.tops.at(-1)) seen.tops.push(top)
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.goto(ask(question))
+  await expect(page.getByText('Not checked:')).toBeVisible()
+  const { shift, tops } = await page.evaluate(
+    () =>
+      (window as unknown as { seen: { shift: number; tops: number[] } }).seen,
+  )
+  expect(tops).toHaveLength(1)
+  expect(shift).toBeLessThan(0.02)
 })
 
 test.describe('broken streams', () => {

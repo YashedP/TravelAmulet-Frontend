@@ -121,7 +121,7 @@
     :is(.ta-table, .ta-matches, .ta-trips) h2 a,
     .ta-year li > a,
     .ta-recent :is(th, td) a,
-    .ta-actions a,
+    .ta-actions a:where(:not(.ta-button)),
     .ta-crumb a,
     .ta-above a,
     .ta-match-facts a,
@@ -614,14 +614,18 @@
   background: var(--ta-ink);
   color: var(--ta-on-ink);
 }
-.ta-status:not(:empty) {
-  margin-top: var(--ta-s-12);
-}
 .ta-lead {
   max-width: var(--ta-measure);
   margin-top: var(--ta-s-16);
   font-size: var(--ta-t-lead);
   line-height: var(--ta-l-read);
+}
+/* room for the words that come: lines times their height */
+.ta-lead-room {
+  min-height: calc(3em * var(--ta-l-read));
+}
+.ta-lead-room[data-closed] {
+  min-height: 0;
 }
 /* a sentence that has a source: the marker rests under it and fills it when
    its source is open. A real link, so it wraps like the text it is. */
@@ -639,6 +643,9 @@
 }
 .ta .ta-claim[aria-expanded='true'] {
   background-size: 100% 100%;
+}
+.ta-actions:empty {
+  display: none;
 }
 .ta-actions {
   display: flex;
@@ -698,6 +705,11 @@
 .ta-table .ta-row > * {
   border-top: 1px solid var(--ta-rule);
 }
+/* while an answer arrives its rows are as high as most of them end up, so
+   filling one moves the next as little as can be */
+.ta-table[data-live] .ta-row > * {
+  height: 213px;
+}
 .ta-table [data-lit] {
   background: var(--ta-tint);
 }
@@ -747,9 +759,6 @@
   height: 10px;
   border-radius: var(--ta-r-mark);
   background: var(--ta-tint);
-}
-.ta-find + .ta-wait {
-  margin-top: var(--ta-s-12);
 }
 
 /* a source, opened: over the year on a wide window, a sheet on a narrow one */
@@ -905,6 +914,10 @@
   gap: var(--ta-s-4);
   max-width: var(--ta-measure);
 }
+/* two lines will stand here, and three and the month's bar on a phone */
+.ta-matches-top[data-wait] .ta-found {
+  min-height: calc(2lh + var(--ta-s-4));
+}
 .ta-found .ta-back {
   min-height: 0;
 }
@@ -917,7 +930,7 @@
   border-radius: var(--ta-r-panel);
   background: var(--ta-panel);
 }
-.ta-matches > li {
+.ta-matches > * {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 440px;
   gap: var(--ta-s-12) var(--ta-s-32);
@@ -927,7 +940,7 @@
 .ta-matches > li[data-dry] {
   grid-template-columns: 220px minmax(0, 1fr);
 }
-.ta-matches > li + li {
+.ta-matches > * + * {
   border-top: 1px solid var(--ta-rule);
 }
 .ta-matches h2 {
@@ -1178,27 +1191,24 @@
   margin-top: var(--ta-s-8);
 }
 
-/* waiting: the table's shape without its words, standing still */
-.ta-skeleton {
+/* waiting: the page's shape without its words, standing still */
+.ta-waits {
   display: grid;
-  gap: var(--ta-s-16);
-  margin-top: var(--ta-s-32);
+  gap: var(--ta-s-12);
+  padding-block: var(--ta-s-8);
 }
-.ta-skeleton > div {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 420px;
-  gap: var(--ta-s-32);
-  align-items: center;
-  min-height: 104px;
-  padding: var(--ta-s-16) var(--ta-s-24);
-  border-radius: var(--ta-r-panel);
-  background: var(--ta-panel);
+.ta-waits > :last-child {
+  width: 60%;
 }
 .ta-wait-title {
   max-width: 560px;
-  height: 36px;
-  margin-top: var(--ta-s-24);
+  /* three lines of a question */
+  height: calc(3 * var(--ta-t-title) * var(--ta-l-display));
+  margin-top: var(--ta-s-16);
   background: var(--ta-panel);
+}
+.ta-wait-foot {
+  height: calc(var(--ta-target) + var(--ta-s-4));
 }
 .ta-wait-strip {
   height: 43px;
@@ -1327,7 +1337,7 @@
 }
 
 /* the words above the table keep clear of the panel's place */
-@media (min-width: 1100px) {
+@media (min-width: 1280px) {
   .ta-question,
   .ta-change,
   .ta-notice {
@@ -1338,48 +1348,9 @@
   }
 }
 
-@media (max-width: 1099px) {
-  .ta-top {
-    min-height: 60px;
-  }
-  .ta-home {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: var(--ta-s-16);
-  }
-  .ta-real ol {
-    margin-inline: calc(-1 * var(--ta-s-8));
-  }
-  .ta-real li {
-    padding: var(--ta-s-16);
-  }
-  /* two places on a tablet, one on a phone */
-  .ta-real li:nth-child(n + 3) {
-    display: none;
-  }
-  .ta-year {
-    margin-inline: calc(-1 * var(--ta-s-8));
-    padding: var(--ta-s-16) var(--ta-s-12) var(--ta-s-16);
-  }
-  /* a letter each: three do not fit, and the stepper says the name */
-  .ta-rest {
-    display: none;
-  }
-  .ta .ta-cell[data-wide] b {
-    font-size: var(--ta-t-tiny);
-    /* as tall as the larger ones beside it */
-    line-height: calc(var(--ta-t-small) * var(--ta-l-head));
-    /* a narrow 1 leaves room between 103 and 105 */
-    font-variant-numeric: proportional-nums;
-    letter-spacing: -0.04em;
-  }
-  .ta-question,
-  .ta-change {
-    margin-top: var(--ta-s-8);
-  }
-  .ta-age {
-    flex: 1 0 100%;
-    margin-top: calc(-1 * var(--ta-s-8));
-  }
+/* a table with a column for each need wants 1280 px: below it one need stands
+   at a time, for all places */
+@media (max-width: 1279px) {
   /* every place keeps its year; one criterion at a time, for all of them */
   .ta-bar {
     position: sticky;
@@ -1396,23 +1367,17 @@
   }
   /* what gets the focus stops below the bar, not under it */
   html:has(.ta-bar) {
-    scroll-padding-top: 140px;
-  }
-  html:has(.ta-matches-head) {
-    scroll-padding-top: 88px;
+    scroll-padding-top: 112px;
   }
   @supports not selector(:has(a)) {
     html {
-      scroll-padding-top: 140px;
+      scroll-padding-top: 112px;
     }
   }
   .ta-criteria {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--ta-s-8);
-    margin-inline: calc(-1 * var(--ta-gutter));
-    padding-inline: var(--ta-gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .ta-criteria button {
     flex: none;
@@ -1440,6 +1405,11 @@
   .ta-table .ta-need[data-shown] {
     display: block;
   }
+  /* before its need is known, about as wide as one */
+  .ta-criteria button:empty {
+    width: 130px;
+    background: var(--ta-tint);
+  }
   /* the bar says it to the eye */
   .ta-table thead {
     position: absolute;
@@ -1458,6 +1428,16 @@
     padding: var(--ta-s-16) var(--ta-s-12);
     border-radius: var(--ta-r-panel);
     background: var(--ta-panel);
+  }
+  .ta-table[data-live] .ta-row > * {
+    height: auto;
+  }
+  .ta-table[data-live] .ta-group {
+    min-height: 172px;
+  }
+  /* where the year stands is known to the window only, not to the server */
+  .ta-group[aria-hidden] .ta-need {
+    order: 1;
   }
   .ta-group + .ta-group {
     margin-top: var(--ta-s-12);
@@ -1500,9 +1480,50 @@
   .ta-source-body {
     padding: var(--ta-s-24) var(--ta-gutter) calc(var(--ta-s-24) + env(safe-area-inset-bottom));
   }
-  .ta-skeleton > div {
+}
+
+@media (max-width: 1099px) {
+  .ta-top {
+    min-height: 60px;
+  }
+  .ta-home {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ta-s-16);
+    padding-top: var(--ta-s-16);
+  }
+  .ta-real ol {
+    margin-inline: calc(-1 * var(--ta-s-8));
+  }
+  .ta-real li {
+    padding: var(--ta-s-16);
+  }
+  /* two places on a tablet, one on a phone */
+  .ta-real li:nth-child(n + 3) {
+    display: none;
+  }
+  .ta-year {
+    margin-inline: calc(-1 * var(--ta-s-8));
+    padding: var(--ta-s-16) var(--ta-s-12) var(--ta-s-16);
+  }
+  /* a letter each: three do not fit, and the stepper says the name */
+  .ta-rest {
+    display: none;
+  }
+  .ta .ta-cell[data-wide] b {
+    font-size: var(--ta-t-tiny);
+    /* as tall as the larger ones beside it */
+    line-height: calc(var(--ta-t-small) * var(--ta-l-head));
+    /* a narrow 1 leaves room between 103 and 105 */
+    font-variant-numeric: proportional-nums;
+    letter-spacing: -0.04em;
+  }
+  .ta-question,
+  .ta-change,
+  .ta-wait-title {
+    margin-top: var(--ta-s-8);
+  }
+  .ta-age {
+    flex: 1 0 100%;
+    margin-top: calc(-1 * var(--ta-s-8));
   }
   .ta-trips > li {
     margin-inline: calc(-1 * var(--ta-s-8));
@@ -1571,9 +1592,15 @@
     padding: 0;
     border: 0;
   }
+  html:has(.ta-matches-head) {
+    scroll-padding-top: 88px;
+  }
   /* the month's bar stays on top of the whole list, not of these lines */
   .ta-matches-top {
     display: contents;
+  }
+  .ta-matches-top[data-wait] .ta-matches-head {
+    min-height: 52px;
   }
   .ta-found {
     margin-block: var(--ta-s-12) var(--ta-s-4);
@@ -1593,14 +1620,14 @@
     margin: var(--ta-s-8) calc(-1 * var(--ta-s-8)) 0;
     background: none;
   }
-  .ta-matches > li,
+  .ta-matches > *,
   .ta-matches > li[data-dry] {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--ta-s-16) var(--ta-s-16) var(--ta-s-12);
     border-radius: var(--ta-r-panel);
     background: var(--ta-panel);
   }
-  .ta-matches > li + li {
+  .ta-matches > * + * {
     border: 0;
   }
   .ta-match-facts {
@@ -1646,6 +1673,27 @@
   }
 }
 @media (max-width: 639px) {
+  .ta-lead-room {
+    min-height: calc(5em * var(--ta-l-read));
+  }
+  /* two rows of needs */
+  html:has(.ta-bar) {
+    scroll-padding-top: 188px;
+  }
+  @supports not selector(:has(a)) {
+    html {
+      scroll-padding-top: 188px;
+    }
+  }
+  .ta-matches-top[data-wait] .ta-found {
+    min-height: calc(3lh + var(--ta-s-4));
+  }
+  .ta-matches-top[data-wait] .ta-matches-head {
+    min-height: 76px;
+  }
+  .ta-table[data-live] .ta-group {
+    min-height: 196px;
+  }
   .ta-real li {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 
 import type {
   ApiAnswer,
@@ -51,19 +51,28 @@ export function AnswerTable({
   // The year stands before the needs on a narrow window and after them on a
   // wide one, in the page itself, so it is read in the order it is seen.
   const narrow = useNarrow()
-  const { needs } = answer
+  const { needs, places, claims } = answer
   const weather = needs.find((need) => need.kind === 'weather')
   const columns = needs.filter((need) => need !== weather)
   const hasSafety = columns.some((need) => need.kind === 'safety')
   const shown = needs.some((need) => need.id === chosen)
     ? chosen
     : (columns[0] ?? weather)?.id
-  // Once nothing more comes, a place without a claim has nothing to compare.
-  // It leaves the table and is only named below it.
-  const claimed = new Set(answer.claims.map((claim) => claim.place_id))
-  const bare = (id: string) => done && claimed.size > 0 && !claimed.has(id)
-  const compared = answer.places.filter(({ place }) => !bare(place.id))
-  const others = answer.places.filter(({ place }) => bare(place.id))
+  const [live] = useState(!done)
+  // The claims come place by place, so once a later place has one, or nothing
+  // more comes, all is there for this one. It is shown together: a row grows
+  // once, and never above one that can be read already.
+  const claimed = new Set(claims.map((claim) => claim.place_id))
+  const reached = places.findLastIndex(({ place }) => claimed.has(place.id))
+  const whole = new Set(
+    places.filter((_, at) => done || at < reached).map(({ place }) => place.id),
+  )
+  // A place without a claim has nothing to compare. It leaves the table and is
+  // only named below it.
+  const bare = (id: string) =>
+    claimed.size > 0 && whole.has(id) && !claimed.has(id)
+  const compared = places.filter(({ place }) => !bare(place.id))
+  const others = places.filter(({ place }) => bare(place.id))
   const pageOf = (place: ApiPlace) =>
     travelPaths.place(place.id, {
       answer: answer.id,
@@ -99,7 +108,9 @@ export function AnswerTable({
   }
 
   const finds = (place: ApiPlace, need: ApiNeed) => {
-    const found = answer.claims.flatMap((claim, index) =>
+    if (!whole.has(place.id))
+      return <Wait lines={need.kind === 'guide' ? 3 : 2} />
+    const found = claims.flatMap((claim, index) =>
       claim.place_id === place.id && claim.need_id === need.id
         ? (cited(
             `claim-${index}`,
@@ -113,7 +124,6 @@ export function AnswerTable({
         : [],
     )
     if (found.length) return found
-    if (!done) return <div className="ta-wait" aria-hidden="true" />
     return need.kind === 'weather' ? null : (
       <p className="ta-find">We found nothing in the guide about this.</p>
     )
@@ -128,7 +138,7 @@ export function AnswerTable({
       <div className="ta-bar">
         {needs.length > 1 && (
           <div className="ta-criteria" role="group" aria-label="Show for each">
-            {[...columns, ...(weather ? [weather] : [])].map((need) => (
+            {inTheirOrder(answer).map((need) => (
               <button
                 key={need.id}
                 type="button"
@@ -144,6 +154,7 @@ export function AnswerTable({
       </div>
       <table
         className={cn('ta-table', columns.length === 1 && 'ta-single')}
+        data-live={live || undefined}
         // said again, because a table laid out as blocks can lose its meaning
         role="table"
         aria-label="Places against what you asked for"
@@ -264,6 +275,9 @@ export function AnswerTable({
             </tbody>
           )
         })}
+        {places.length === 0 && !done && (
+          <WaitingRows columns={columns.length} narrow={narrow} />
+        )}
       </table>
       {others.length > 0 && (
         <p className="ta-note">
@@ -283,4 +297,60 @@ export function AnswerTable({
       {credit && <ClimateSource climate={credit} />}
     </MonthScope>
   )
+}
+
+/** The needs as the question names them, for the row of buttons. */
+function inTheirOrder({ needs, phrases }: ApiAnswer) {
+  const named = phrases.map((phrase) => phrase.need_id)
+  const at = (need: ApiNeed) => {
+    const index = named.indexOf(need.id)
+    return index < 0 ? named.length : index
+  }
+  return needs.toSorted((a, b) => at(a) - at(b))
+}
+
+/** Words that have not come yet. */
+export function Wait({ lines }: { lines: number }) {
+  return (
+    <div className="ta-waits" aria-hidden="true">
+      {Array.from({ length: lines }, (_, line) => (
+        <div className="ta-wait" key={line} />
+      ))}
+    </div>
+  )
+}
+
+/** The rows before their places are known, as tall as rows usually are. */
+function WaitingRows({
+  columns,
+  narrow,
+}: {
+  columns: number
+  narrow: boolean
+}) {
+  const year = (
+    <td className="ta-climate" key="year">
+      <div className="ta-wait ta-wait-strip" />
+    </td>
+  )
+  return Array.from({ length: 5 }, (_, row) => (
+    <tbody className="ta-group" aria-hidden="true" key={row}>
+      <tr className="ta-row">
+        <th>
+          <Wait lines={2} />
+        </th>
+        {narrow && year}
+        {Array.from({ length: columns }, (_, column) => (
+          <td
+            className="ta-need"
+            data-shown={column === 0 || undefined}
+            key={column}
+          >
+            <Wait lines={3} />
+          </td>
+        ))}
+        {!narrow && year}
+      </tr>
+    </tbody>
+  ))
 }
