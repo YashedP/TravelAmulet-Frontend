@@ -140,6 +140,8 @@ test('the visitor’s own colours keep the edges', async ({ page }) => {
     said.evaluate((element) => getComputedStyle(element).backgroundColor)
   const resting = await colour()
   await said.click()
+  // and what lies over the page can be told from it
+  await expect(page.locator('.ta-source')).toHaveCSS('outline-style', 'solid')
   await expect.poll(colour).not.toBe(resting)
 })
 

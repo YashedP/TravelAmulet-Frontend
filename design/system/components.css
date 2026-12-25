@@ -2233,6 +2233,12 @@
 /* the visitor's own colours: backgrounds and shadows are gone, so lines carry
    what they said */
 @media (forced-colors: active) {
+  /* what lies over the page has no shadow and no ground of its own here */
+  .ta-source,
+  .dialog,
+  .float {
+    outline: 1px solid;
+  }
   .ta-ask,
   .ta-button,
   .ta-month button,
