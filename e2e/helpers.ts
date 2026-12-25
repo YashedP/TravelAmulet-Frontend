@@ -14,7 +14,7 @@ export async function openPage(page: Page, path: string) {
 }
 
 /**
- * Waits for the app page's content and its arrival animation. The loading
+ * Waits for the app page's content and its fonts. The loading
  * state has the same title, so the title alone does not say the page is
  * there: wait for the loading state to go too, or a test can measure or act
  * on it just as the page replaces it.
