@@ -2,7 +2,11 @@
 
 import { usePathname } from 'next/navigation'
 
-import { useAuthPath, useSignInTitle } from '@/components/auth/saving'
+import {
+  useAuthPath,
+  useSavingKnown,
+  useSignInTitle,
+} from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
@@ -19,6 +23,7 @@ import { LoadingBar } from './loading-bar'
 export function AuthRouteLoading({ label }: { label: string }) {
   const title = useSignInTitle()
   const authPath = useAuthPath()
+  const known = useSavingKnown()
   const email = usePathname() === frontendPaths.auth
   return (
     <Shell>
@@ -54,11 +59,15 @@ export function AuthRouteLoading({ label }: { label: string }) {
                 New here? The code also creates your account.
               </p>
               <Button asChild variant="ghost" className="w-full">
-                <SessionBoundaryLink
-                  href={authPath(frontendPaths.authPassword)}
-                >
-                  Sign in with password instead
-                </SessionBoundaryLink>
+                {known ? (
+                  <SessionBoundaryLink
+                    href={authPath(frontendPaths.authPassword)}
+                  >
+                    Sign in with password instead
+                  </SessionBoundaryLink>
+                ) : (
+                  <span aria-hidden="true">Sign in with password instead</span>
+                )}
               </Button>
             </FieldGroup>
           </section>
