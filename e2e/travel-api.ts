@@ -28,6 +28,7 @@ import type {
   ApiAnswerEvent,
   ApiChange,
   ApiExampleAnswer,
+  ApiPlace,
 } from '../src/lib/api/travel-types'
 
 const sample = (id: AnswerId) => getAnswer(id)!
@@ -40,6 +41,66 @@ const named = (answer: ApiAnswer, question: string, id: string) => ({
 /** A real question of 300 letters, as somebody asked it. */
 export const longQuestion =
   'My partner and I are vegetarian and want about ten days in late October in southern Europe, still warm enough to swim, getting around by train and bus without renting a car, with old towns and good museums for rainy days, not too crowded, with easy day hikes, and ideally a direct train from a large airport'
+
+/** What the API says about weather it does not have, by the name of the state. */
+const missing: Record<string, Partial<ApiPlace>> = {
+  queued: { climate_reason: 'queued' },
+  // far away, so that it is never over
+  limit: {
+    climate_reason: 'daily_limit',
+    climate_retry_at: '2099-01-01T00:00:00Z',
+  },
+  failed: { climate_reason: 'failed' },
+  // kept from a day whose limit is over
+  over: {
+    climate_reason: 'daily_limit',
+    climate_retry_at: '2026-12-24T00:00:00Z',
+  },
+}
+/** Without a name, as the API replied before it gave a reason. */
+const withoutWeather = (place: ApiPlace, state?: string): ApiPlace => ({
+  ...place,
+  climate: null,
+  climate_status: 'unavailable',
+  climate_reason: undefined,
+  climate_retry_at: undefined,
+  ...(state && { climate_retry_at: null, ...missing[state] }),
+})
+const partlyWithout = (
+  answer: ApiAnswer,
+  without: (at: number) => boolean,
+  state?: string,
+): ApiAnswer => ({
+  ...answer,
+  places: answer.places.map((entry, at) =>
+    without(at)
+      ? { ...entry, place: withoutWeather(entry.place, state) }
+      : entry,
+  ),
+})
+/** `some weather limit`, `no weather limit` and `written limit`, and so on. */
+const weatherScenarios = Object.fromEntries(
+  Object.keys(missing).flatMap((state) => {
+    const search = apiSearchOnly(sample('climbing'), 'model_unavailable')
+    const some = (at: number) => at === 1 || at === 3
+    return [
+      ['some weather', 'ans_some', partlyWithout(search, some, state)] as const,
+      [
+        'no weather',
+        'ans_no',
+        partlyWithout(search, () => true, state),
+      ] as const,
+      [
+        'written',
+        'ans_written',
+        partlyWithout(apiAnswer(sample('climbing')), some, state),
+      ] as const,
+    ].map(([words, id, answer]) => [
+      `${words} ${state}`,
+      () => apiEvents(named(answer, `${words} ${state}`, `${id}_${state}`)),
+    ])
+  }),
+)
 
 type Step = ApiAnswerEvent | 'break' | 'hold'
 
@@ -127,6 +188,7 @@ const ending = (more: Partial<ApiAnswerEnd>): ApiAnswerEvent => ({
 
 /** Questions that end in a state of their own, by their exact words. */
 const scenarios: Record<string, () => Step[]> = {
+  ...weatherScenarios,
   // a real reply of 23 December 2026, with climate missing everywhere
   'live search': () => liveSearch as unknown as ApiAnswerEvent[],
   'model away': () =>
@@ -222,21 +284,13 @@ const scenarios: Record<string, () => Step[]> = {
   // weather for some of them only, and one of the two searches was too slow
   'some weather': () => {
     const answer = apiSearchOnly(sample('climbing'), 'model_unavailable')
-    const events = apiEvents({
-      ...named(answer, 'some weather', 'ans_some'),
-      places: answer.places.map((entry, at) =>
-        at === 1 || at === 3
-          ? {
-              ...entry,
-              place: {
-                ...entry.place,
-                climate: null,
-                climate_status: 'unavailable',
-              },
-            }
-          : entry,
+    const events = apiEvents(
+      named(
+        partlyWithout(answer, (at) => at === 1 || at === 3),
+        'some weather',
+        'ans_some',
       ),
-    })
+    )
     const done = events.at(-1)!
     return [
       ...events.slice(0, -1),
@@ -567,7 +621,7 @@ function longNames(): ApiAnswer {
   return { ...answer, id: 'ans_long_names' }
 }
 
-/** How often each `weather-…` place was read. A test uses a name of its own. */
+/** How often each place without weather was read. A test uses a name of its own. */
 const weatherReads = new Map<string, number>()
 
 function read(url: URL): unknown {
@@ -654,23 +708,27 @@ function read(url: URL): unknown {
       },
     }
   }
-  if (id === 'no-weather' || id.startsWith('weather-')) {
-    // Nobody has read its weather yet. A page asks twice when there is none,
-    // and `weather-…` has it from the third time on.
-    const page = apiPlacePage('tromso')
+  // `no-weather-limit` and so on. A page asks twice when there is no weather,
+  // so `then-limit-…` changes from queued to that when it is looked at again,
+  // and `weather-…` has its weather then.
+  const [, first, state] =
+    /^(no-weather|then|weather)(?:-(.+))?$/.exec(id) ?? []
+  if (first) {
+    const { place, ...page } = apiPlacePage('tromso')
     const reads = (weatherReads.get(id) ?? 0) + 1
     weatherReads.set(id, reads)
-    if (id !== 'no-weather' && reads > 2)
-      return { ...page, place: { ...page.place, id } }
-    return {
-      ...page,
-      place: {
-        ...page.place,
-        id,
-        climate: null,
-        climate_status: 'unavailable',
-      },
-    }
+    const again = reads > 2
+    if (first === 'weather' && again)
+      return { ...page, place: { ...place, id } }
+    const now =
+      first === 'then'
+        ? again
+          ? state?.split('-')[0]
+          : 'queued'
+        : first === 'no-weather'
+          ? state
+          : undefined
+    return { ...page, place: { ...withoutWeather(place, now), id } }
   }
   if (!findPlace(id)) return undefined
   const from = url.searchParams.get('answer')

@@ -137,17 +137,32 @@ The daily limits give the same page. It is not an error.
 
 ### Places
 
-| Field                          | Notes                                                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `country`                      | `null` for a region that spans countries                                                                                      |
-| `region`                       | One step up, or `null`                                                                                                        |
-| `climate_status`               | `ok`, `no_location` (too large for one set of numbers) or `unavailable` (not read yet: the free source has a daily allowance) |
-| `climate.at`                   | The one fixed town that stands for a country or region                                                                        |
-| `climate.source`, `source_url` | **Named and linked wherever the numbers are shown** (CC BY 4.0)                                                               |
-| `advisory_status`              | `ok`, `domestic`, `no_country`, `none_found` (does not mean safe) or `unavailable`                                            |
-| `advisory.issued_at`           | Midnight UTC. Shown in UTC, or it would be a day early in America                                                             |
-| `advisory.stale`               | The list could not be read for some days: the page adds `checked_at`                                                          |
-| `matches`                      | 1 to 3 passages, best first. The page opens with the best one                                                                 |
+| Field                          | Notes                                                                                                                |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `country`                      | `null` for a region that spans countries                                                                             |
+| `region`                       | One step up, or `null`                                                                                               |
+| `climate_status`               | `ok`, `no_location` (too large for one set of numbers) or `unavailable` (`climate_reason` says why)                  |
+| `climate_reason`               | `null`, or why it is `unavailable`: `queued`, `daily_limit` or `failed`. See below                                   |
+| `climate_retry_at`             | When the source's daily allowance starts again, for `daily_limit` only, else `null`. Shown in the visitor's own time |
+| `climate.at`                   | The one fixed town that stands for a country or region                                                               |
+| `climate.source`, `source_url` | **Named and linked wherever the numbers are shown** (CC BY 4.0)                                                      |
+| `advisory_status`              | `ok`, `domestic`, `no_country`, `none_found` (does not mean safe) or `unavailable`                                   |
+| `advisory.issued_at`           | Midnight UTC. Shown in UTC, or it would be a day early in America                                                    |
+| `advisory.stale`               | The list could not be read for some days: the page adds `checked_at`                                                 |
+| `matches`                      | 1 to 3 passages, best first. The page opens with the best one                                                        |
+
+**Weather that is missing** (live since 25 December 2026):
+
+| `climate_reason`              | What the website says                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `queued`                      | It is on its way. A place page offers to look again                                                       |
+| `daily_limit`                 | Today's allowance of the free weather source is used up, and when it resets. No button: it could not work |
+| `failed`, or an unknown value | It could not be read. No time is promised                                                                 |
+| `null` or missing             | Only that there is none yet. Answers and trips from before that day have neither field                    |
+
+A kept answer and a saved trip hold what was true when they were written, so after `climate_retry_at` a
+`daily_limit` counts as no reason. A list without any weather says it once. The home page's example
+and the other places on a place page leave the year out without a word.
 
 ### How it ends
 
@@ -481,6 +496,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Thailand",
           "level": 1,
@@ -594,6 +611,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Thailand",
           "level": 1,
@@ -707,6 +726,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Spain",
           "level": 2,
@@ -820,6 +841,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "South Africa",
           "level": 2,
@@ -927,6 +950,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "India",
           "level": 2,
@@ -1599,6 +1624,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Norway",
           "level": 1,
@@ -1706,6 +1733,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Sweden",
           "level": 2,
@@ -1804,6 +1833,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": null,
         "advisory_status": "domestic"
       },
@@ -1893,6 +1924,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Canada",
           "level": 1,
@@ -1994,6 +2027,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
           "source_url": "https://open-meteo.com/"
         },
         "climate_status": "ok",
+        "climate_reason": null,
+        "climate_retry_at": null,
         "advisory": {
           "country": "Finland",
           "level": 1,
@@ -2180,6 +2215,8 @@ in the box: it would cost whoever opened the link part of their allowance, so on
       "source_url": "https://open-meteo.com/"
     },
     "climate_status": "ok",
+    "climate_reason": null,
+    "climate_retry_at": null,
     "advisory": {
       "country": "Thailand",
       "level": 1,

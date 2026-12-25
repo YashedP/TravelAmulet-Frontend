@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 
 import { getAnswer } from '../src/fixtures/travel'
+import { apiTrip } from '../src/fixtures/travel/api-example'
 import {
   appOrigin,
   authenticatedSession,
@@ -1691,6 +1692,110 @@ test('a place without weather looks again when asked', async ({ page }) => {
     await expect(elsewhere).toBeFocused()
     await page.unroute(refresh)
   }
+})
+
+test('a place says why its weather is missing, and offers only what can work @phone', async ({
+  page,
+}) => {
+  const status = page.locator('.ta-notice [role="status"]')
+  const look = page.getByRole('button', { name: 'Look again' })
+  await page.goto('/place/no-weather-queued')
+  await expect(status).toHaveText(/^It is on its way\./)
+  await look.click()
+  await expect(status).toHaveText(/^It is still on its way\./)
+  await page.goto('/place/no-weather-failed')
+  await expect(status).toHaveText(/^We could not read it/)
+  await look.click()
+  await expect(status).toHaveText(/^We still could not read it\./)
+  await page.goto('/place/no-weather-limit')
+  await expect(status).toContainText('is used up. It resets at')
+  await expect(look).toHaveCount(0)
+  // a limit that is over is no reason any more
+  await page.goto('/place/no-weather-over')
+  await expect(status).toHaveText(/^It usually comes within a minute/)
+  await expect(look).toBeVisible()
+})
+
+test('another reason after looking again moves nothing below it @phone', async ({
+  page,
+}) => {
+  const status = page.locator('.ta-notice [role="status"]')
+  for (const [state, said] of [
+    ['limit', /is used up\./],
+    ['failed', /^We could not read it from the weather source\./],
+  ] as const) {
+    await openReady(page, `/place/then-${state}-${randomUUID()}`)
+    const below = page.locator('.ta-notice + *')
+    const before = await bounds(below)
+    await page.getByRole('button', { name: 'Look again' }).click()
+    await expect(status).toHaveText(said)
+    expect(await bounds(below)).toEqual(before)
+    // where the button is gone, the focus is on what came instead of it
+    await expect(
+      state === 'limit'
+        ? status
+        : page.getByRole('button', { name: 'Look again' }),
+    ).toBeFocused()
+  }
+})
+
+test.describe('missing weather, far from the server’s time zone', () => {
+  test.use({ timezoneId: 'Asia/Kolkata' })
+  test('every kind of answer gives the reason, with the reset in local time', async ({
+    page,
+  }) => {
+    const used = /allowance from the free weather source is used up/
+    await page.goto('/place/no-weather-limit')
+    await expect(page.getByText(used)).toContainText(/resets at 5:30\sAM\./)
+    for (const [kind, count] of [
+      ['some', 2],
+      ['written', 2],
+      ['no', 1],
+    ] as const) {
+      await openReady(page, kept(`${kind}_limit`))
+      const limit = page.getByText(used)
+      await expect(limit).toHaveCount(count)
+      await expect(limit.first()).toContainText(/until 5:30\sAM\./)
+      await openReady(page, kept(`${kind}_queued`))
+      await expect(page.getByText(/Look on .+ in a minute\./)).toHaveCount(
+        count,
+      )
+      await openReady(page, kept(`${kind}_failed`))
+      await expect(page.getByText(/We could not read it\./)).toHaveCount(count)
+      // written before the reset, and read after it
+      await openReady(page, kept(`${kind}_over`))
+      await expect(
+        page.getByText(/^No weather for th(is place|ese places) yet\.$/),
+      ).toHaveCount(count)
+    }
+    // a new question can get an answer from before the reset too
+    await page.goto(ask('some weather over'))
+    await expect(
+      page.getByText(/^No weather for this place yet\.$/),
+    ).toHaveCount(2)
+  })
+})
+
+test('a saved trip does not repeat a limit that is over', async ({ page }) => {
+  await mockTrips(page)
+  const trip = apiTrip('trip-climbing')!
+  const at = (place: number, resets: string) =>
+    Object.assign(trip.answer.places[place]!.place, {
+      climate: null,
+      climate_status: 'unavailable',
+      climate_reason: 'daily_limit',
+      climate_retry_at: resets,
+    })
+  at(1, '2026-12-24T00:00:00Z')
+  at(3, '2099-01-01T00:00:00Z')
+  await page.route(`${apiOrigin}/v1/trips/${trip.id}`, (route) =>
+    route.fulfill({ headers: corsHeaders(appOrigin), json: trip }),
+  )
+  await page.goto(`/app/trips/${trip.id}`)
+  await expect(page.getByText(/^No weather for this place yet\.$/)).toHaveCount(
+    1,
+  )
+  await expect(page.getByText(/is used up until/)).toHaveCount(1)
 })
 
 test('every page fits every width', async ({ page }) => {

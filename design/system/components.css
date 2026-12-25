@@ -615,6 +615,18 @@
 .ta .ta-question-foot .ta-back {
   margin: 0;
 }
+/* Words that can change, with room for the longest of them. */
+.ta-room {
+  display: grid;
+}
+.ta-room::after {
+  content: attr(data-room);
+  visibility: hidden;
+}
+.ta-room > span,
+.ta-room::after {
+  grid-area: 1 / 1;
+}
 /* both texts in one place: the wider one sets the width */
 .ta-copy {
   display: grid;

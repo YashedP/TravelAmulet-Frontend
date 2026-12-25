@@ -81,6 +81,8 @@ export function apiPlace(slug: string): ApiPlace {
       source_url: 'https://open-meteo.com/',
     },
     climate_status: place.climate ? 'ok' : 'unavailable',
+    climate_reason: place.climate ? null : 'queued',
+    climate_retry_at: null,
     advisory: place.advisory && {
       country: place.advisory.country,
       level: place.advisory.level,

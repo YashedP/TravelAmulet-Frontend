@@ -16,8 +16,9 @@ import { travelPaths } from '@/lib/travel/routes'
 import { useHydrated } from '@/lib/use-hydrated'
 
 import { AdvisoryShort } from './advisory'
-import { climateMissing, ClimateSource, PlaceClimate } from './climate'
+import { ClimateSource, PlaceClimate } from './climate'
 import { MonthRow, MonthScope } from './months'
+import { WeatherMissing } from './no-weather'
 import { Foldable, PassageLink, PassageText } from './passage'
 import { noVerdict, plural, whyNothing } from './progress'
 import { noteAsked } from './use-ask'
@@ -79,7 +80,9 @@ export function Matches({
                   <p>
                     <AdvisoryShort place={place} />
                   </p>
-                  {credit && !place.climate && <p>{climateMissing(place)}</p>}
+                  {credit && !place.climate && (
+                    <WeatherMissing places={[place]} />
+                  )}
                 </div>
               </div>
               <div className="ta-match-says">
@@ -175,7 +178,9 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
           : 'budget and safety.'}
       </p>
       {answer.partial && again && <PartOfSearch again={again} />}
-      {!credited(places) && <p>No weather for these places yet.</p>}
+      {!credited(places) && (
+        <WeatherMissing places={places.map(({ place }) => place)} />
+      )}
     </div>
   )
 }

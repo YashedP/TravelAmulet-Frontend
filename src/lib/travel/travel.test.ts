@@ -20,6 +20,12 @@ import {
   stepsAbove,
 } from './format'
 import {
+  whyNoneHasWeather,
+  whyNoWeather,
+  withoutPastLimit,
+  withoutPastLimits,
+} from './no-weather'
+import {
   firstSentence,
   introduction,
   isLong,
@@ -316,6 +322,45 @@ test('a town is named only when it is not the place itself', () => {
   expect(climateSpot(place)).toBe('La Libertad')
   expect(climateSpot({ ...place, name: 'La Libertad' })).toBeUndefined()
   expect(climateSpot({ ...place, climate: null })).toBeUndefined()
+})
+
+test('missing weather has the API’s reason, and a limit only until it is over', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z')
+  const resets = '2026-12-26T00:00:00Z'
+  const place = (climate_reason?: unknown, climate_retry_at?: string) =>
+    ({
+      climate_status: 'unavailable',
+      climate_reason,
+      climate_retry_at,
+    }) as Parameters<typeof whyNoneHasWeather>[0][number]
+  const limited = place('daily_limit', resets)
+  const seen = (at: number) => whyNoWeather(withoutPastLimit(limited, at))
+  expect(seen(now)).toEqual({ reason: 'daily_limit', resets })
+  expect(seen(Date.parse(resets))).toEqual({ reason: 'unknown' })
+  expect(whyNoWeather(place('daily_limit'))).toEqual({
+    reason: 'daily_limit',
+  })
+  expect(whyNoWeather(place('queued')).reason).toBe('queued')
+  expect(whyNoWeather(place('failed')).reason).toBe('failed')
+  expect(whyNoWeather(place('a new one')).reason).toBe('failed')
+  expect(whyNoWeather(place()).reason).toBe('unknown')
+
+  const all = (...places: ReturnType<typeof place>[]) =>
+    whyNoneHasWeather(places).reason
+  expect(all(place('queued'), place('queued'))).toBe('queued')
+  expect(all(place('queued'), place('failed'))).toBe('unknown')
+  expect(all(place('queued'), limited)).toBe('daily_limit')
+  expect(
+    all({ ...place(), climate_status: 'no_location' }, place('failed')),
+  ).toBe('failed')
+
+  const kept = {
+    places: [{ place: { ...climbing.places[0]!.place, ...limited } }],
+  }
+  expect(withoutPastLimits(kept, now)).toEqual(kept)
+  expect(
+    withoutPastLimits(kept, Date.parse(resets)).places[0]!.place.climate_reason,
+  ).toBeNull()
 })
 
 test('an answer’s age and its link’s last day are said in the reader’s own time', () => {
