@@ -190,8 +190,10 @@ function NoWeatherYet({ onLook }: { onLook: () => void }) {
           className="ta-back"
           // not `disabled`: that would take the focus away
           aria-disabled={looking}
-          onClick={() => {
+          onClick={(event) => {
             if (looking) return
+            // Safari does not focus a button that is pressed
+            event.currentTarget.focus()
             setAgain(true)
             onLook()
             look(() => router.refresh())
@@ -256,9 +258,8 @@ function ClimateChart({
   const facts = climateFacts(climate)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    // the button took the focus with it, unless the reader had moved on; some
-    // browsers give a press on a button to <main> instead
-    if (arrived && document.activeElement?.matches('body, main'))
+    // the button took the focus with it, unless the reader had moved on
+    if (arrived && document.activeElement === document.body)
       heading.current?.focus({ preventScroll: true })
   }, [arrived])
   return (

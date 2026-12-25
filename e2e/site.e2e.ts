@@ -1479,21 +1479,27 @@ test('a place without weather looks again when asked', async ({ page }) => {
     page.getByRole('heading', { name: /^Usual high and low/ }),
   ).toBeFocused()
   // a reader who has moved on meanwhile keeps the focus
-  await page.goto(`/place/weather-${randomUUID()}`)
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route('**/place/weather-*', async (route) => {
-    await held
-    await route.continue()
-  })
-  await page.getByRole('button', { name: 'Look again' }).click()
-  const link = page.getByRole('link', { name: 'How it works' }).first()
-  await link.focus()
-  release()
-  await expect(
-    page.getByRole('heading', { name: /^Usual high and low/ }),
-  ).toBeVisible()
-  await expect(link).toBeFocused()
+  for (const elsewhere of [
+    page.getByRole('link', { name: 'How it works' }).first(),
+    page.getByRole('main'),
+  ]) {
+    await page.goto(`/place/weather-${randomUUID()}`)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const refresh = '**/place/weather-*'
+    await page.route(refresh, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Look again' }).click()
+    await elsewhere.focus()
+    release()
+    await expect(
+      page.getByRole('heading', { name: /^Usual high and low/ }),
+    ).toBeVisible()
+    await expect(elsewhere).toBeFocused()
+    await page.unroute(refresh)
+  }
 })
 
 test('every page fits every width', async ({ page }) => {
