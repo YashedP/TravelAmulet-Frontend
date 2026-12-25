@@ -16,7 +16,9 @@ test('the live line has the newest edit, and nothing when the API is away', asyn
   const fetched = reply(() =>
     Promise.resolve(Response.json({ items: [change] })),
   )
+  const limit = spyOn(AbortSignal, 'timeout')
   expect((await getNewestChange())?.article).toBe(change.article)
+  expect(limit).toHaveBeenLastCalledWith(1000)
   const [url, options] = fetched.mock.calls[0]!
   expect(String(url)).toEndWith('/changes?limit=1')
   expect(options?.cache).toBe('no-store')
@@ -29,7 +31,10 @@ test('the live line has the newest edit, and nothing when the API is away', asyn
 test('the changes are read fresh, and from the kept reply when that fails', async () => {
   const kept = { items: apiChanges(), next_cursor: null, complete_since: null }
   const fetched = reply(() => Promise.resolve(Response.json(kept)))
+  const limit = spyOn(AbortSignal, 'timeout')
   await getLatestChanges()
+  // a slow reply is worth less than the kept one
+  expect(limit).toHaveBeenLastCalledWith(2000)
   expect(fetched.mock.calls.map(([, options]) => options?.cache)).toEqual([
     'no-store',
   ])
