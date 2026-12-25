@@ -873,7 +873,10 @@ test('every page fits every width', async ({ page }) => {
       await page.evaluate(() => document.fonts.ready)
       const brand = await bounds(page.locator('.ta-brand'))
       const links = await bounds(page.locator('.ta-top nav'))
-      expect(brand.x + brand.width, `${path} at ${width}`).toBeLessThan(links.x)
+      // beside the name, or below it where a scroll bar leaves no room
+      const clear =
+        brand.x + brand.width < links.x || brand.y + brand.height <= links.y
+      expect(clear, `${path} at ${width}`).toBe(true)
     }
   }
 })
