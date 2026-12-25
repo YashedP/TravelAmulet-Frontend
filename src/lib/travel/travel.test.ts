@@ -10,7 +10,7 @@ import {
 import liveSearch from '@/fixtures/travel/live-search.json'
 import { createEventParser, readEvents } from '@/lib/api/event-stream'
 import { applyAnswerEvent, type AnswerView } from '@/lib/api/travel'
-import type { ApiAnswerEvent } from '@/lib/api/travel-types'
+import type { ApiAnswer, ApiAnswerEvent } from '@/lib/api/travel-types'
 
 import {
   advisoryLabel,
@@ -22,6 +22,8 @@ import {
 import {
   introduction,
   isLong,
+  matchedSentence,
+  opening,
   passageLines,
   quoteRange,
   shorten,
@@ -156,11 +158,31 @@ test('addresses carry the question, the answer and the month', () => {
   expect(paramText([' a ', 'b'])).toBe('a')
 })
 
-test('without the model a match names its passage and nothing more', () => {
-  const { places } = apiSearchOnly(getAnswer('aurora')!)
-  for (const { matches } of places)
-    for (const match of matches)
-      expect(Object.keys(match)).toEqual(['passage_id'])
+test('the first known sentence leads a place, and only where its passage has it', () => {
+  const passages = {
+    a: { text: 'Nothing here.' },
+    b: { text: '- Gero — a hot spring town\n- Ikeda' },
+  } as unknown as ApiAnswer['passages']
+  const known = { passage_id: 'b', start: 0, end: 26 }
+  const quote = '- Gero — a hot spring town'
+  const found = matchedSentence(
+    [{ passage_id: 'a' }, { ...known, quote }],
+    passages,
+  )
+  // the mark of a list item is not part of the sentence
+  expect(found?.words).toBe('Gero — a hot spring town')
+  expect(found?.passage).toBe(passages.b)
+  for (const wrong of [
+    { ...known, start: 1, quote },
+    { ...known, quote: '' },
+    { ...known, passage_id: 'gone', quote },
+  ])
+    expect(matchedSentence([wrong], passages)).toBeUndefined()
+})
+
+test('a passage opens with its first lines as one paragraph', () => {
+  expect(opening('- One\n- Two\n\nThree')).toBe('One Two Three')
+  expect(opening('word '.repeat(200)).length).toBeLessThan(262)
 })
 
 test('an edit says how it changed the length', () => {

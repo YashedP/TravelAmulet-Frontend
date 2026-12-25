@@ -97,13 +97,18 @@ stream of server-sent events, read with `fetch`.
 **Every answer is search only until a model is connected** (`reason: "model_unavailable"`).
 The daily limits give the same page. It is not an error.
 
-- `phrases` and `needs` are empty, and a match carries only `passage_id`. So there is no table of
-  needs and nothing is marked: each place stands beside the passages that brought it here.
-- A passage can be about 2,200 characters. Long ones are folded, with a button to open them.
+- `phrases` and `needs` are empty, so there is no table of needs.
+- **Many matches carry `start`, `end` and `quote`**: the sentence closest to the question. A place
+  leads with the first one that stands at its offsets, in quotation marks and never in yellow: the
+  closest sentence proves nothing. The rest carry only `passage_id`, and the place opens with the
+  first two lines of its best passage.
+- A passage can be about 2,200 characters. It is one press away.
 - `month` is found by its name in the question.
-- "Nothing found" comes only when search finds nothing at all, so weak matches do appear. The
-  page says that search cannot check a budget, dates or safety.
-- `not_checked` can say more about this question, and is shown below the places.
+- "Nothing found" comes only when search finds nothing at all, so weak matches do appear.
+- `not_checked` stands above the places, and the page adds that safety is not checked. Without it:
+  "Not checked: budget and safety."
+- `partial: true` in `done`: one of the two searches was too slow. A quiet line says so and offers to
+  ask again. Missing means `false`.
 - It cannot be saved (`409 answer_not_written`), so there is no Save button.
 
 ### Places
@@ -124,11 +129,11 @@ The daily limits give the same page. It is not an error.
 
 `done` holds `outcome`, `not_checked` and `decline_reason`.
 
-| `outcome`        | Places | The page                                                                                                                               |
-| ---------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `answered`       | 1 to 5 | The table or the matches. `not_checked` stands below                                                                                   |
-| `no_information` | None   | "I don’t have good information on that", and `not_checked` says why                                                                    |
-| `no_information` | 1 to 5 | The same sentence as a notice over the matches. The model wrote, and too little of it held (`not_supported`). There is nothing to save |
+| `outcome`        | Places | The page                                                                                                                    |
+| ---------------- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `answered`       | 1 to 5 | The table or the matches. `not_checked` stands above the matches, below the table                                           |
+| `no_information` | None   | "I don’t have good information on that", and `not_checked` says why                                                         |
+| `no_information` | 1 to 5 | The same sentence above the matches. The model wrote, and too little of it held (`not_supported`). There is nothing to save |
 
 - `decline_reason` is the same reason as a category. With `unknown_place` and `too_vague` the
   sentence stands alone, without "I don’t have good information on that": the question needs another
@@ -1580,10 +1585,16 @@ address is asked again.
       },
       "matches": [
         {
-          "passage_id": "tromso-lead"
+          "passage_id": "tromso-lead",
+          "start": 0,
+          "end": 72,
+          "quote": "one of the best places to view the spectacular Northern Lights in winter"
         },
         {
-          "passage_id": "tromso-hours"
+          "passage_id": "tromso-hours",
+          "start": 0,
+          "end": 52,
+          "quote": "The aurora is visible mostly between 18:00 and 00:00"
         }
       ]
     },
@@ -1868,7 +1879,10 @@ address is asked again.
       },
       "matches": [
         {
-          "passage_id": "yellowknife-see"
+          "passage_id": "yellowknife-see",
+          "start": 303,
+          "end": 492,
+          "quote": "There are many tour companies that offer different ways of seeing the Aurora Borealis, such as by snowmobile, sled dog expedition, photography workshops and tractor rides to various lodges."
         }
       ]
     },
@@ -1966,7 +1980,10 @@ address is asked again.
       },
       "matches": [
         {
-          "passage_id": "rovaniemi-see"
+          "passage_id": "rovaniemi-see",
+          "start": 0,
+          "end": 62,
+          "quote": "In winter auroras are seen on most nights if the sky is clear."
         }
       ]
     }
