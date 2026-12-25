@@ -1,11 +1,22 @@
 import type { ApiChange } from '@/lib/api/travel-types'
 
+/** InternetArchiveBot looks for dead links, and names itself in its notes. */
+const checksLinks = ({ note }: ApiChange) => /\bIABot\b/.test(note ?? '')
+
 /**
- * Whether the link-checking bot made the edit. Null means that nobody knows, so
- * it is not folded. An API that does not send the field is judged by the note.
+ * Whether a bot made the edit. Null means that nobody knows, so it is not
+ * folded. An API that does not send the field is judged by the note.
  */
-export function isBot({ bot, note }: ApiChange) {
-  return bot === undefined ? /\bIABot\b/.test(note ?? '') : bot === true
+export function isBot(change: ApiChange) {
+  return change.bot === undefined ? checksLinks(change) : change.bot === true
+}
+
+/** What a folded row holds. What another bot does is not known. */
+export function botEdits(items: readonly ApiChange[]) {
+  const edits = items.length === 1 ? '1 edit' : `${items.length} edits`
+  return items.every(checksLinks)
+    ? `${edits} by a link-checking bot`
+    : `${edits} by bots`
 }
 
 /** Seconds from the edit until search knew it, or null when that is not known. */

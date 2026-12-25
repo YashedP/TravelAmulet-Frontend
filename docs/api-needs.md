@@ -2281,8 +2281,8 @@ with the newest one and how fast it was.
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
 - `searchable_at` less `edited_at` is how long the edit took to be searchable. `null` for what did not
   come from the live feed: the page then tells no delay.
-- `bot` is `true` for the bot that checks links. Its edits of a day are one row that opens. `null` means
-  that nobody knows, and is never folded.
+- `bot` is `true` when the feed marks the edit as a bot's, or its note names the bot that checks links. The
+  bots' edits of a day are one row that opens. `null` means that nobody knows, and is never folded.
 - `bytes`, `section` and `note` are `null` for moves and for what came with the first load.
 - `note` is the editor's own text on one line. It is a stranger's: shown as text, never as HTML. The
   API withholds it when nobody was signed in or when it names an account.

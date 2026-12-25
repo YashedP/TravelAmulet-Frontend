@@ -1435,6 +1435,16 @@ test('a place opens with what it is, and its month and answer stay in the addres
   await expect(page.getByText('March:')).toBeVisible()
 })
 
+test('the home page lists the three newest edits by people', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const edits = page.locator('.ta-recent tbody tr')
+  await expect(edits).toHaveCount(3)
+  // a bot made the two before it
+  await expect(edits.first()).toContainText('Tumbarumba')
+})
+
 test('a place leads with what was found for the question, and leads on @phone', async ({
   page,
 }) => {

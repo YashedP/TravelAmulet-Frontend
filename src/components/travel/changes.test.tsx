@@ -28,7 +28,11 @@ test('the title claims seconds only when the newest edit took seconds', () => {
 
 test('without the newer fields the page tells no delay and still folds the bot', () => {
   const { container } = show(
-    apiChanges().map(({ searchable_at: _, bot: __, ...change }) => change),
+    apiChanges().map((change) => ({
+      ...change,
+      searchable_at: undefined,
+      bot: undefined,
+    })),
   )
   expect(title()).toBe('Recent changes')
   expect(container.textContent).not.toMatch(/\slater/)

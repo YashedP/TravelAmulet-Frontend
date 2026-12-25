@@ -8,6 +8,7 @@ import { frontendPaths } from '@/config/paths'
 import { changesQueryOptions } from '@/lib/api/travel'
 import type { ApiChange, ApiChangeList } from '@/lib/api/travel-types'
 import {
+  botEdits,
   firstChanges,
   formatDelay,
   isBot,
@@ -103,11 +104,7 @@ function Edits({ items }: { items: readonly ApiChange[] }) {
       {people.length > 0 && <ChangesTable items={people} />}
       {bots.length > 0 && (
         <details className="ta-bots">
-          <summary>
-            {bots.length === 1
-              ? '1 edit by a link-checking bot'
-              : `${bots.length} edits by a link-checking bot`}
-          </summary>
+          <summary>{botEdits(bots)}</summary>
           <ChangesTable items={bots} />
         </details>
       )}
@@ -204,7 +201,7 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
       {newest && since && (
         <p className="ta-after-list">
           Every edit to a travel guide article since {formatDay(since)},{' '}
-          {formatTime(since)}, is listed, newest first.
+          {formatTime(since)}, is listed.
         </p>
       )}
       {(items.length < all.length || changes.hasNextPage) && (
@@ -214,7 +211,9 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
             className="ta-button"
             disabled={changes.isFetchingNextPage}
             onClick={() => {
-              const wanted = rows + rowsAtOnce
+              // from what is shown, so that a second try asks for no more
+              const wanted =
+                items.filter((change) => !isBot(change)).length + rowsAtOnce
               setRows(wanted)
               if (
                 changes.hasNextPage &&

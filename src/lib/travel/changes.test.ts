@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import type { ApiChange } from '@/lib/api/travel-types'
 
 import {
+  botEdits,
   firstChanges,
   formatDelay,
   isBot,
@@ -42,7 +43,9 @@ test('a delay is told in seconds, minutes and hours, and never below a second', 
 
 test('seconds are claimed only for an edit that took seconds', () => {
   expect(isFast(after(16))).toBe(true)
-  expect(isFast(after(660))).toBe(false)
+  // from here on the page counts in minutes
+  expect(isFast(after(119))).toBe(true)
+  expect(isFast(after(120))).toBe(false)
   expect(isFast(edit())).toBe(false)
 })
 
@@ -53,6 +56,16 @@ test('a bot is one that the API or, without the field, the note names', () => {
   // nobody knows, so it is not hidden
   expect(isBot(edit({ note, bot: null }))).toBe(false)
   expect(isBot(edit({ bot: false }))).toBe(false)
+})
+
+test('only a bot that says so is called a link checker', () => {
+  const links = edit({
+    bot: true,
+    note: 'Tagging 1 as dead. #IABot (v2.0.9.8)',
+  })
+  expect(botEdits([links])).toBe('1 edit by a link-checking bot')
+  expect(botEdits([links, links])).toBe('2 edits by a link-checking bot')
+  expect(botEdits([links, edit({ bot: true })])).toBe('2 edits by bots')
 })
 
 test('the first rows count people, with the bot edits between them', () => {
