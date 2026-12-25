@@ -92,6 +92,24 @@ test('a slow removal does not take the focus from what was begun meanwhile', asy
   await expect(page.getByLabel('Name of this trip')).toBeFocused()
 })
 
+test('Undo takes the focus where a click left it with the page itself', async ({
+  page,
+}) => {
+  await mockTrips(page, named())
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`${apiOrigin}/v1/trips/*`, async (route) => {
+    if (route.request().method() === 'DELETE') await held
+    await route.fallback()
+  })
+  await page.goto('/app/trips')
+  await page.getByRole('button', { name: 'Remove: Climbing with Sam' }).click()
+  // as Safari does with every click on a button
+  await page.locator('#content').focus()
+  release()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+})
+
 test('the last trip leaves its undo, not the page for no trips', async ({
   page,
 }) => {

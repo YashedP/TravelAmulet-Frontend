@@ -63,9 +63,10 @@ const titleOf = ({ name, question }: NamedTrip) => name ?? question
 
 /**
  * The pressed button is gone, and the visitor has not gone on to something
- * else while the server was asked.
+ * else while the server was asked. Safari gives a click's focus to <main>.
  */
-const focusIsLost = () => document.activeElement === document.body
+const focusIsLost = () =>
+  document.activeElement?.matches('body, #content') ?? true
 
 function useUserId() {
   return useSessionQuery().data?.user?.id
@@ -321,7 +322,7 @@ function useNaming() {
   useLayoutEffect(() => {
     if (naming || !closed.current) return
     closed.current = false
-    renameRef.current?.focus()
+    if (focusIsLost()) renameRef.current?.focus()
   }, [naming])
   return {
     naming,
