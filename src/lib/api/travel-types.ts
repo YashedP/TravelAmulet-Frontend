@@ -156,6 +156,12 @@ export type ApiAnswer = ApiAnswerHead &
     claims: ApiClaim[]
   }
 
+/** `GET /v1/answers/example`: a real answer the API picks about once a day. */
+export type ApiExampleAnswer = ApiAnswer & {
+  /** When the question was asked. */
+  generated_at: string
+}
+
 /** Why nothing could be shown: `search_timeout`, `search_unavailable`, or another. */
 export type ApiAnswerError = {
   code: string

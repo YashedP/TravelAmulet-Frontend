@@ -80,6 +80,8 @@ export const apiPaths = {
     name: `${apiPrefix}/profile/name`,
   },
   answers: {
+    /** One finished answer that the API picks and refreshes. */
+    example: `${apiPrefix}/answers/example`,
     ask: `${apiPrefix}/answers`,
     answer: (id: string) => `${apiPrefix}/answers/${encodeURIComponent(id)}`,
   },

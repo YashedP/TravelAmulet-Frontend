@@ -21,7 +21,11 @@ import {
   apiSearchOnly,
 } from '../src/fixtures/travel/api-example'
 import liveSearch from '../src/fixtures/travel/live-search.json'
-import type { ApiAnswer, ApiAnswerEvent } from '../src/lib/api/travel-types'
+import type {
+  ApiAnswer,
+  ApiAnswerEvent,
+  ApiExampleAnswer,
+} from '../src/lib/api/travel-types'
 
 const sample = (id: AnswerId) => getAnswer(id)!
 const named = (answer: ApiAnswer, question: string, id: string) => ({
@@ -337,6 +341,21 @@ async function stream(response: ServerResponse, steps: Step[]) {
   response.end()
 }
 
+/**
+ * The home page's answer. `EXAMPLE_ANSWER=written` or `missing` starts this API
+ * with another one, for pictures: every visitor's page shares it.
+ */
+function example(): ApiExampleAnswer | undefined {
+  const kind = process.env.EXAMPLE_ANSWER
+  if (kind === 'missing') return undefined
+  const answer =
+    kind === 'written'
+      ? apiAnswer(sample('climbing'))
+      : apiSearchOnly(sample('climbing'), 'model_unavailable')
+  // its own id opens the finished answer
+  return { ...answer, id: 'ans_climbing', generated_at: answer.created_at }
+}
+
 function read(url: URL): unknown {
   const [, , kind, id] = url.pathname.split('/')
   if (kind === 'changes') {
@@ -350,6 +369,7 @@ function read(url: URL): unknown {
       complete_since: changesCompleteSince,
     }
   }
+  if (kind === 'answers' && id === 'example') return example()
   if (kind === 'answers')
     return allAnswers.map(apiAnswer).find((answer) => answer.id === id)
   if (kind !== 'places' || !id) return undefined

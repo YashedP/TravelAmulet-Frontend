@@ -126,6 +126,8 @@
     .ta-above a,
     .ta-match-facts a,
     .ta-own-words a,
+    .ta-real h3 a,
+    .ta-real-foot a,
     .ta-level
   ) {
   --reach: calc((var(--ta-target) - 1.15em) / 2);
@@ -425,6 +427,54 @@
 }
 .ta-year-more {
   display: none;
+}
+/* beside the box, one finished answer; the year then has the whole width */
+.ta-home-example + .ta-year {
+  margin-top: var(--ta-s-64);
+}
+.ta-real-question {
+  margin-top: var(--ta-s-4);
+  font-size: var(--ta-t-lead);
+}
+.ta-real ol {
+  margin-top: var(--ta-s-16);
+  border-radius: var(--ta-r-panel);
+  background: var(--ta-panel);
+}
+.ta-real li {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: var(--ta-s-12) var(--ta-s-24);
+  padding: var(--ta-s-24);
+}
+.ta-real li + li {
+  border-top: 1px solid var(--ta-rule);
+}
+.ta-real h3 {
+  font: var(--ta-w-head) var(--ta-t-place) / var(--ta-l-head) var(--ta-head);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ta-real h3 + p {
+  margin-top: var(--ta-s-4);
+  font-size: var(--ta-t-small);
+}
+.ta-real li p + p {
+  margin-top: var(--ta-s-8);
+}
+.ta-real .ta-strip {
+  margin-top: var(--ta-s-16);
+}
+.ta-real-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ta-s-24);
+  margin-top: var(--ta-s-16);
+}
+.ta-real-foot a {
+  font-weight: var(--ta-w-strong);
 }
 .ta-recent {
   margin-top: var(--ta-s-64);
@@ -1265,6 +1315,16 @@
     grid-template-columns: minmax(0, 1fr);
     padding-top: var(--ta-s-16);
   }
+  .ta-real ol {
+    margin-inline: calc(-1 * var(--ta-s-8));
+  }
+  .ta-real li {
+    padding: var(--ta-s-16);
+  }
+  /* two places on a tablet, one on a phone */
+  .ta-real li:nth-child(n + 3) {
+    display: none;
+  }
   .ta-year {
     margin-inline: calc(-1 * var(--ta-s-8));
     padding: var(--ta-s-16) var(--ta-s-12) var(--ta-s-16);
@@ -1551,6 +1611,13 @@
   }
 }
 @media (max-width: 639px) {
+  .ta-real li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ta-real li:nth-child(n + 2),
+  .ta-home-example .ta-try li:nth-child(n + 4) {
+    display: none;
+  }
   .ta-months {
     margin-left: 0;
   }

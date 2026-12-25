@@ -4,7 +4,7 @@ export const siteConfig = {
   name: 'TravelAmulet',
   title: 'TravelAmulet',
   description:
-    'Ask in plain English where to go. Get a few specific places, with reasons you can check and sources you can click.',
+    'Ask in plain English where to go. Get up to five places, each with the travel guide’s own words and a link to them.',
   url: normalizeRequiredUrl(
     process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
     'NEXT_PUBLIC_APP_URL',

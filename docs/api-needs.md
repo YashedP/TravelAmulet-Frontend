@@ -27,12 +27,12 @@ invalid_csrf_token`) is read again and the request is sent once more.
 
 ## Who asks for what
 
-| Data                                           | Asked by             | Kept                                                                        |
-| ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| Featured places, changes (first page), a place | The website's server | 5 minutes, for everybody                                                    |
-| A place opened from an answer                  | The website's server | Not kept                                                                    |
-| Asking, a finished answer, older changes       | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
-| Saved trips                                    | The browser          | 30 seconds, then read again when the page gets the focus                    |
+| Data                                                               | Asked by             | Kept                                                                        |
+| ------------------------------------------------------------------ | -------------------- | --------------------------------------------------------------------------- |
+| Featured places, the example answer, changes (first page), a place | The website's server | 5 minutes, for everybody                                                    |
+| A place opened from an answer                                      | The website's server | Not kept                                                                    |
+| Asking, a finished answer, older changes                           | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
+| Saved trips                                                        | The browser          | 30 seconds, then read again when the page gets the focus                    |
 
 The website's server reads public pages, so they arrive whole, work without JavaScript, and an
 unknown place is a real `404`.
@@ -49,6 +49,17 @@ Every claim names the exact words that support it:
 
 When `quote` is not at its offsets, the website shows the passage without a marker. It never
 marks the wrong words. A claim whose passage is missing is not shown.
+
+## The example on the home page
+
+`GET /v1/answers/example` is a finished answer the API picks about once a day: the body of
+`GET /v1/answers/{id}` and `generated_at`. The question can change, so it is always read from the reply.
+
+- The home page shows the places that have a sentence, or the opening and the first place's claims
+  when it is `written`. `src/lib/travel/example.ts` cuts it down on the server.
+- `month` can be `null`; the years then show the month the page starts at.
+- `404 example_not_ready`, any other failure, or no reply in 1.5 seconds: the page stands without it.
+- "See all 5 places" opens it by its `id`, which asks nothing.
 
 ## 1. Ask a question
 

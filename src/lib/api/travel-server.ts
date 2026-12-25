@@ -3,12 +3,14 @@ import 'server-only'
 import { cache } from 'react'
 
 import { apiPaths } from '@/config/paths'
+import { exampleOf } from '@/lib/travel/example'
 
 import { contentGet } from './content'
 import { isApiProblemError } from './problem'
 import {
   changesPageSize,
   type ApiChangeList,
+  type ApiExampleAnswer,
   type ApiFeaturedPlace,
   type ApiPlacePage,
 } from './travel-types'
@@ -36,4 +38,16 @@ export async function getFeaturedPlaces() {
     apiPaths.places.featured,
   )
   return places
+}
+
+/** The page is whole without it, so it does not wait long. */
+const exampleTimeoutMs = 1500
+
+/** One finished answer for the home page, cut to what it shows there. */
+export async function getExample() {
+  return exampleOf(
+    await contentGet<ApiExampleAnswer>(apiPaths.answers.example, {
+      timeoutMs: exampleTimeoutMs,
+    }),
+  )
 }

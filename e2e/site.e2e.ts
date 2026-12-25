@@ -159,6 +159,32 @@ test('a typed question is answered, and its source opens at the quoted words @ph
   await expectNoDocumentOverflow(page)
 })
 
+test('the home page shows one real answer, and opens it without asking @phone', async ({
+  page,
+}, testInfo) => {
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  await page.goto('/')
+  const real = page.getByRole('region', { name: 'A real answer' })
+  if (isPhone(testInfo)) await page.setViewportSize({ width: 390, height: 844 })
+  await expect(
+    real.getByRole('heading', { name: 'A real answer' }),
+  ).toBeInViewport({ ratio: 1 })
+  await expect(real.getByText(`“${question}”`)).toBeVisible()
+  await expect(real.locator('blockquote:visible')).toHaveCount(
+    isPhone(testInfo) ? 1 : 3,
+  )
+  await expect(real.getByText(/^Asked on \w+ \d+, \d{4}$/)).toBeVisible()
+  await expect(real.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible()
+  await expectNoDocumentOverflow(page)
+  await real.getByRole('link', { name: 'See all 5 places' }).click()
+  await expect(page).toHaveURL(/\/answer\?id=ans_climbing$/)
+  await expect(h1(page)).toHaveText(question)
+  expect(asked).toBe(0)
+})
+
 test('a narrow answer compares one criterion for every place @phone', async ({
   page,
 }) => {
@@ -708,6 +734,9 @@ test('choosing a month changes the question, and the home page’s order', async
   // the year starts at this month, whichever it is
   const first = page.locator('[data-place]').first()
   await page.getByRole('button', { name: 'June', exact: true }).click()
+  await page
+    .getByRole('region', { name: /^Warmest first/ })
+    .evaluate((year) => year.scrollIntoView())
   const box = (await first.locator('.ta-strip').boundingBox())!
   await page.mouse.click(box.x + (box.width * 1.5) / 12, box.y + box.height / 2)
   await expect(first).toHaveAttribute('data-place', 'hampi')
