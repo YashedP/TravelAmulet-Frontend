@@ -9,6 +9,7 @@ import AuthError from '@/app/(auth)/error'
 import MarketingError from '@/app/(legal)/error'
 import RootError from '@/app/error'
 import NotFound from '@/app/not-found'
+import { Saving } from '@/components/auth/saving'
 
 let restorePathname: (() => void) | undefined
 
@@ -74,11 +75,21 @@ describe('route loading', () => {
     ).toBeTruthy()
     expect(container.querySelectorAll('.oauth .skel').length).toBe(2)
     expect(container.querySelector('input, button')).toBeNull()
-    expect(
-      screen
-        .getByRole('link', { name: 'Sign in with password instead' })
-        .getAttribute('href'),
-    ).toBe('/auth/password')
+  })
+  test('its link waits for the address, which may name an answer to save', () => {
+    const loading = <RouteLoading label="Checking session" />
+    const { rerender } = at('/auth', loading)
+    const link = { name: 'Sign in with password instead' }
+    expect(screen.getByText(link.name)).toBeTruthy()
+    expect(screen.queryByRole('link', link)).toBeNull()
+    const params = spyOn(navigation, 'useSearchParams').mockReturnValue(
+      new URLSearchParams('save=ans_lakes') as never,
+    )
+    rerender(<Saving>{loading}</Saving>)
+    expect(screen.getByRole('link', link).getAttribute('href')).toBe(
+      '/auth/password?save=ans_lakes',
+    )
+    params.mockRestore()
   })
   test('auth loading holds the email panel and public loading the reading column', () => {
     const { rerender, container } = at(
