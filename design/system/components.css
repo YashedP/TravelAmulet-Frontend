@@ -325,11 +325,11 @@
   color: var(--ta-on-ink);
   font-weight: var(--ta-w-strong);
 }
-.ta-button:disabled {
+.ta-button:is(:disabled, [aria-disabled]) {
   opacity: 0.55;
   cursor: default;
 }
-.ta-button:not(:disabled):hover {
+.ta-button:not(:disabled, [aria-disabled]):hover {
   background: var(--ta-ink-hover);
 }
 

@@ -92,22 +92,42 @@ test('a slow removal does not take the focus from what was begun meanwhile', asy
   await expect(page.getByLabel('Name of this trip')).toBeFocused()
 })
 
-test('Undo takes the focus where a click left it with the page itself', async ({
+test('Undo gets the focus in a browser that does not focus pressed buttons', async ({
+  page,
+}) => {
+  await mockTrips(page, named())
+  await page.goto('/app/trips')
+  const remove = page.getByRole('button', { name: 'Remove: Climbing with Sam' })
+  // as in Safari, where the focus stays with the page itself
+  await remove.evaluate((button) =>
+    button.addEventListener('mousedown', (event) => event.preventDefault()),
+  )
+  await page.locator('#content').focus()
+  await remove.click()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+})
+
+test('a slow rename does not take the focus from who has moved on', async ({
   page,
 }) => {
   await mockTrips(page, named())
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.route(`${apiOrigin}/v1/trips/*`, async (route) => {
-    if (route.request().method() === 'DELETE') await held
+    if (route.request().method() === 'PATCH') await held
     await route.fallback()
   })
   await page.goto('/app/trips')
-  await page.getByRole('button', { name: 'Remove: Climbing with Sam' }).click()
-  // as Safari does with every click on a button
+  await page.getByRole('button', { name: 'Rename: Climbing with Sam' }).click()
+  await page.getByLabel('Name of this trip').fill('Climbing')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Saving' })).toBeVisible()
   await page.locator('#content').focus()
   release()
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: 'Rename: Climbing', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('#content')).toBeFocused()
 })
 
 test('the last trip leaves its undo, not the page for no trips', async ({

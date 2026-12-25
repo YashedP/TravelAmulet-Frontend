@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react'
@@ -63,10 +64,13 @@ const titleOf = ({ name, question }: NamedTrip) => name ?? question
 
 /**
  * The pressed button is gone, and the visitor has not gone on to something
- * else while the server was asked. Safari gives a click's focus to <main>.
+ * else while the server was asked.
  */
-const focusIsLost = () =>
-  document.activeElement?.matches('body, #content') ?? true
+const focusIsLost = () => document.activeElement === document.body
+
+/** Safari does not focus a button that is pressed, so its focus is not lost. */
+const takeFocus = (event: MouseEvent<HTMLButtonElement>) =>
+  event.currentTarget.focus()
 
 function useUserId() {
   return useSessionQuery().data?.user?.id
@@ -167,7 +171,8 @@ function RemovedTrip({
           className="ta-back"
           aria-describedby={id}
           aria-disabled={restore.isPending || undefined}
-          onClick={() => {
+          onClick={(event) => {
+            takeFocus(event)
             if (!restore.isPending) restore.mutate()
           }}
         >
@@ -303,7 +308,8 @@ function TripButtons({
         className="ta-back"
         aria-label={`Remove: ${title}`}
         aria-disabled={removing || undefined}
-        onClick={() => {
+        onClick={(event) => {
+          takeFocus(event)
           if (!removing) onRemove()
         }}
       >
@@ -454,10 +460,22 @@ function TripName({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <button type="submit" className="ta-button" disabled={save.isPending}>
+      <button
+        type="submit"
+        className="ta-button"
+        aria-disabled={save.isPending || undefined}
+        onClick={takeFocus}
+      >
         {save.isPending ? 'Saving' : 'Save name'}
       </button>
-      <button type="button" className="ta-back" onClick={onClose}>
+      <button
+        type="button"
+        className="ta-back"
+        onClick={(event) => {
+          takeFocus(event)
+          onClose()
+        }}
+      >
         Cancel
       </button>
       {save.isError && (
