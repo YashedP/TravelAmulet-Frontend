@@ -9,14 +9,18 @@ import type { ApiAnswer, ApiAnswerEvent } from '@/lib/api/travel-types'
 
 import {
   advisoryLabel,
+  climateFacts,
   climateLine,
   climateSpot,
   formatAnswered,
   formatBytes,
   formatKeptUntil,
   sectionLabel,
+  shortName,
+  stepsAbove,
 } from './format'
 import {
+  firstSentence,
   introduction,
   isLong,
   matchedSentence,
@@ -221,6 +225,90 @@ test('a place is introduced by what it is, not by a note about its article', () 
     'Lisbon is the capital…',
   )
   expect(shorten('Short.', 23)).toBe('Short.')
+})
+
+test('a place says what it is in one sentence', () => {
+  expect(
+    firstSentence('Sintra is a town in Portugal. Its setting houses a palace.'),
+  ).toBe('Sintra is a town in Portugal.')
+  // a short form does not end a sentence
+  expect(
+    firstSentence(
+      'Nevis lies south of St. Kitts, near the U.S. Virgin Islands. It is small.',
+    ),
+  ).toBe('Nevis lies south of St. Kitts, near the U.S. Virgin Islands.')
+  expect(firstSentence('Sts. Peter and Paul is a town. It is small.')).toBe(
+    'Sts. Peter and Paul is a town.',
+  )
+  expect(firstSentence('It is a park in the U.S. The valley is big.')).toBe(
+    'It is a park in the U.S.',
+  )
+  const strip = 'Vegas has famous streets (e.g. The Strip) and casinos.'
+  expect(firstSentence(`${strip} It is hot.`)).toBe(strip)
+  const long = firstSentence(`Oslo is ${'very '.repeat(80)}calm.`)
+  expect(long.length).toBeLessThanOrEqual(281)
+  expect(long).toEndWith('very…')
+  // a browser or server that cannot tell sentences
+  const { Segmenter } = Intl
+  try {
+    Object.assign(Intl, { Segmenter: undefined })
+    expect(firstSentence('word '.repeat(60)).length).toBeLessThanOrEqual(201)
+  } finally {
+    Object.assign(Intl, { Segmenter })
+  }
+})
+
+test('the twelve months say what is warmest and driest, and never when to go', () => {
+  const facts = (highs: number[], wet: number[]) =>
+    climateFacts({
+      ...climbing.places[0]!.place.climate!,
+      months: highs.map((high, month) => ({
+        high_c: ((high - 32) * 5) / 9,
+        low_c: 0,
+        wet_days: wet[month]!,
+      })),
+    })
+  expect(
+    facts(
+      [60, 62, 64, 69, 74, 79, 85, 85, 79, 75, 66, 61],
+      [8, 9, 12, 9, 3, 5, 1, 0, 6, 10, 10, 11],
+    ),
+  ).toEqual(['Warmest: July and August, 85°F.', 'Driest: August, 0 wet days.'])
+  // an even climate, and four driest months, which nobody wants to read
+  expect(
+    facts(
+      [84, 85, 86, 87, 88, 89, 89, 89, 88, 87, 86, 85],
+      [4, 4, 4, 4, 9, 9, 9, 9, 9, 9, 9, 9],
+    ),
+  ).toEqual(['About the same all year, 84 to 89°F.'])
+  expect(
+    facts(
+      [84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84],
+      [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ),
+  ).toEqual(['About the same all year, 84°F.', 'Driest: January, 1 wet day.'])
+  // four equal highs in a year that is not even
+  expect(
+    facts(
+      [40, 50, 60, 70, 80, 90, 90, 90, 90, 70, 60, 50],
+      [5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    ),
+  ).toEqual(['Driest: January, February, and March, 5 wet days.'])
+})
+
+test('a district has its own name, and a step that repeats is shown once', () => {
+  expect(shortName('Tokyo/Shinjuku')).toBe('Shinjuku')
+  expect(shortName('Lisbon')).toBe('Lisbon')
+  const tokyo = [
+    { id: null, name: 'Asia' },
+    { id: 'kanto', name: 'Kanto' },
+    { id: 'tokyo-prefecture', name: 'Tokyo' },
+    { id: 'tokyo', name: 'Tokyo' },
+  ]
+  expect(stepsAbove(tokyo).map(({ id }) => id)).toEqual([null, 'kanto'])
+  expect(
+    stepsAbove([...tokyo, { id: 'tokyo-shinjuku', name: 'Tokyo/Shinjuku' }]),
+  ).toEqual([tokyo[0]!, tokyo[1]!, tokyo[3]!])
 })
 
 test('a town is named only when it is not the place itself', () => {

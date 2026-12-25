@@ -18,11 +18,15 @@ import {
 /** A place, or null when there is none at this address. */
 export const getPlacePage = cache(async (id: string, answer?: string) => {
   const query = answer ? `?${new URLSearchParams({ answer })}` : ''
+  const read = (fresh: boolean) =>
+    contentGet<ApiPlacePage>(`${apiPaths.places.place(id)}${query}`, { fresh })
   try {
-    return await contentGet<ApiPlacePage>(
-      `${apiPaths.places.place(id)}${query}`,
-      { fresh: Boolean(answer) },
-    )
+    const page = await read(Boolean(answer))
+    // A visit makes the API read weather it does not have yet, so a kept reply
+    // without it is soon out of date.
+    return !answer && page.place.climate_status === 'unavailable'
+      ? await read(true)
+      : page
   } catch (error) {
     if (isApiProblemError(error) && error.status === 404) return null
     throw error

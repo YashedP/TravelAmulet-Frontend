@@ -35,7 +35,7 @@
   clip-path: inset(50%);
 }
 /* a place to start reading, not a control */
-.ta :is(main, h1):focus {
+.ta :is(main, h1, h2):focus {
   outline: none;
 }
 .ta-page {
@@ -124,6 +124,7 @@
     .ta-actions a:where(:not(.ta-button)),
     .ta-crumb a,
     .ta-above a,
+    .ta-way-back a,
     .ta-match-facts a,
     .ta-own-words a,
     .ta-real h3 a,
@@ -1079,6 +1080,23 @@
   margin-top: var(--ta-s-16);
 }
 
+/* back to the answer a place was found in: one line, however long the question */
+.ta-way-back {
+  margin-top: var(--ta-s-8);
+}
+.ta-way-back a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ta-way-back a::before {
+  content: '\2039\a0';
+  content: '\2039\a0' / '';
+}
+
 /* where a place is, from the continent down */
 .ta-above ol {
   display: flex;
@@ -1108,8 +1126,32 @@
   justify-content: space-between;
   gap: var(--ta-s-4) var(--ta-s-16);
 }
-.ta-chart-month {
+/* the stepper stands beside the heading, and what they say below both */
+.ta-chart figcaption p {
+  order: 1;
   flex-basis: 100%;
+}
+.ta-chart-month {
+  margin-top: var(--ta-s-8);
+}
+/* the row of numbers under the bars is named once, beside it */
+.ta-plot-row {
+  position: relative;
+  padding-left: calc(var(--ta-s-64) + var(--ta-s-12));
+}
+.ta-wet {
+  position: absolute;
+  left: 0;
+  bottom: var(--ta-s-12);
+  font-size: var(--ta-t-small);
+  line-height: var(--ta-l-head);
+}
+.ta-advisory {
+  max-width: var(--ta-measure);
+  margin-top: var(--ta-s-12);
+}
+.ta-phone {
+  display: none;
 }
 .ta-plot {
   position: relative;
@@ -1612,7 +1654,7 @@
     margin-inline: calc(-1 * var(--ta-s-8));
     padding: var(--ta-s-16) var(--ta-s-8) var(--ta-s-16);
   }
-  .ta-chart :is(figcaption, .ta-credit) {
+  .ta-chart :is(figcaption, .ta-chart-month, .ta-credit, .ta-wet) {
     padding-inline: var(--ta-s-8);
   }
   .ta-col {
@@ -1752,6 +1794,40 @@
   }
 }
 @media (max-width: 639px) {
+  .ta-phone {
+    display: block;
+  }
+  .ta-not-phone {
+    display: none;
+  }
+  .ta-above li:not([data-near]) {
+    display: none;
+  }
+  /* the first one that is shown has nothing before it */
+  .ta-above li:not([data-near] ~ li)::before {
+    content: none;
+  }
+  .ta-chart figcaption p {
+    order: 0;
+  }
+  .ta-chart figcaption p > span {
+    display: block;
+  }
+  .ta-chart .ta-month {
+    margin-left: calc(-1 * var(--ta-s-12));
+  }
+  .ta-chart-month {
+    margin-top: var(--ta-s-16);
+  }
+  .ta-plot-row {
+    padding-left: 0;
+  }
+  .ta-wet {
+    position: static;
+    display: block;
+    margin-top: var(--ta-s-4);
+    font-size: var(--ta-t-tiny);
+  }
   .ta-lead-room {
     min-height: calc(5em * var(--ta-l-read));
   }

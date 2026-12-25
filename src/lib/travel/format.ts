@@ -58,6 +58,39 @@ export function climateLine({ months }: ApiClimate, month: number | null) {
   return `Days from ${fahrenheit(months[coldest]!.high_c)}°F in ${monthNames[coldest]} to ${fahrenheit(months[warmest]!.high_c)}°F in ${monthNames[warmest]}`
 }
 
+const monthList = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/** `July and August`, or nothing when too many months are alike to name them. */
+function monthsLike(values: readonly number[], value: number) {
+  const names = monthNames.filter((_, month) => values[month] === value)
+  return names.length <= 3 ? monthList.format(names) : undefined
+}
+
+/** An even climate has no warmest month worth a name, in degrees Fahrenheit. */
+const evenRange = 5
+
+/**
+ * What the twelve months say, worked out from the numbers as they are printed:
+ * the warmest and the driest. Never when to go: the numbers do not know that.
+ */
+export function climateFacts({ months }: ApiClimate) {
+  const highs = months.map(({ high_c }) => fahrenheit(high_c))
+  const wet = months.map(({ wet_days }) => wet_days)
+  const [low, high] = [Math.min(...highs), Math.max(...highs)]
+  const driest = Math.min(...wet)
+  const warmest = monthsLike(highs, high)
+  const driestMonths = monthsLike(wet, driest)
+  const facts: string[] = []
+  if (high - low <= evenRange)
+    facts.push(
+      `About the same all year, ${low === high ? low : `${low} to ${high}`}°F.`,
+    )
+  else if (warmest) facts.push(`Warmest: ${warmest}, ${high}°F.`)
+  if (driestMonths)
+    facts.push(`Driest: ${driestMonths}, ${wetDaysLabel(driest)}.`)
+  return facts
+}
+
 export function advisoryLabel({ level, label }: ApiAdvisory) {
   return `Level ${level}: ${label.charAt(0)}${label.slice(1).toLowerCase()}`
 }
@@ -123,6 +156,27 @@ export function formatBytes(bytes: number) {
   if (bytes === 0) return 'same length'
   const amount = Math.abs(bytes)
   return `${amount.toLocaleString('en')} ${amount === 1 ? 'byte' : 'bytes'} ${bytes < 0 ? 'removed' : 'added'}`
+}
+
+/** The guide calls a district `Tokyo/Shinjuku`; everybody else, Shinjuku. */
+export function shortName(name: string) {
+  return name.slice(name.lastIndexOf('/') + 1)
+}
+
+type Step = { id: string | null; name: string }
+
+/**
+ * The steps above a place. A name that repeats the next one is left out: the
+ * guide has a Tokyo inside a Tokyo.
+ */
+export function stepsAbove(breadcrumb: readonly Step[]) {
+  const steps = breadcrumb.map(({ id, name }) => ({
+    id,
+    name: shortName(name),
+  }))
+  return steps
+    .slice(0, -1)
+    .filter(({ name }, at) => name !== steps[at + 1]!.name)
 }
 
 /** The town whose weather stands for a larger place, when it is another one. */

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import type { Page } from '@playwright/test'
 
 import { allAnswers, getAnswer } from '../src/fixtures/travel'
@@ -1126,7 +1128,7 @@ test('a larger place names the town of its weather in the heading, and introduce
   await page.goto('/place/el-salvador')
   await expect(
     page.getByRole('heading', {
-      name: 'Usual high and low at La Libertad, °F',
+      name: /^Usual high and low at La Libertad,\s°F$/,
     }),
   ).toBeVisible()
   const meta = async (path: string, name: string) =>
@@ -1370,10 +1372,6 @@ test('a place, the changes page and a missing page stand in the same frame @phon
     'millions of boulders',
   )
   await expect(page.getByText('February:')).toBeVisible()
-  await expect(page.getByRole('link', { name: question })).toHaveAttribute(
-    'href',
-    /id=ans_climbing/,
-  )
   await page.goto('/place/too-large')
   await expect(page.getByText('No climate for this area.')).toBeVisible()
   await expect(page.getByText(/one country at a time/)).toBeVisible()
@@ -1407,6 +1405,101 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'CC BY-SA 4.0' }),
   ).toBeVisible()
+})
+
+test('a place opens with what it is, and its month and answer stay in the address @phone', async ({
+  page,
+}) => {
+  await page.goto('/place/hampi?answer=ans_climbing&month=2')
+  const back = page.getByRole('link', { name: `Your answer: ${question}` })
+  await expect(back).toHaveAttribute('href', /id=ans_climbing/)
+  await expect(page.locator('h1 + p')).toHaveText(/^Hampi .*\.$/)
+  await expect(page.locator('figcaption')).toContainText(/Warmest: \w+/)
+  // the sentence, the advisory and the start of the year are on the first screen
+  const { height } = page.viewportSize()!
+  const months = await bounds(page.locator('.ta-plot'))
+  expect(months.y).toBeLessThan(height)
+  expect((await bounds(back)).height).toBeLessThan(50)
+
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(page).toHaveURL(/\?answer=ans_climbing&month=3$/)
+  await page.reload()
+  await expect(page.locator('figure output')).toHaveText('March')
+  await expect(page.getByText('March:')).toBeVisible()
+})
+
+test('Back to a place shows the month that was chosen there', async ({
+  page,
+}) => {
+  await page.goto('/place/below-another?answer=ans_surf&month=7')
+  await page.getByRole('button', { name: 'Next month' }).click()
+  const above = page
+    .getByRole('navigation', { name: 'Where this is' })
+    .getByRole('link', { name: 'El Salvador' })
+  await expect(above).toHaveAttribute(
+    'href',
+    '/place/el-salvador?answer=ans_surf&month=8',
+  )
+  await above.click()
+  await expect(h1(page)).toHaveText('El Salvador')
+  await expect(page.locator('figure output')).toHaveText('August')
+  await page.goBack()
+  await expect(h1(page)).not.toHaveText('El Salvador')
+  await expect(page.locator('figure output')).toHaveText('August')
+})
+
+test('an advisory is short on a phone, and in full from level 3 on @phone', async ({
+  page,
+}, testInfo) => {
+  const phone = isPhone(testInfo)
+  const shown = page.locator('.ta-advisory').filter({ visible: true })
+  await page.goto('/place/tromso')
+  await expect(shown).toHaveText(
+    phone
+      ? /^US advisory: level 1, \w+ \d+, \d{4}$/
+      : /^US State Department Level 1: Exercise normal precautions, issued /,
+  )
+  await page.goto('/place/level-4')
+  await expect(shown).toHaveText(
+    /^US State Department Level 4: Do not travel, for armed conflict, issued /,
+  )
+})
+
+test('a place without weather looks again when asked', async ({ page }) => {
+  await page.goto('/place/no-weather')
+  const status = page.locator('.ta-notice [role="status"]')
+  await expect(status).toHaveText(/^We asked for it just now/)
+  await page.getByRole('button', { name: 'Look again' }).click()
+  await expect(status).toHaveText('Still nothing. Look again in a minute.')
+  await expect(page.getByRole('button', { name: 'Look again' })).toBeFocused()
+  // once it has come, the chart takes the place and the focus of the button
+  await page.goto(`/place/weather-${randomUUID()}`)
+  await page.getByRole('button', { name: 'Look again' }).click()
+  await expect(
+    page.getByRole('heading', { name: /^Usual high and low/ }),
+  ).toBeFocused()
+  // a reader who has moved on meanwhile keeps the focus
+  for (const elsewhere of [
+    page.getByRole('link', { name: 'How it works' }).first(),
+    page.getByRole('main'),
+  ]) {
+    await page.goto(`/place/weather-${randomUUID()}`)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const refresh = '**/place/weather-*'
+    await page.route(refresh, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Look again' }).click()
+    await elsewhere.focus()
+    release()
+    await expect(
+      page.getByRole('heading', { name: /^Usual high and low/ }),
+    ).toBeVisible()
+    await expect(elsewhere).toBeFocused()
+    await page.unroute(refresh)
+  }
 })
 
 test('every page fits every width', async ({ page }) => {
