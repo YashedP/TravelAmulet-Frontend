@@ -11,6 +11,7 @@ import type {
 } from '@/lib/api/travel-types'
 import { sectionLabel } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
+import { useNarrow } from '@/lib/use-narrow'
 import { cn } from '@/lib/utils'
 
 import { AdvisoryText } from './advisory'
@@ -47,6 +48,9 @@ export function AnswerTable({
   open: string | null
   onOpen: (source: OpenSource) => void
 }) {
+  // The year stands before the needs on a narrow window and after them on a
+  // wide one, in the page itself, so it is read in the order it is seen.
+  const narrow = useNarrow()
   const { needs } = answer
   const weather = needs.find((need) => need.kind === 'weather')
   const columns = needs.filter((need) => need !== weather)
@@ -115,6 +119,10 @@ export function AnswerTable({
     )
   }
 
+  /** Narrow, the pressed button is the only sign of what a cell answers. */
+  const label = (need: ApiNeed) =>
+    narrow && <span className="sr-only">{need.label}: </span>
+
   return (
     <MonthScope month={month}>
       <div className="ta-bar">
@@ -136,6 +144,8 @@ export function AnswerTable({
       </div>
       <table
         className={cn('ta-table', columns.length === 1 && 'ta-single')}
+        // said again, because a table laid out as blocks can lose its meaning
+        role="table"
         aria-label="Places against what you asked for"
       >
         <colgroup>
@@ -145,33 +155,82 @@ export function AnswerTable({
           ))}
           <col className="ta-col-year" />
         </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Place</th>
-            {columns.map((need) => (
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Place
+            </th>
+            {narrow && (
+              <th scope="col" role="columnheader">
+                Daytime high, °F
+              </th>
+            )}
+            {columns
+              .filter((need) => !narrow || need.id === shown)
+              .map((need) => (
+                <th
+                  scope="col"
+                  role="columnheader"
+                  key={need.id}
+                  id={`need-${need.id}`}
+                  data-lit={chosen === need.id || undefined}
+                >
+                  {need.label}
+                </th>
+              ))}
+            {!narrow && (
               <th
                 scope="col"
-                key={need.id}
-                id={`need-${need.id}`}
-                data-lit={chosen === need.id || undefined}
+                role="columnheader"
+                id={weather && `need-${weather.id}`}
+                data-lit={(weather && chosen === weather.id) || undefined}
               >
-                {need.label}
+                <MonthRow month={month} setMonth={setMonth} asked={asked} />
               </th>
-            ))}
-            <th
-              scope="col"
-              id={weather && `need-${weather.id}`}
-              data-lit={(weather && chosen === weather.id) || undefined}
-            >
-              <MonthRow month={month} setMonth={setMonth} asked={asked} />
-            </th>
+            )}
           </tr>
         </thead>
         {compared.map(({ place }, index) => {
+          const found = columns.map((need) => (
+            <td
+              key={need.id}
+              role="cell"
+              className="ta-need"
+              data-shown={need.id === shown || undefined}
+              data-lit={chosen === need.id || undefined}
+            >
+              {label(need)}
+              {need.kind === 'safety' && (
+                <p className="ta-find">
+                  <AdvisoryText place={place} />
+                </p>
+              )}
+              {finds(place, need)}
+            </td>
+          ))
+          const year = (
+            <td
+              key="year"
+              role="cell"
+              className="ta-climate"
+              data-lit={(weather && chosen === weather.id) || undefined}
+            >
+              <PlaceClimate place={place} month={month} setMonth={setMonth} />
+              {weather && (
+                <div
+                  className="ta-need"
+                  data-shown={weather.id === shown || undefined}
+                >
+                  {label(weather)}
+                  {finds(place, weather)}
+                </div>
+              )}
+            </td>
+          )
           return (
-            <tbody className="ta-group" key={place.id}>
-              <tr className="ta-row">
-                <th scope="row">
+            <tbody className="ta-group" role="rowgroup" key={place.id}>
+              <tr className="ta-row" role="row">
+                <th scope="row" role="rowheader">
                   <h2>
                     {index + 1}{' '}
                     <Link prefetch={false} href={pageOf(place)}>
@@ -198,39 +257,9 @@ export function AnswerTable({
                     </p>
                   )}
                 </th>
-                {columns.map((need) => (
-                  <td
-                    key={need.id}
-                    className="ta-need"
-                    data-shown={need.id === shown || undefined}
-                    data-lit={chosen === need.id || undefined}
-                  >
-                    {need.kind === 'safety' && (
-                      <p className="ta-find">
-                        <AdvisoryText place={place} />
-                      </p>
-                    )}
-                    {finds(place, need)}
-                  </td>
-                ))}
-                <td
-                  className="ta-climate"
-                  data-lit={(weather && chosen === weather.id) || undefined}
-                >
-                  <PlaceClimate
-                    place={place}
-                    month={month}
-                    setMonth={setMonth}
-                  />
-                  {weather && (
-                    <div
-                      className="ta-need"
-                      data-shown={weather.id === shown || undefined}
-                    >
-                      {finds(place, weather)}
-                    </div>
-                  )}
-                </td>
+                {narrow && year}
+                {found}
+                {!narrow && year}
               </tr>
             </tbody>
           )

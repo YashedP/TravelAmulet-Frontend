@@ -499,6 +499,10 @@
 .ta-table [data-lit] {
   background: var(--ta-tint);
 }
+.ta-table h2,
+.ta-matches h2 {
+  overflow-wrap: anywhere;
+}
 .ta-table h2 {
   font: 700 var(--ta-t-place) / 1.15 var(--ta-head);
   letter-spacing: -0.02em;
@@ -531,7 +535,7 @@
   background: var(--ta-tint);
   font-size: 14px;
   line-height: 22px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ta .ta-claim[aria-expanded='true'] .ta-chip {
   background: var(--ta-ink);
@@ -1149,7 +1153,6 @@
     display: block;
   }
   .ta-table colgroup,
-  .ta-table thead,
   .ta-table .ta-need,
   .ta-advice {
     display: none;
@@ -1157,7 +1160,16 @@
   .ta-table .ta-need[data-shown] {
     display: block;
   }
+  /* the bar says it to the eye */
+  .ta-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
   .ta-table {
+    position: relative;
     margin-top: 6px;
     background: none;
   }
@@ -1179,12 +1191,6 @@
     padding: 0;
     border: 0;
     background: none;
-  }
-  .ta-row > .ta-climate {
-    order: 1;
-  }
-  .ta-row > .ta-need {
-    order: 2;
   }
   .ta-under {
     margin-top: 8px;
