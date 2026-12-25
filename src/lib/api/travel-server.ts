@@ -49,8 +49,10 @@ export async function getAnswer(id: string) {
   }
 }
 
-export function getChanges(limit = changesPageSize) {
-  return contentGet<ApiChangeList>(`${apiPaths.changes}?limit=${limit}`)
+export function getChanges() {
+  return contentGet<ApiChangeList>(
+    `${apiPaths.changes}?limit=${changesPageSize}`,
+  )
 }
 
 export async function getFeaturedPlaces() {

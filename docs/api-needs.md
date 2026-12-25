@@ -2274,11 +2274,15 @@ month in the browser. The page works without them.
 `null` on the last page.
 
 Every edit, move and restore since `complete_since`, listed once search knows it, usually within
-minutes. What is older is a selection, and the page says so where it begins. `complete_since` is
-`null` while there are no live edits. An article can be there more than once. The page names the
-newest date.
+seconds. What is older is a selection, and the page says so where it begins. `complete_since` is
+`null` while there are no live edits. An article can be there more than once. The page opens
+with the newest one and how fast it was.
 
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
+- `searchable_at` less `edited_at` is how long the edit took to be searchable. `null` for what did not
+  come from the live feed: the page then tells no delay.
+- `bot` is `true` when the feed marks the edit as a bot's, or its note names the bot that checks links. The
+  bots' edits of a day are one row that opens. `null` means that nobody knows, and is never folded.
 - `bytes`, `section` and `note` are `null` for moves and for what came with the first load.
 - `note` is the editor's own text on one line. It is a stranger's: shown as text, never as HTML. The
   API withholds it when nobody was signed in or when it names an account.
@@ -2289,34 +2293,40 @@ newest date.
 {
   "items": [
     {
-      "id": "5470143",
-      "article": "Bacolor",
+      "id": "5471584",
+      "article": "Baku",
       "place_id": null,
       "section": null,
-      "note": null,
-      "bytes": null,
-      "edited_at": "2026-12-23T08:38:24Z",
-      "url": "https://en.wikivoyage.org/w/index.php?diff=5470143"
+      "note": "Rescuing 0 sources and tagging 1 as dead. #IABot (v2.0.9.8)",
+      "bytes": 58,
+      "edited_at": "2026-12-25T05:34:49Z",
+      "url": "https://en.wikivoyage.org/w/index.php?diff=5471584",
+      "searchable_at": "2026-12-25T05:35:00Z",
+      "bot": true
     },
     {
-      "id": "5470136",
-      "article": "Bacolor",
+      "id": "5471582",
+      "article": "Badajoz",
       "place_id": null,
       "section": null,
-      "note": null,
-      "bytes": null,
-      "edited_at": "2026-12-23T08:30:38Z",
-      "url": "https://en.wikivoyage.org/w/index.php?diff=5470136"
+      "note": "Rescuing 0 sources and tagging 1 as dead. #IABot (v2.0.9.8)",
+      "bytes": 58,
+      "edited_at": "2026-12-25T05:19:00Z",
+      "url": "https://en.wikivoyage.org/w/index.php?diff=5471582",
+      "searchable_at": "2026-12-25T05:19:09Z",
+      "bot": true
     },
     {
-      "id": "5470111",
-      "article": "Căușeni",
+      "id": "5471578",
+      "article": "Tumbarumba",
       "place_id": null,
-      "section": null,
+      "section": "Understand",
       "note": null,
-      "bytes": null,
-      "edited_at": "2026-12-23T08:14:06Z",
-      "url": "https://en.wikivoyage.org/w/index.php?diff=5470111"
+      "bytes": 305,
+      "edited_at": "2026-12-25T05:06:56Z",
+      "url": "https://en.wikivoyage.org/w/index.php?diff=5471578",
+      "searchable_at": "2026-12-25T05:06:58Z",
+      "bot": false
     }
   ],
   "next_cursor": "opaque",

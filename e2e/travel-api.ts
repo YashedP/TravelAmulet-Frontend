@@ -26,6 +26,7 @@ import type {
   ApiAnswer,
   ApiAnswerEnd,
   ApiAnswerEvent,
+  ApiChange,
   ApiExampleAnswer,
 } from '../src/lib/api/travel-types'
 
@@ -509,16 +510,35 @@ function example(): ApiExampleAnswer | undefined {
   return { ...answer, id: 'ans_climbing', generated_at: answer.created_at }
 }
 
+/**
+ * `CHANGES=slow` or `older-api` starts this API with a newest edit that took
+ * long, or without the two newer fields, for pictures.
+ */
+function changesOf(kind: string | undefined): ApiChange[] {
+  const all = apiChanges()
+  if (kind === 'older-api')
+    return all.map((change) => ({
+      ...change,
+      searchable_at: undefined,
+      bot: undefined,
+    }))
+  if (kind === 'slow') {
+    const [newest, ...rest] = all
+    return [{ ...newest!, searchable_at: '2026-12-25T06:02:10Z' }, ...rest]
+  }
+  return all
+}
+
 /** How often each `weather-…` place was read. A test uses a name of its own. */
 const weatherReads = new Map<string, number>()
 
 function read(url: URL): unknown {
   const [, , kind, id] = url.pathname.split('/')
   if (kind === 'changes') {
-    const all = apiChanges()
+    const all = changesOf(process.env.CHANGES)
     const from = Number(url.searchParams.get('cursor') ?? 0)
     // a small page, so that a second one exists
-    const limit = Math.min(5, Number(url.searchParams.get('limit') ?? 25))
+    const limit = Math.min(13, Number(url.searchParams.get('limit') ?? 25))
     return {
       items: all.slice(from, from + limit),
       next_cursor: from + limit < all.length ? String(from + limit) : null,

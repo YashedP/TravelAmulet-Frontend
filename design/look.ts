@@ -111,6 +111,11 @@ const shots: Shot[] = [
   { name: 'place-no-weather', path: '/place/no-weather' },
   { name: 'place-unknown', path: '/place/atlantis' },
   { name: 'changes', path: '/changes' },
+  {
+    name: 'changes-bots',
+    path: '/changes',
+    act: (page) => page.getByText(/by a link-checking bot$/).first().click(),
+  },
   { name: 'how', path: '/how-it-works' },
   { name: 'credits', path: '/credits' },
   { name: 'docs', path: '/docs', group: 'content' },

@@ -216,12 +216,18 @@ export function apiChanges(): ApiChange[] {
       id: change.url.split('=').at(-1)!,
       article: change.article,
       place_id: findPlace(slug) ? slug : null,
-      // not known until the site follows the guide's edits live
-      section: null,
-      note: null,
-      bytes: null,
+      section: change.section,
+      note: change.note,
+      bytes: change.bytes,
       edited_at: change.at,
       url: change.url,
+      searchable_at:
+        change.delay === undefined
+          ? null
+          : new Date(Date.parse(change.at) + change.delay * 1000)
+              .toISOString()
+              .replace('.000', ''),
+      bot: change.bot ?? null,
     }
   })
 }

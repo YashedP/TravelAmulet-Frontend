@@ -92,6 +92,9 @@ export type RecentChange = {
   note: string | null
   bytes: number
   at: string
+  /** Seconds until search knew it, for edits of the live feed. */
+  delay?: number
+  bot?: boolean
   url: string
 }
 

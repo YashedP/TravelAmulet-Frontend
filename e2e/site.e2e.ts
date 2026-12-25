@@ -1387,15 +1387,22 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   await page.goto('/legal')
   await expect(page).toHaveURL(`${appOrigin}/legal/terms`)
   await page.goto('/changes')
-  await expect(page.getByText('Sacheon').first()).toBeVisible()
+  await expect(h1(page)).toHaveText('Edits become searchable in seconds')
+  await expect(page.getByText(/^Newest: /)).toHaveText(
+    /^Newest: Baku, edited 5:34 AM UTC, in search 11\ss later\.$/,
+  )
   await expect(
     page.getByText(/^Every edit .* since December 23, 2026, /),
   ).toBeVisible()
   await expect(page.getByText(/only some of the edits/)).toHaveCount(1)
-  const edits = page.locator('.ta-recent tbody tr')
-  await expect(edits).toHaveCount(5)
+  // the bot's edits wait behind one row, wherever in the day they were made
+  const edits = page.locator('.ta-recent tbody tr').filter({ visible: true })
+  await expect(edits).toHaveCount(10)
+  await expect(edits.first()).toContainText(/Tumbarumba[^]*2\ss later/)
+  await page.getByText('3 edits by a link-checking bot').click()
+  await expect(edits).toHaveCount(13)
   await page.getByRole('button', { name: 'Show older changes' }).click()
-  await expect.poll(() => edits.count()).toBeGreaterThan(5)
+  await expect.poll(() => edits.count()).toBeGreaterThan(13)
   await expectNoDocumentOverflow(page)
   const response = await page.goto('/nowhere')
   expect(response?.status()).toBe(404)
@@ -1426,6 +1433,16 @@ test('a place opens with what it is, and its month and answer stay in the addres
   await page.reload()
   await expect(page.locator('figure output')).toHaveText('March')
   await expect(page.getByText('March:')).toBeVisible()
+})
+
+test('the home page lists the three newest edits by people', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const edits = page.locator('.ta-recent tbody tr')
+  await expect(edits).toHaveCount(3)
+  // a bot made the two before it
+  await expect(edits.first()).toContainText('Tumbarumba')
 })
 
 test('a place leads with what was found for the question, and leads on @phone', async ({

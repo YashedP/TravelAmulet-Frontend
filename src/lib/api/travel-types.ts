@@ -203,6 +203,10 @@ export type ApiChange = {
   bytes: number | null
   edited_at: string
   url: string
+  /** When search knew the new text. Null when it did not come from the live feed. */
+  searchable_at?: string | null
+  /** Null when nobody knows. Both are missing from an older API. */
+  bot?: boolean | null
 }
 
 /** What the changes page asks for at once. The API allows 100. */
