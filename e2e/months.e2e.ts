@@ -13,7 +13,12 @@ const month = (page: Page) =>
     .locator('.ta-month output, .ta-months [aria-pressed="true"] .sr-only')
     .filter({ visible: true })
     .first()
-const year = (page: Page) => page.locator('.ta-strip, .ta-plot').first()
+/** The first year that belongs to it; the home page's example has its own. */
+const year = (page: Page) =>
+  page
+    .locator('.ta-strip, .ta-plot')
+    .and(page.locator(':not(.ta-real *)'))
+    .first()
 const order = (page: Page) =>
   page
     .locator('[data-place]')
@@ -30,7 +35,7 @@ async function middleOf(page: Page, at: number) {
 /** The month the first frame stands on, once it has stopped. */
 const framed = (page: Page) =>
   page
-    .locator('.ta-frame')
+    .locator('.ta-frame:not(.ta-real *)')
     .filter({ visible: true })
     .first()
     .evaluate((frame) => {

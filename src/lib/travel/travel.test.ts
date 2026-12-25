@@ -1,12 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { allAnswers, getAnswer } from '@/fixtures/travel'
-import {
-  apiAnswer,
-  apiEvents,
-  apiPlace,
-  apiSearchOnly,
-} from '@/fixtures/travel/api-example'
+import { apiAnswer, apiEvents, apiPlace } from '@/fixtures/travel/api-example'
 import liveSearch from '@/fixtures/travel/live-search.json'
 import { createEventParser, readEvents } from '@/lib/api/event-stream'
 import { applyAnswerEvent, type AnswerView } from '@/lib/api/travel'

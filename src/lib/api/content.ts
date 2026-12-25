@@ -43,7 +43,10 @@ export const getLegalPage = cache(async (page: string) => {
  */
 export async function contentGet<TResponse>(
   path: string,
-  { fresh = false }: { fresh?: boolean } = {},
+  {
+    fresh = false,
+    timeoutMs = contentTimeoutMs,
+  }: { fresh?: boolean; timeoutMs?: number } = {},
 ) {
   const response = await fetch(contentUrl(path), {
     method: 'GET',
@@ -51,7 +54,7 @@ export async function contentGet<TResponse>(
       Accept: jsonContentType,
     },
     // a page says that the API is away instead of waiting for it
-    signal: AbortSignal.timeout(contentTimeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
     ...(fresh
       ? { cache: 'no-store' }
       : { next: { revalidate: publicContentRevalidateSeconds } }),
