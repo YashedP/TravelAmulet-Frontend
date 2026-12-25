@@ -1,4 +1,9 @@
-import type { ApiCite, ApiPassage } from '@/lib/api/travel-types'
+import type {
+  ApiAnswer,
+  ApiCite,
+  ApiMatch,
+  ApiPassage,
+} from '@/lib/api/travel-types'
 
 export type PassagePiece = { text: string; marked: boolean }
 export type PassageLine = {
@@ -15,6 +20,23 @@ export function quoteRange(text: string, { start, end, quote }: ApiCite) {
   if (!quote || points.slice(start, end).join('') !== quote) return null
   const from = points.slice(0, start).join('').length
   return { from, to: from + quote.length }
+}
+
+/**
+ * The first match whose closest sentence is known and really stands in its
+ * passage, with that passage. Search often knows only the passage.
+ */
+export function matchedSentence(
+  matches: readonly ApiMatch[],
+  passages: ApiAnswer['passages'],
+) {
+  for (const match of matches) {
+    const passage = passages[match.passage_id]
+    if (passage && 'quote' in match && quoteRange(passage.text, match))
+      // the guide's list items start with "- "
+      return { cite: match, passage, words: match.quote.replace(/^- /, '') }
+  }
+  return undefined
 }
 
 /** `This article is about the city`: about the guide's text, not the place. */
@@ -82,6 +104,14 @@ export function passageLines(
     lines.push({ kind: item ? 'item' : heading ? 'heading' : 'text', pieces })
   }
   return lines
+}
+
+/** How a passage starts, as one paragraph, for a line or two of it. */
+export function opening(text: string) {
+  const words = passageLines(text)
+    .map(({ pieces }) => pieces.map((piece) => piece.text).join(''))
+    .join(' ')
+  return shorten(words, 260)
 }
 
 /** Longer than this a passage is folded; about seven lines of a column. */

@@ -124,6 +124,8 @@
     .ta-actions a,
     .ta-crumb a,
     .ta-above a,
+    .ta-match-facts a,
+    .ta-own-words a,
     .ta-level
   ) {
   --reach: calc((var(--ta-target) - 1.15em) / 2);
@@ -806,13 +808,28 @@
   font-size: var(--ta-t-small);
 }
 
-/* search only: each place beside the passages that brought it here */
-.ta-matches-head {
+/* search only: each place with the guide's closest sentence, the first thing
+   the eye finds below its name */
+.ta-matches-top {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ta-s-4) var(--ta-s-16);
-  margin-top: var(--ta-s-24);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ta-s-8) var(--ta-s-32);
+  margin-top: var(--ta-s-8);
+}
+.ta-found {
+  display: grid;
+  flex: 1 1 0;
+  gap: var(--ta-s-4);
+  max-width: var(--ta-measure);
+}
+.ta-found .ta-back {
+  min-height: 0;
+}
+.ta-matches-head {
+  width: calc(440px + var(--ta-s-24));
+  padding-right: var(--ta-s-24);
 }
 .ta-matches {
   margin-top: var(--ta-s-16);
@@ -822,12 +839,12 @@
 .ta-matches > li {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 440px;
-  gap: var(--ta-s-16) var(--ta-s-32);
+  gap: var(--ta-s-12) var(--ta-s-32);
   padding: var(--ta-s-24);
 }
-.ta-matches-plain > li {
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: var(--ta-s-16) var(--ta-s-64);
+/* without weather the words get its place */
+.ta-matches > li[data-dry] {
+  grid-template-columns: 220px minmax(0, 1fr);
 }
 .ta-matches > li + li {
   border-top: 1px solid var(--ta-rule);
@@ -840,23 +857,61 @@
   margin-bottom: var(--ta-s-4);
   font: var(--ta-w-head) var(--ta-t-sub) / var(--ta-l-head) var(--ta-head);
 }
-.ta-match-place h2 + p {
+.ta-match-facts {
+  display: grid;
+  gap: var(--ta-s-4);
   margin-top: var(--ta-s-4);
-}
-.ta-match-advice {
-  margin-top: var(--ta-s-8);
   font-size: var(--ta-t-small);
 }
-.ta-match-says section + section {
-  margin-top: var(--ta-s-24);
+.ta-quote,
+.ta-opening {
+  max-width: var(--ta-measure);
+}
+.ta-quote {
+  font-weight: var(--ta-w-strong);
+  font-size: var(--ta-t-lead);
+  line-height: var(--ta-l-ui);
+}
+/* the opening quotation mark hangs, so the words line up */
+.ta-quote p {
+  margin-left: -0.45em;
+  padding-left: 0.45em;
+  text-indent: -0.45em;
+}
+.ta-quote p,
+.ta-opening {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.ta-opening {
+  -webkit-line-clamp: 2;
+  line-height: var(--ta-l-ui);
+}
+.ta-match-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ta-s-16);
+  font-size: var(--ta-t-small);
+}
+.ta-match-says section {
+  margin-top: var(--ta-s-16);
 }
 .ta-match-says .ta-passage {
   font-size: var(--ta-t-read);
   line-height: var(--ta-l-read);
 }
+.ta-match-says .ta-passage b {
+  font-weight: var(--ta-w-strong);
+}
 .ta-match-source {
-  margin-top: var(--ta-s-4);
+  margin-top: var(--ta-s-8);
   font-size: var(--ta-t-small);
+}
+.ta-own-words {
+  margin-top: var(--ta-s-16);
 }
 
 /* where a place is, from the continent down */
@@ -1421,12 +1476,19 @@
     padding: 0;
     border: 0;
   }
+  /* the month's bar stays on top of the whole list, not of these lines */
+  .ta-matches-top {
+    display: contents;
+  }
+  .ta-found {
+    margin-block: var(--ta-s-12) var(--ta-s-4);
+  }
   .ta-matches-head {
     position: sticky;
     top: 0;
     z-index: 5;
-    justify-content: space-between;
-    margin: var(--ta-s-16) calc(-1 * var(--ta-gutter)) 0;
+    width: auto;
+    margin: var(--ta-s-8) calc(-1 * var(--ta-gutter)) 0;
     padding: var(--ta-s-4) var(--ta-gutter);
     background: var(--ta-ground);
   }
@@ -1436,12 +1498,9 @@
     margin: var(--ta-s-8) calc(-1 * var(--ta-s-8)) 0;
     background: none;
   }
-  .ta-matches-plain {
-    margin-top: var(--ta-s-16);
-  }
-  .ta-matches > li {
+  .ta-matches > li,
+  .ta-matches > li[data-dry] {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ta-s-16);
     padding: var(--ta-s-16) var(--ta-s-16) var(--ta-s-12);
     border-radius: var(--ta-r-panel);
     background: var(--ta-panel);
@@ -1449,11 +1508,11 @@
   .ta-matches > li + li {
     border: 0;
   }
-  .ta-match-year {
-    order: 1;
-  }
-  .ta-match-says {
-    order: 2;
+  .ta-match-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--ta-s-12);
   }
   .ta-recent table,
   .ta-recent tbody,

@@ -53,9 +53,12 @@ const shots: Shot[] = [
   {
     name: 'search-open',
     path: ask('live search'),
-    act: press(/^Show the whole passage/),
+    act: press(/^(Read the passage|Show the whole passage)/),
   },
   { name: 'search-climate', path: ask('model away') },
+  { name: 'search-some-weather', path: ask('some weather') },
+  { name: 'search-one', path: ask('one place') },
+  { name: 'search-unsupported', path: ask('too little held') },
   { name: 'search-daily-limit', path: ask('daily limit') },
   { name: 'search-visitor-limit', path: ask('visitor limit') },
   { name: 'search-long', path: ask(longQuestion) },

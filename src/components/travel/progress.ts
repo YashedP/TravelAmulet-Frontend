@@ -15,7 +15,8 @@ export const whyNothing = ({ not_checked: why }: ApiAnswer) =>
 export const noVerdict = ({ decline_reason: reason }: ApiAnswer) =>
   reason === 'unknown_place' || reason === 'too_vague' ? '' : noInformation
 
-const plural = (count: number) => (count === 1 ? '1 place' : `${count} places`)
+export const plural = (count: number) =>
+  count === 1 ? '1 place' : `${count} places`
 
 /** What a screen reader is told, once for each step and not for each claim. */
 export function progress(view: AnswerView | undefined) {

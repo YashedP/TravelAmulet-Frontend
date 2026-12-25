@@ -152,6 +152,37 @@ const scenarios: Record<string, () => Step[]> = {
       not_checked:
         'Prices in the guide can be old, so the $1,500 limit is not checked.',
     }),
+  // weather for some of them only, and one of the two searches was too slow
+  'some weather': () => {
+    const answer = apiSearchOnly(sample('climbing'), 'model_unavailable')
+    const events = apiEvents({
+      ...named(answer, 'some weather', 'ans_some'),
+      places: answer.places.map((entry, at) =>
+        at === 1 || at === 3
+          ? {
+              ...entry,
+              place: {
+                ...entry.place,
+                climate: null,
+                climate_status: 'unavailable',
+              },
+            }
+          : entry,
+      ),
+    })
+    const done = events.at(-1)!
+    return [
+      ...events.slice(0, -1),
+      { ...done, data: { ...done.data, partial: true } } as ApiAnswerEvent,
+    ]
+  },
+  'one place': () => {
+    const answer = apiSearchOnly(sample('surf'), 'model_unavailable')
+    return apiEvents({
+      ...named(answer, 'one place', 'ans_one'),
+      places: answer.places.slice(0, 1),
+    })
+  },
   'model fails': () => {
     const events = apiEvents(
       named(apiAnswer(sample('climbing')), 'model fails', 'ans_fails'),

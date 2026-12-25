@@ -12,7 +12,7 @@ export type ApiCite = {
   quote: string
 }
 
-/** Search without the model may know the passage and not the words. */
+/** Search without the model often knows the closest sentence, and else only the passage. */
 export type ApiMatch = ApiCite | { passage_id: string }
 
 export type ApiPassage = {
@@ -143,6 +143,8 @@ export type ApiAnswerEnd = {
   decline_reason?: ApiDeclineReason | null
   /** The question with one misspelled place name corrected. Never asked by itself. */
   suggested_question?: string | null
+  /** One of the two searches was too slow, and the other found this alone. */
+  partial?: boolean
 }
 
 /** The whole answer in one piece: `GET /v1/answers/{id}`, and in a trip. */

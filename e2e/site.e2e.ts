@@ -189,7 +189,7 @@ test('without the model the guide speaks for itself @phone', async ({
   page,
 }) => {
   for (const [text, words] of [
-    ['model away', 'Written answers are not available yet.'],
+    ['model away', '5 places from the travel guide, closest match first.'],
     ['daily limit', 'Today’s limit for written answers is reached.'],
     ['visitor limit', 'You have used today’s written answers.'],
   ]) {
@@ -197,6 +197,13 @@ test('without the model the guide speaks for itself @phone', async ({
     await expect(page.getByText(words!)).toBeVisible()
     await expect(page.locator('.ta-matches > li')).not.toHaveCount(0)
     await expect(page.locator('.ta-table, mark')).toHaveCount(0)
+    // the limits stand before the first place
+    const limits = await bounds(page.getByText('Not checked:'))
+    const list = await bounds(page.locator('.ta-matches'))
+    expect(limits.y + limits.height).toBeLessThanOrEqual(list.y)
+    await expect(
+      page.getByText('No model has rewritten them.', { exact: false }),
+    ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
     await expect(
       page.getByRole('main').getByRole('link', { name: 'Open-Meteo.com' }),
@@ -215,27 +222,63 @@ test('a real reply without any climate says so once and folds long passages @pho
     1,
   )
   await expect(page.getByRole('button', { name: 'Next month' })).toHaveCount(0)
+  // no sentence is known here, so the passage opens without quotation marks
+  await expect(page.locator('.ta-quote')).toHaveCount(0)
   const first = places.first()
-  const passage = first.locator('.ta-passage')
-  const folded = (await passage.boundingBox())!.height
-  const more = first.getByRole('button', { name: /^Show the whole passage/ })
+  const folded = (await bounds(first)).height
+  const more = first.getByRole('button', { name: /^Read the passage/ })
   await more.press('Enter')
   await expect(first.getByRole('button', { name: /^Show less/ })).toBeFocused()
-  expect((await passage.boundingBox())!.height).toBeGreaterThan(folded)
-  await expect(first.getByText(/US State Department/)).toContainText('issued')
+  expect((await bounds(first)).height).toBeGreaterThan(folded)
+  await expect(
+    first.getByRole('link', { name: 'Open on Wikivoyage' }),
+  ).toBeVisible()
   await expectNoDocumentOverflow(page)
 })
 
-test('the best passage stands first and the others wait @phone', async ({
+test('a place leads with the guide’s own sentence, and its passage is one press away @phone', async ({
   page,
 }) => {
   await page.goto(ask('model away'))
-  const first = page.locator('.ta-matches > li').first()
-  await expect(first.locator('.ta-passage')).toHaveCount(1)
+  const places = page.locator('.ta-matches > li')
+  const first = places.first()
+  const quote = first.locator('.ta-quote')
+  await expect(quote).toBeInViewport()
+  const words = (await quote.innerText()).slice(1, -1)
+  await expect(first.locator('.ta-passage')).toHaveCount(0)
+  await first
+    .getByRole('button', { name: 'Read the passage about Ton Sai' })
+    .click()
+  await expect(first.locator('.ta-passage')).toContainText(words)
   await first
     .getByRole('button', { name: 'Show 2 more passages about Ton Sai' })
     .click()
   await expect(first.locator('.ta-passage')).toHaveCount(3)
+  // the second place has no known sentence, the third only on a later passage
+  await expect(places.nth(1).locator('.ta-quote')).toHaveCount(0)
+  await expect(places.nth(1).locator('.ta-opening')).toBeVisible()
+  await expect(places.nth(2).locator('.ta-quote')).toBeVisible()
+})
+
+test('missing weather, one place and half a search each say so @phone', async ({
+  page,
+}) => {
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  await page.goto(ask('some weather'))
+  await expect(page.getByText('No weather for this place yet.')).toHaveCount(2)
+  await expect(page.locator('.ta-strip')).toHaveCount(3)
+  await expect(page).toHaveURL(/id=ans_some/)
+  expect(asked).toBe(1)
+  // the finished answer is kept, and pressing asks a new one
+  await page.getByRole('button', { name: 'Ask again' }).click()
+  await expect.poll(() => asked).toBe(2)
+  await expect(page.locator('.ta-strip')).toHaveCount(3)
+  await expect(h1(page)).toBeFocused()
+  await page.goto(ask('one place'))
+  await expect(page.getByText('1 place from the travel guide.')).toBeVisible()
 })
 
 test('when the model fails, the written text gives way to the matches', async ({
@@ -243,7 +286,7 @@ test('when the model fails, the written text gives way to the matches', async ({
 }) => {
   await page.goto(ask('model fails'))
   await expect(
-    page.getByText('Written answers are not available yet.'),
+    page.getByText('No model has rewritten them.', { exact: false }),
   ).toBeVisible()
   await expect(page.getByText('Ton Sai fits best.')).toHaveCount(0)
 })
@@ -253,15 +296,14 @@ test('too little that held is said, and the places stay @phone', async ({
 }) => {
   await page.goto(ask('too little held'))
   await expect(
-    page.getByText('I don’t have good information on that.', { exact: true }),
+    page.locator('.ta-found').getByText('I don’t have good information'),
   ).toBeVisible()
   await expect(
     page.getByText(/they do not clearly answer the question\./),
   ).toBeVisible()
   await expect(page.locator('.ta-matches > li')).toHaveCount(5)
   await expect(page.locator('.ta-table')).toHaveCount(0)
-  await expect(page.getByText('Written answers are not')).toHaveCount(0)
-  await expect(page.getByText('Not checked:')).toHaveCount(0)
+  await expect(page.getByText('Not checked:')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Save trip' })).toHaveCount(0)
   await expect(page.locator('p[role="status"]')).toHaveText(
     /^I don’t have good information on that\. Search found 5 places\.$/,
@@ -290,8 +332,11 @@ test('places without a claim are only named below the table @phone', async ({
 
 test('what search could not check is said', async ({ page }) => {
   await page.goto(ask('budget by search'))
-  await expect(page.getByText('Not checked:')).toBeVisible()
-  await expect(page.getByText(/the \$1,500 limit is not checked/)).toBeVisible()
+  await expect(
+    page.getByText(
+      /^Not checked: .*the \$1,500 limit is not checked\. Safety is not checked either\.$/,
+    ),
+  ).toBeVisible()
 })
 
 test('places stand while the answer is still being written', async ({

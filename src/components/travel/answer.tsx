@@ -14,38 +14,6 @@ import { QuestionHead } from './question-head'
 import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
 
-/** Why there is no written text above the places. */
-function SearchOnlyNotice({ answer }: { answer: AnswerView['answer'] }) {
-  const { reason, resets_at: resets } = answer
-  if (answer.outcome === 'no_information')
-    return (
-      <Notice title="I don’t have good information on that.">
-        {answer.not_checked} These are the closest places that search found.
-      </Notice>
-    )
-  const back = resets
-    ? ` Written answers return at ${formatLocalTime(resets)}.`
-    : ''
-  if (reason === 'daily_limit')
-    return (
-      <Notice title="Today’s limit for written answers is reached.">
-        These are the closest matches in the travel guide.{back}
-      </Notice>
-    )
-  if (reason === 'visitor_limit')
-    return (
-      <Notice title="You have used today’s written answers.">
-        These are the closest matches in the travel guide.{back}
-      </Notice>
-    )
-  return (
-    <Notice title="Written answers are not available yet.">
-      These are the closest matches in the travel guide. Search cannot check a
-      budget, a date or safety, so read before you choose.
-    </Notice>
-  )
-}
-
 /** An answer with places, whole or still arriving. */
 export function Answer({
   view,
@@ -127,7 +95,7 @@ export function Answer({
             )
           : answer.question}
       </QuestionHead>
-      {stage === 'cut-off' ? (
+      {stage === 'cut-off' && (
         <Notice
           alert
           title="The connection broke before the answer was finished."
@@ -138,11 +106,7 @@ export function Answer({
               </button>
             )
           }
-        >
-          These are the places that were found.
-        </Notice>
-      ) : (
-        !written && <SearchOnlyNotice answer={answer} />
+        />
       )}
       {written && stage === 'writing' && answer.lead.length === 0 && (
         <p className="ta-status" aria-hidden="true">
@@ -199,9 +163,10 @@ export function Answer({
           month={month}
           setMonth={setMonth}
           asked={asked}
+          again={again}
         />
       )}
-      {!unsupported && stage === 'done' && answer.not_checked && (
+      {written && stage === 'done' && answer.not_checked && (
         <p className="ta-note">
           <span>
             <b>Not checked:</b> {answer.not_checked}

@@ -187,9 +187,14 @@ export function apiSearchOnly(
     resets_at: reason === 'model_unavailable' ? null : answerLimit.resetsAt,
     phrases: [],
     needs: [],
-    places: full.places.map((entry) => ({
+    // as the live search does, the sentence is not known for every match
+    places: full.places.map((entry, at) => ({
       ...entry,
-      matches: entry.matches.map(({ passage_id }) => ({ passage_id })),
+      matches: entry.matches.map((match, index) =>
+        at === 1 || (at === 2 && index === 0)
+          ? { passage_id: match.passage_id }
+          : match,
+      ),
     })),
     passages: Object.fromEntries(
       Object.entries(full.passages).filter(([id]) => matched.has(id)),

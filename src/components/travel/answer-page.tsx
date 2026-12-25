@@ -1,7 +1,7 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'next/navigation'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   useEffect,
   useLayoutEffect,
@@ -12,7 +12,11 @@ import {
 
 import { siteConfig } from '@/config/site'
 import { isApiProblemError } from '@/lib/api/problem'
-import { askedAnswerOptions, keptAnswerOptions } from '@/lib/api/travel'
+import {
+  answerQueryKeys,
+  askedAnswerOptions,
+  keptAnswerOptions,
+} from '@/lib/api/travel'
 import { paramText, travelPaths } from '@/lib/travel/routes'
 
 import { Answer } from './answer'
@@ -94,10 +98,16 @@ function useAnswerOf(
     enabled: asking,
   })
   const { data: view, error, refetch } = asking ? asked : kept
+  const client = useQueryClient()
+  const router = useRouter()
   const again = () => {
     // the pressed button goes, so the focus moves to the question
-    if (question) noteAsked(question)
-    void refetch()
+    const text = question ?? view?.answer.question
+    if (text) noteAsked(text)
+    if (view?.stage !== 'done' || !text) return void refetch()
+    // this one is finished and kept, so only a new question finds more
+    client.removeQueries({ queryKey: answerQueryKeys.asked(text) })
+    router.push(travelPaths.ask(text))
   }
   const doneId = asking && view?.stage === 'done' ? view.answer.id : undefined
 
@@ -153,7 +163,7 @@ function useAnswerOf(
   )
     return {
       status: progress(view),
-      page: <Unanswered answer={view.answer} />,
+      page: <Unanswered answer={view.answer} again={again} />,
     }
   return {
     status: progress(view),

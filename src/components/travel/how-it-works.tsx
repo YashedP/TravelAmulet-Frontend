@@ -28,7 +28,7 @@ const liveSteps: { name: string; does: string; example: ReactNode }[] = [
   },
   {
     name: 'Show',
-    does: 'Up to five places, each with its passages, the closest one first.',
+    does: 'Up to five places, each with its passages. When search can tell which sentence is closest to the question, that one comes first.',
     example: <q>Learning to surf is big here in Dominical.</q>,
   },
 ]

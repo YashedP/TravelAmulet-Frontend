@@ -8,6 +8,7 @@ import { formatLocalTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
 import { Ask } from './ask'
+import { PartOfSearch } from './matches'
 import { Notice } from './notice'
 import { noVerdict, whyNothing } from './progress'
 import { QuestionHead } from './question-head'
@@ -171,7 +172,13 @@ export function QuestionRefused({
   )
 }
 
-export function Unanswered({ answer }: { answer: ApiAnswer }) {
+export function Unanswered({
+  answer,
+  again,
+}: {
+  answer: ApiAnswer
+  again: () => void
+}) {
   const { suggested_question: suggestion } = answer
   const verdict = noVerdict(answer)
   return (
@@ -180,6 +187,11 @@ export function Unanswered({ answer }: { answer: ApiAnswer }) {
       <p className="ta-lead">
         {verdict && <b>{verdict}</b>} {whyNothing(answer)}
       </p>
+      {answer.partial && (
+        <div className="ta-found">
+          <PartOfSearch again={again} />
+        </div>
+      )}
       {suggestion && (
         <p className="ta-suggestion">
           Did you mean{' '}

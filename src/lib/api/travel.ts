@@ -54,7 +54,12 @@ export function applyAnswerEvent(
   const { answer } = view
   switch (event) {
     case 'places':
-      return { stage: 'writing', answer: { ...answer, ...data } }
+      return {
+        // search writes nothing: `done` follows at once, and says what the
+        // top of the page needs
+        stage: answer.mode === 'written' ? 'writing' : 'searching',
+        answer: { ...answer, ...data },
+      }
     case 'lead':
       return { ...view, answer: { ...answer, lead: [...answer.lead, data] } }
     case 'claim':
