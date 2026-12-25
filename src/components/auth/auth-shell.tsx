@@ -26,9 +26,6 @@ export function AuthShell({
     if (previousTitle.current === title && !navigating) return
     if (incomingRef && navigating) incomingRef.current = null
     previousTitle.current = title
-    entry.current?.classList.remove('arrive')
-    if (entry.current) void entry.current.offsetWidth
-    entry.current?.classList.add('arrive')
     entry.current
       ?.querySelector<HTMLInputElement>(
         'input:not([type="hidden"]):not(:disabled)',
@@ -40,7 +37,7 @@ export function AuthShell({
       <div className="pg-auth">
         <section
           ref={entry}
-          className="entry arrive"
+          className="entry"
           data-notice={notice || undefined}
         >
           <header className="eh">

@@ -30,6 +30,7 @@ Panel sheet headers and footers, muted table cells, error descriptions, and comp
 
 `bun run lint` also runs `scripts/verify-design-tokens.ts` over `design/system/components.css` and `src/styles/system/`.
 It fails on a text size, weight, corner or hex colour that is written out instead of taken from `design/system/tokens.css`.
+It also fails on a duration or an easing that is written out, in a stylesheet or in a script, and on `scale` and `rotate`: there are three times and three curves, and `src/lib/motion.ts` holds them for scripts.
 Choose the token by its role. A new token is a design decision: the scale has eight sizes, three weights, three corners and eight spaces on purpose.
 In `components.css`, `docs.css` and `settings.css` it also fails on a margin, padding or gap of 4 px or more that is not a `--ta-s-…` token. Under 4 px is drawing, not space.
 

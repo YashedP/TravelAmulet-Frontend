@@ -12,9 +12,6 @@
      Error and not found use the empty-state block, in the place the page's content would start.
      The Review states row is a tool for this mock. */
 
-  .skel {
-    animation: none;
-  }
   .sk {
     display: flex;
     align-items: center;

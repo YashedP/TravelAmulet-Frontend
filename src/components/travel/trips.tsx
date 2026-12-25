@@ -49,6 +49,7 @@ import { Answer } from './answer'
 import { CopyButton, LinkField, useCopyLink } from './copy-link'
 import { heat } from './heat'
 import { Notice } from './notice'
+import { useGlide } from './order'
 import { longFrom, QuestionScope } from './question-head'
 
 const nameMaxLength = 120
@@ -210,6 +211,9 @@ export function TripsPage() {
   const kept = new Set(items?.map(({ id }) => id))
   const gone = removed.filter(({ id }) => !kept.has(id))
   const rows = gone.reduce(inPlace, items ?? [])
+  // a removed trip needs less room, and the ones below it close up
+  const list = useRef<HTMLUListElement>(null)
+  useGlide(list, gone.map(({ id }) => id).join())
   return (
     <>
       <div className="ta-trips-top">
@@ -249,9 +253,9 @@ export function TripsPage() {
         </>
       )}
       {rows.length > 0 && (
-        <ul className="ta-trips">
+        <ul className="ta-trips" ref={list}>
           {rows.map((trip) => (
-            <li key={trip.id}>
+            <li key={trip.id} data-trip={trip.id}>
               {gone.includes(trip) ? (
                 <RemovedTrip
                   trip={trip}

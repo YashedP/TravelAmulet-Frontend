@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { ApiFeaturedPlace } from '@/lib/api/travel-types'
 import { monthNames } from '@/lib/travel/format'
@@ -9,6 +9,7 @@ import { travelPaths } from '@/lib/travel/routes'
 
 import { ClimateSource } from './climate'
 import { MonthHeader, MonthScope, YearStrip } from './months'
+import { useGlide } from './order'
 
 /** How many places a phone shows before the rest is asked for. */
 const few = 6
@@ -42,38 +43,8 @@ export function Warmest({
   const [month, setMonth] = useState(start)
   const [all, setAll] = useState(false)
   const list = useRef<HTMLOListElement>(null)
-  const tops = useRef(new Map<string, number>())
   const first = spread(places, start)
-  const rows = () =>
-    [...(list.current?.children ?? [])].filter(
-      // a phone hides some
-      (row) => row instanceof HTMLElement && row.offsetHeight > 0,
-    ) as HTMLElement[]
-  const choose = (next: number) => {
-    // offsetTop ignores a move still playing, so a quick second choice
-    // starts from the order before it
-    tops.current = new Map(
-      rows().map((row) => [row.dataset.place ?? '', row.offsetTop]),
-    )
-    setMonth(next)
-  }
-
-  useLayoutEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for (const row of rows()) {
-      const before = tops.current.get(row.dataset.place ?? '')
-      const now = row.offsetTop
-      if (before === undefined || before === now) continue
-      row.animate(
-        [
-          { transform: `translateY(${before - now}px)` },
-          { transform: 'translateY(0)' },
-        ],
-        // as long as the frame takes: --ta-glide
-        { duration: 420, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
-      )
-    }
-  }, [month])
+  useGlide(list, String(month))
 
   return (
     <section className="ta-year" aria-labelledby="ta-year">
@@ -84,7 +55,7 @@ export function Warmest({
         <p>Usual daytime high, °F</p>
       </div>
       <MonthScope month={month} className="ta-heat">
-        <MonthHeader month={month} setMonth={choose} />
+        <MonthHeader month={month} setMonth={setMonth} />
         <ol ref={list} data-few={all ? undefined : 'true'}>
           {places.toSorted(byWarmth(month)).map((place) => (
             <li
@@ -95,7 +66,7 @@ export function Warmest({
               <Link prefetch={false} href={travelPaths.place(place.id)}>
                 {place.name}
               </Link>
-              <YearStrip climate={place.climate} setMonth={choose} bare />
+              <YearStrip climate={place.climate} setMonth={setMonth} bare />
             </li>
           ))}
         </ol>

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { quick, noMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { pickerIcon } from '@/components/ui/picker-icons'
 
@@ -92,7 +93,6 @@ export function mountPickerFloat(
     }
     el.style.left = `${left}px`
     el.style.top = `${top}px`
-    el.style.transformOrigin = `${Math.min(w, a.width) / 2}px ${up ? '100%' : '0%'}`
   }
   const close = (restoreFocus = true) => {
     if (closed) return
@@ -101,7 +101,7 @@ export function mountPickerFloat(
     el.classList.add('out')
     el.setAttribute('aria-hidden', 'true')
     el.inert = true
-    removeTimer = setTimeout(() => el.remove(), 110)
+    removeTimer = setTimeout(() => el.remove(), noMotion() ? 0 : quick)
     anchor.setAttribute('aria-expanded', 'false')
     focus.setAttribute('aria-expanded', 'false')
     document.removeEventListener('click', outside, true)

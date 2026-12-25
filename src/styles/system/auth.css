@@ -12,9 +12,6 @@
     border-radius: var(--ta-r-panel);
     background: var(--bg);
   }
-  .entry.arrive {
-    animation: arrive 120ms ease-out both;
-  }
   .eh {
     display: grid;
     gap: 4px;
@@ -194,9 +191,6 @@
   }
   [data-slot='field-group'] {
     gap: 16px;
-  }
-  .skel {
-    animation: none;
   }
   .code input:focus-visible {
     outline: none;

@@ -11,13 +11,12 @@ import {
 import type { AnswerView } from '@/lib/api/travel'
 import type { ApiRankedPlace } from '@/lib/api/travel-types'
 
+import { move, noMotion, quick, slide } from '@/lib/motion'
+
 import { reading } from './lead'
 
 /** `rank` is null while nobody has judged the place, or when it was not chosen. */
 export type Row = { entry: ApiRankedPlace; rank: number | null }
-
-/** As long as its fade in components.css. */
-const leavingTime = 160
 
 const idOf = ({ place }: ApiRankedPlace) => place.id
 
@@ -79,7 +78,7 @@ export function useRowOrder(
   const leaving = judged && !waiting && !gone && dropped.length > 0
   useEffect(() => {
     if (!leaving) return
-    const timer = setTimeout(() => setGone(true), leavingTime)
+    const timer = setTimeout(() => setGone(true), noMotion() ? 0 : quick)
     return () => clearTimeout(timer)
   }, [leaving])
 
@@ -104,18 +103,15 @@ export function useRowOrder(
   return { rows: settled, dropped, waiting, leaving, settle }
 }
 
-/** --ta-glide */
-const glide = { duration: 420, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }
 /** Not before the others have made room for it. */
 const appear = [{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }]
-const slide = (by: number) => [
-  { transform: `translateY(${by}px)` },
-  { transform: 'translateY(0)' },
-]
 
-const rowsOf = (list: HTMLElement | null) => [
-  ...(list?.querySelectorAll<HTMLElement>('[data-place]') ?? []),
-]
+const rowsOf = (list: HTMLElement | null) =>
+  [
+    ...(list?.querySelectorAll<HTMLElement>('[data-place], [data-trip]') ?? []),
+  ].filter((row) => row.offsetHeight > 0) // a phone hides some
+
+const nameOf = ({ dataset }: HTMLElement) => dataset.place ?? dataset.trip ?? ''
 
 /**
  * Glides the rows to their new places when their order changes: once, all
@@ -124,34 +120,29 @@ const rowsOf = (list: HTMLElement | null) => [
 export function useGlide(
   list: RefObject<HTMLElement | null>,
   order: string,
-  on: boolean,
+  on = true,
 ) {
   const last = useRef({ order, tops: new Map<string, number>() })
   useLayoutEffect(() => {
     const rows = rowsOf(list.current)
     // offsetTop ignores a move that is still playing
-    const tops = new Map(rows.map((row) => [row.dataset.place!, row.offsetTop]))
+    const tops = new Map(rows.map((row) => [nameOf(row), row.offsetTop]))
     const before = last.current
     last.current = { order, tops }
-    if (
-      !on ||
-      before.order === order ||
-      before.tops.size === 0 ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
+    if (!on || before.order === order || before.tops.size === 0 || noMotion())
       return
     const table = rows[0]?.closest('table')
     const moves = rows.flatMap((row) => {
-      const from = before.tops.get(row.dataset.place!)
+      const from = before.tops.get(nameOf(row))
       const by = from === undefined ? undefined : from - row.offsetTop
       if (by === 0) return []
       // a row of a real table moves by its cells, which every browser can do
       const parts =
-        getComputedStyle(row).display === 'block'
-          ? [row]
-          : [...row.querySelectorAll<HTMLElement>('tr > *')]
+        getComputedStyle(row).display === 'table-row-group'
+          ? [...row.querySelectorAll<HTMLElement>('tr > *')]
+          : [row]
       return parts.map((part) =>
-        part.animate(by === undefined ? appear : slide(by), glide),
+        part.animate(by === undefined ? appear : slide(by), move),
       )
     })
     if (!table || moves.length === 0) return
@@ -221,9 +212,9 @@ export function useKeptPlaces(
     const missing = (row: HTMLElement) =>
       was(row).top - row.getBoundingClientRect().top
     if (!hold) {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      if (noMotion()) return
       for (const [row, by] of rows.map((row) => [row, missing(row)] as const))
-        row.animate(slide(by), glide)
+        row.animate(slide(by), move)
       return
     }
     for (const row of rows) row.style.minHeight = `${was(row).height}px`

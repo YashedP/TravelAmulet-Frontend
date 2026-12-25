@@ -89,7 +89,19 @@
   --ta-r-panel: 16px;
   --ta-r-round: 50%;
 
-  --ta-glide: 420ms cubic-bezier(0.45, 0, 0.2, 1);
+  /* Motion: three times and three curves, chosen by role. src/lib/motion.ts
+     holds the same numbers for what a script moves.
+     quick  something small answers, appears or leaves
+     open   a source or a sheet comes in; the pressed sentence turns yellow
+     move   the month's frame and the rows go to another place
+     The marker over a source's words is the one exception: its time follows
+     from how many words there are (`drawTime`). */
+  --ta-d-quick: 160ms;
+  --ta-d-open: 240ms;
+  --ta-d-move: 420ms;
+  --ta-e-arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ta-e-leave: cubic-bezier(0.4, 0, 1, 1);
+  --ta-e-move: cubic-bezier(0.45, 0, 0.2, 1);
 }
 @media (max-width: 1099px) {
   :root {
