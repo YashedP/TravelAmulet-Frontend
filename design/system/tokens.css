@@ -61,6 +61,27 @@
   --ta-w-strong: 600;
   --ta-w-head: 700;
 
+  /* Space: 8 inside a group, 16 between related blocks, 32 before the result,
+     64 between sections. */
+  --ta-s-4: 4px;
+  --ta-s-8: 8px;
+  --ta-s-12: 12px;
+  --ta-s-16: 16px;
+  --ta-s-24: 24px;
+  --ta-s-32: 32px;
+  --ta-s-48: 48px;
+  --ta-s-64: 64px;
+
+  /* Reading text: at most 80 characters a line. Public Sans has wide digits,
+     so 54ch is about 75 of its letters. */
+  --ta-measure: 54ch;
+  --ta-most: 860px; /* a title, a notice, a short table */
+  --ta-gutter: 20px; /* the page's edge on a narrow window */
+  /* the year column and the source panel that opens over it */
+  --ta-col-year: 478px;
+  /* how tall a control is at least; what is too short reaches past its words */
+  --ta-target: 32px;
+
   --ta-r-mark: 6px; /* marks, tags, cells */
   --ta-r-control: 12px; /* buttons, fields, the month's frame */
   --ta-r-panel: 16px;
@@ -70,6 +91,7 @@
 }
 @media (max-width: 1099px) {
   :root {
+    --ta-target: 44px;
     --ta-t-read: 1rem;
     --ta-t-lead: 1.125rem;
     --ta-t-title: 1.75rem;

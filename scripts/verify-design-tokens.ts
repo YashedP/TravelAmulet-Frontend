@@ -1,6 +1,6 @@
 /**
  * Fails on a style value that belongs in design/system/tokens.css: a text size,
- * a weight, a corner or a hex colour. Part of `bun run lint`; the policy is in
+ * a weight, a corner, a space or a hex colour. Part of `bun run lint`; the policy is in
  * docs/design-lint.md.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -27,15 +27,22 @@ const rules: { property: RegExp; raw: RegExp; use: string }[] = [
   },
 ]
 
+/** Under 4 px it is drawing (a marker's edge), not space between things. */
+const space = {
+  property: /^(margin|padding|(row-|column-)?gap)/,
+  raw: /(?<![\w.])-?([4-9]|\d{2,})(\.\d+)?px\b/,
+  use: 'var(--ta-s-…)',
+}
+
 /** The declarations of a stylesheet that should use a token. */
-export function rawValues(css: string) {
+export function rawValues(css: string, spacing = false) {
   // comments go, their line breaks stay, so the line numbers are right
   const code = css.replace(/\/\*[^]*?\*\//g, (words) =>
     words.replace(/[^\n]/g, ' '),
   )
   return [...code.matchAll(/([-\w]+)\s*:\s*([^;{}]+)(?=[;}])/g)].flatMap(
     ({ 1: property = '', 2: value = '', index }) =>
-      rules
+      (spacing ? [...rules, space] : rules)
         .filter((rule) => rule.property.test(property) && rule.raw.test(value))
         .slice(0, 1)
         .map(({ use }) => ({
@@ -55,10 +62,13 @@ if (import.meta.main) {
       .filter((name) => name.endsWith('.css'))
       .map((name) => `${shared}/${name}`),
   ]
+  // docs, sign-in and the shared parts still have the boilerplate's own spaces
+  const spaced = ['design/system/components.css', `${shared}/settings.css`]
   let count = 0
   for (const file of files)
     for (const { line, text, use } of rawValues(
       readFileSync(resolve(root, file), 'utf8'),
+      spaced.includes(file),
     )) {
       count++
       console.error(`${file}:${line}  ${text}  (use ${use})`)

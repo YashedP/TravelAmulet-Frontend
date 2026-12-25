@@ -173,19 +173,26 @@ const measure = () => {
     // the longest line of a paragraph, in characters
     if (
       element.matches('p, li, dd, blockquote, div') &&
-      style.display !== 'inline'
+      style.display !== 'inline' &&
+      !element.closest('.ta-foot')
     ) {
-      const all = element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
-      const height = parseFloat(style.lineHeight) || box.height
+      // words by the row they are drawn in
+      const rows = new Map<number, number>()
       const range = document.createRange()
-      range.selectNodeContents(element)
-      const rows = new Set(
-        [...range.getClientRects()].map((rect) => Math.round(rect.top / height)),
-      ).size
-      const perLine = rows > 1 ? all.length / (rows - 0.5) : all.length
-      if (perLine > longest) {
-        longest = Math.round(perLine)
-        longestText = `${name}: ${all.slice(0, 50)}`
+      const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      while (walk.nextNode())
+        for (const word of walk.currentNode.textContent!.matchAll(/\S+\s*/g)) {
+          range.setStart(walk.currentNode, word.index)
+          range.setEnd(walk.currentNode, word.index + word[0].trimEnd().length)
+          const drawn = range.getClientRects()[0]
+          if (!drawn) continue
+          const row = Math.round(drawn.bottom / 8)
+          rows.set(row, (rows.get(row) ?? 0) + word[0].length)
+        }
+      const most = Math.max(0, ...rows.values()) - 1
+      if (most > longest) {
+        longest = most
+        longestText = `${name}: ${element.textContent?.trim().slice(0, 50)}`
       }
     }
   }

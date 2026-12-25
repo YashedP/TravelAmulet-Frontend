@@ -7,19 +7,19 @@
     max-width: 900px;
   }
   .head {
-    padding-left: 10px;
+    padding-left: var(--ta-s-12);
   }
   .set {
     display: grid;
     grid-template-columns: 180px minmax(0, 1fr);
-    gap: 28px;
+    gap: var(--ta-s-32);
     align-items: start;
   }
   .snav {
     position: sticky;
     top: 22px;
     display: grid;
-    gap: 2px;
+    gap: var(--ta-s-4);
   }
   .snav a {
     cursor: default;
@@ -27,7 +27,7 @@
     display: flex;
     align-items: center;
     height: 32px;
-    padding: 0 10px;
+    padding: 0 var(--ta-s-12);
     border-radius: var(--r);
     color: var(--muted);
   }
@@ -43,20 +43,20 @@
   }
   .groups {
     display: grid;
-    gap: 10px;
+    gap: var(--ta-s-8);
   }
   /* settings that belong together: one block, a line each, its name above it unless the section says it */
   .sblock {
     scroll-margin-top: 22px;
     display: grid;
-    gap: 10px;
-    margin-bottom: 14px;
+    gap: var(--ta-s-8);
+    margin-bottom: var(--ta-s-16);
   }
   .sblock-head {
     display: flex;
     align-items: center;
     min-height: 26px;
-    padding: 0 18px;
+    padding: 0 var(--ta-s-16);
   }
   .sblock-head h2 {
     font: var(--section-weight) var(--section-size) / var(--ta-l-head)
@@ -66,24 +66,24 @@
   }
   .sitems {
     display: grid;
-    padding: 6px 0;
+    padding: var(--ta-s-8) 0;
     border-radius: var(--r-block);
     background: var(--block);
   }
   .sitems-note {
-    padding: 12px 18px;
+    padding: var(--ta-s-12) var(--ta-s-16);
   }
   .sitem {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px 24px;
+    gap: var(--ta-s-12) var(--ta-s-24);
     align-items: center;
-    padding: 12px 18px;
+    padding: var(--ta-s-12) var(--ta-s-16);
     scroll-margin-top: 22px;
   }
   .sitem-what {
     display: grid;
-    gap: 3px;
+    gap: var(--ta-s-4);
     min-width: 0;
   }
   .sitem-what b {
@@ -101,14 +101,14 @@
   .sitem-control {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--ta-s-8);
   }
   /* API keys: a block of its own, what they are for beside the button that makes one, over the list */
   .srow {
     scroll-margin-top: 22px;
     display: grid;
-    gap: 14px;
-    padding: 18px;
+    gap: var(--ta-s-16);
+    padding: var(--ta-s-16);
     border-radius: var(--r-block);
     background: var(--block);
   }
@@ -116,14 +116,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 24px;
+    gap: var(--ta-s-24);
   }
   .wide-head > .btn {
     flex: none;
   }
   .what {
     display: grid;
-    gap: 3px;
+    gap: var(--ta-s-4);
   }
   .what h2 {
     font-size: var(--ta-t-body);
@@ -144,7 +144,7 @@
   }
   .how {
     display: grid;
-    gap: 14px;
+    gap: var(--ta-s-16);
     min-width: 0;
   }
   .api-keys .toolbar {
@@ -159,10 +159,10 @@
   /* a quiet control at the end puts its icon or word on the edge */
   .api-keys .toolbar > .btn:last-child {
     margin-left: auto;
-    margin-right: -12px;
+    margin-right: calc(-1 * var(--ta-s-12));
   }
   .api-key-sort:last-child {
-    margin-right: -9px;
+    margin-right: calc(-1 * var(--ta-s-8));
   }
   .api-keys .search > .btn {
     position: absolute;
@@ -173,7 +173,7 @@
   .api-key-sort {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--ta-s-4);
   }
   /* two lines a key: its name over how it starts, what it reads over what it changes, when it was last used */
   .api-keys .tbl td {
@@ -185,7 +185,7 @@
   .api-keys .tbl .k-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--ta-s-8);
     min-width: 0;
   }
   .api-keys .tbl b {
@@ -200,7 +200,7 @@
   @media (max-width: 1160px) {
     .api-keys .tbl .k-title {
       flex-wrap: wrap;
-      gap: 0 10px;
+      gap: 0 var(--ta-s-8);
     }
     .api-keys .tbl b {
       max-width: 100%;
@@ -246,7 +246,7 @@
   }
   /* a row's hover block runs past the edge its words stand on */
   .api-keys [data-slot='table-container'] {
-    margin: 0 -12px;
+    margin: 0 calc(-1 * var(--ta-s-12));
     width: calc(100% + 24px);
   }
   /* the menu's dots end on the edge, not their block */
@@ -254,7 +254,7 @@
     text-align: right;
   }
   .api-keys [data-c='acts'] .btn {
-    margin-right: -7px;
+    margin-right: calc(-1 * var(--ta-s-8));
   }
   .api-keys > .foot {
     align-items: center;
@@ -265,9 +265,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--ta-s-8);
     margin-left: auto;
-    margin-right: -10px;
+    margin-right: calc(-1 * var(--ta-s-12));
   }
   .api-keys > .foot .select {
     height: 26px;
@@ -277,11 +277,11 @@
     /* no list beside the section: the title, the select and the settings share the settings' edge */
     .head,
     .snav-select {
-      padding: 0 18px;
+      padding: 0 var(--ta-s-16);
     }
     .set {
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
+      gap: var(--ta-s-16);
     }
     .snav {
       display: none;
@@ -294,7 +294,7 @@
     .wide-head {
       flex-direction: column;
       align-items: flex-start;
-      gap: 12px;
+      gap: var(--ta-s-12);
     }
     /* a phone stacks a key: its name and menu, what it can do, when it was used */
     .api-keys .tbl,
@@ -307,8 +307,8 @@
     .api-keys .tbl tr {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 6px 12px;
-      padding: 12px;
+      gap: var(--ta-s-8) var(--ta-s-12);
+      padding: var(--ta-s-12);
       border-radius: var(--r);
     }
     /* the key lights up as one block, not as its four pieces */
@@ -344,17 +344,17 @@
       padding: 0;
     }
     .sitem {
-      padding: 12px 14px;
-      gap: 12px;
+      padding: var(--ta-s-12) var(--ta-s-16);
+      gap: var(--ta-s-12);
     }
     .sitems-note {
-      padding: 12px 14px;
+      padding: var(--ta-s-12) var(--ta-s-16);
     }
     .sblock-head {
-      padding: 0 14px;
+      padding: 0 var(--ta-s-16);
     }
     .srow {
-      padding: 16px 14px;
+      padding: var(--ta-s-16) var(--ta-s-16);
     }
   }
 }
@@ -364,7 +364,7 @@
   .gate {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: var(--ta-s-12);
     align-items: center;
   }
   .gate .gi {
@@ -387,11 +387,11 @@
   }
   .gate p {
     font-size: var(--ta-t-small);
-    margin-top: 2px;
+    margin-top: var(--ta-s-4);
   }
   .ra {
     display: grid;
-    gap: 12px;
+    gap: var(--ta-s-12);
   }
   .ra .skel {
     height: 34px;
@@ -410,8 +410,8 @@
   .ra .foot {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
-    margin-top: 4px;
+    gap: var(--ta-s-8);
+    margin-top: var(--ta-s-4);
   }
   .ra .foot .btn,
   .ra > .btn {
@@ -423,7 +423,7 @@
   }
   .secret {
     display: block;
-    padding: 10px 12px;
+    padding: var(--ta-s-8) var(--ta-s-12);
     border-radius: var(--r);
     background: var(--well);
     font:
@@ -493,23 +493,23 @@
   display: contents;
 
   .stack {
-    gap: 14px;
+    gap: var(--ta-s-16);
   }
   .ra .stack,
   .ra.stack {
-    gap: 12px;
+    gap: var(--ta-s-12);
   }
   /* the picture as it is, or as it will be, beside what to do about it */
   .avatar-choice {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 16px;
+    gap: var(--ta-s-16);
   }
   .avatar-choice .acts {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--ta-s-8);
   }
   .avatar-choice .avatar {
     font-size: var(--ta-t-place);
@@ -544,7 +544,7 @@
   .perm-name {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: var(--ta-s-8);
     min-width: 0;
     white-space: nowrap;
   }
@@ -556,21 +556,21 @@
     .perm-name {
       display: grid;
       gap: 0;
-      padding: 5px 0;
+      padding: var(--ta-s-4) 0;
     }
   }
   .perm-field .field {
-    gap: 2px;
+    gap: var(--ta-s-4);
   }
   .more-options {
-    margin-left: -12px;
+    margin-left: calc(-1 * var(--ta-s-12));
   }
 }
 
 /* what a key can do, in the list and in its window */
 .k-access {
   display: grid;
-  gap: 2px;
+  gap: var(--ta-s-4);
   margin: 0;
   font-size: var(--ta-t-small);
 }

@@ -82,15 +82,13 @@ for (const [tab, count] of [
   ['account', 8],
   ['sessions', 2],
 ] as const)
-  test(`${tab} settings stand on the same edges @phone`, async ({
-    page,
-  }, testInfo) => {
+  test(`${tab} settings stand on the same edges @phone`, async ({ page }) => {
     await fillAccount(page)
     await openPage(page, `/app/settings?tab=${tab}`)
     const items = page.locator('.sitem')
     await expect(page.locator('.sitem .skel')).toHaveCount(0)
     await expect(items).toHaveCount(count)
-    const edge = isPhone(testInfo) ? 14 : 18
+    const edge = 16
     const found = await items.evaluateAll((elements) =>
       elements.map((element) => {
         const box = (node: Element) => node.getBoundingClientRect()
@@ -140,7 +138,7 @@ test('a session is named in words, with the browser’s own when pointed at', as
 test('API keys stand on the same edges @phone', async ({ page }, testInfo) => {
   await openPage(page, '/app/settings?tab=api-credentials')
   const block = await bounds(page.locator('#api'))
-  const inside = isPhone(testInfo) ? 14 : 18
+  const inside = 16
   const left = block.x + inside
   const right = block.x + block.width - inside
   const words = (selector: string) =>

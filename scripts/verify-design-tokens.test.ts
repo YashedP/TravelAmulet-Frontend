@@ -36,3 +36,18 @@ test('leaves tokens, layout and comments alone, and names the line', () => {
     4,
   )
 })
+
+test('finds spaces that are not on the scale, where it is asked to', () => {
+  const css = `.a {
+    margin: 0 -20px;
+    gap: 7px var(--ta-s-16);
+    padding-block: 1px;
+    margin-top: calc(-1 * var(--ta-s-8));
+    margin-left: 0.6em;
+  }`
+  expect(rawValues(css, true).map(({ text }) => text)).toEqual([
+    'margin: 0 -20px',
+    'gap: 7px var(--ta-s-16)',
+  ])
+  expect(rawValues(css)).toEqual([])
+})

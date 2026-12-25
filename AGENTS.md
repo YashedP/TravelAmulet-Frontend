@@ -28,7 +28,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 
 - One design system. Tokens are in `design/system/tokens.css`, component styles in `design/system/components.css`. The account pages keep the boilerplate's structure in `src/styles/system/`, whose own tokens point at the product's.
 - The site is light only, on purpose: a dark one needs a second temperature ramp and marker.
-- Sizes, weights, corners and colours are tokens, chosen by role; `bun run lint` fails on a raw one. Text sizes are in rem. `bun design/look.ts` captures every state and counts what is drawn.
+- Sizes, weights, corners, spaces and colours are tokens, chosen by role; `bun run lint` fails on a raw one. Text sizes are in rem. Space is 8 inside a group, 16 between related blocks, 32 before the result, 64 between sections. Reading text is at most 80 characters wide (`--ta-measure`), and a control at least `--ta-target` tall. `bun design/look.ts` captures every state and counts what is drawn.
 - Colour has two jobs and no others: temperature, always with its number printed, and the yellow marker, only on a sentence and the exact source words that support it.
 - An answer is a table of places against needs, with the year last. The source panel opens over the year, so it never covers or moves a sentence. Under 1100 px one need is shown at a time for all places, and the source is a sheet.
 - Every state has a page: written, being written, search only, daily limit, rate limited, cut off, loading, error, no information. The questions in `e2e/travel-api.ts` show each on sample data.

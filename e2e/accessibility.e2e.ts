@@ -231,3 +231,38 @@ test('a larger default font enlarges the text and pushes nothing past the edge @
     await expectNoDocumentOverflow(page, path)
   }
 })
+
+test('every control is easy to hit with a thumb @phone', async ({
+  page,
+}, testInfo) => {
+  test.skip(!isPhone(testInfo), 'a mouse needs less')
+  for (const path of [...Object.values(pages), '/app/settings']) {
+    if (path === '/auth' || path === '/legal/privacy') continue
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByText('Reading the travel guide')).toHaveCount(0)
+    const small = await page
+      .locator('.ta')
+      .locator('a, button, textarea, summary')
+      .evaluateAll((controls) =>
+        controls
+          .filter((control) => {
+            const box = control.getBoundingClientRect()
+            const own = control.textContent?.trim().length ?? 0
+            const around =
+              control.parentElement?.textContent?.trim().length ?? 0
+            // WCAG 2.5.8 leaves out a link inside a sentence
+            const inSentence =
+              getComputedStyle(control).display === 'inline' && around > own + 2
+            return (
+              box.height > 1 &&
+              box.height < 43.5 &&
+              !inSentence &&
+              !control.matches('.ta-skip, [role="combobox"]')
+            )
+          })
+          .map((control) => control.textContent),
+      )
+    expect(small, path).toEqual([])
+  }
+})
