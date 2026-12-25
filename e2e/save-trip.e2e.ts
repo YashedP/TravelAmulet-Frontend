@@ -41,11 +41,21 @@ async function mockSignIn(page: Page, named = true) {
   for (const path of [
     '/v1/auth/email-challenges/save/verify',
     '/v1/auth/password',
+    '/v1/auth/reset-password',
   ])
     await answer(path, () => {
       state.signedIn = true
       return session()
     })
+  await answer('/v1/auth/password-reset/email-challenges', () => ({
+    status: 'sent',
+    challenge_id: 'reset',
+    expires_at: new Date(Date.now() + 600_000).toISOString(),
+  }))
+  await answer(
+    '/v1/auth/password-reset/email-challenges/reset/verify',
+    () => null,
+  )
   await answer('/v1/auth/onboarding', () => {
     state.named = true
     return null
@@ -117,6 +127,45 @@ test('the answer to save survives the password pages and the first name', async 
   await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
   expect(saves(calls)).toBe(1)
+})
+
+test('the answer to save survives a new password', async ({ page }) => {
+  await mockSignIn(page)
+  const calls = await mockTrips(page)
+  await page.goto('/auth/forgot-password?save=ans_lakes')
+  await page.getByLabel('Email', { exact: true }).fill('robin@example.com')
+  await page.getByRole('button', { name: 'Send reset code' }).click()
+  await enterCode(page)
+  await expect(page).toHaveURL(/\/auth\/reset-password\?save=ans_lakes$/)
+  await page.getByLabel('New password').fill('a-valid-password-1')
+  await page.getByLabel('Confirm password').fill('a-valid-password-1')
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await expect(page).toHaveURL(/\/answer\?id=ans_lakes$/)
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(saves(calls)).toBe(1)
+})
+
+test('a list read before the trip was saved does not take Saved away', async ({
+  page,
+}) => {
+  await mockTrips(page)
+  let release = () => {}
+  let first = true
+  await page.route(`${apiOrigin}/v1/trips?*`, async (route) => {
+    if (!first) return route.fallback()
+    first = false
+    await new Promise<void>((resolve) => (release = resolve))
+    await route
+      .fulfill({ headers, json: { items: apiTrips(), next_cursor: null } })
+      .catch(() => {})
+  })
+  await page.goto(lakes)
+  await page.getByRole('button', { name: 'Save trip' }).click()
+  const saved = page.getByRole('button', { name: 'Saved' })
+  await expect(saved).toBeVisible()
+  release()
+  await page.waitForTimeout(300)
+  await expect(saved).toBeVisible()
 })
 
 test('signing in in another tab saves what this one waits for', async ({

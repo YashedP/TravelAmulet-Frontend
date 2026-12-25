@@ -78,7 +78,7 @@ export function Answer({
         again={again}
         // a saved trip is no link that somebody else can open
         answer={saved ? null : stage === 'done' ? answer : undefined}
-        savable={written && stage !== 'cut-off'}
+        savable={written && !saved && stage !== 'cut-off'}
         say={say}
         widest={
           written && askedName && answer.phrases.length > 0

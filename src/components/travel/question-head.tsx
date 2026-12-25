@@ -126,7 +126,7 @@ export function QuestionHead({
             Change question
           </button>
           {answer !== null && <CopyButton {...link} />}
-          {savable && answer !== null && (
+          {savable && (
             <SaveButton
               {...save}
               press={() => {

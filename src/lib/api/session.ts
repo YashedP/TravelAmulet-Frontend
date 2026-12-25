@@ -2,6 +2,7 @@ import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { apiPaths } from '@/config/paths'
+import { clearAnswerToSave } from '@/lib/auth/routes'
 
 import { logout } from './auth'
 import { apiGet, setUnauthorizedRecovery } from './client'
@@ -136,6 +137,7 @@ export function setSession(queryClient: QueryClient, session: SessionResponse) {
 /** Drops every cached query after the session ended, and stops refreshes. */
 export function clearAuthenticatedSession(queryClient: QueryClient) {
   noteSessionEnded()
+  clearAnswerToSave()
   clearClientCache(queryClient)
 }
 

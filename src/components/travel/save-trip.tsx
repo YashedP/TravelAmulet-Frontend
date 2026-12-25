@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { frontendPaths } from '@/config/paths'
 import { hasProblemCode } from '@/lib/api/problem'
-import { signInOpen, useSessionQuery } from '@/lib/api/session'
+import { sessionQueryOptions, signInOpen } from '@/lib/api/session'
 import { saveTrip, tripsQueryKeys, tripsQueryOptions } from '@/lib/api/travel'
 import type { ApiAnswer, ApiTripList } from '@/lib/api/travel-types'
 import { authPath, clearAnswerToSave, isAnswerToSave } from '@/lib/auth/routes'
@@ -36,7 +36,12 @@ export function useSaveTrip(
 ) {
   const queryClient = useQueryClient()
   const hydrated = useHydrated()
-  const { data: session, isError } = useSessionQuery()
+  // the frame around the page has asked already
+  const { data: session, isError } = useQuery({
+    ...sessionQueryOptions(),
+    retryOnMount: false,
+    refetchOnMount: false,
+  })
   const userId =
     session?.authenticated && !session.requires_onboarding
       ? session.user?.id
@@ -44,8 +49,10 @@ export function useSaveTrip(
   const trips = useQuery(tripsQueryOptions(savable ? userId : undefined))
   const save = useMutation({
     mutationFn: (id: string) => saveTrip(queryClient, id),
-    onSuccess: (trip) => {
+    onSuccess: async (trip) => {
       const queryKey = tripsQueryKeys.list(userId ?? 'anonymous')
+      // a first read still on its way was asked before the trip was there
+      await queryClient.cancelQueries({ queryKey, exact: true })
       queryClient.setQueryData<ApiTripList>(
         queryKey,
         (list) =>

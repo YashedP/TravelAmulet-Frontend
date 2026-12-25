@@ -56,17 +56,23 @@ export function clearRecentAuthDestination() {
 }
 
 // The answer that the sign-in just finished was for. It is saved once, on the
-// answer's own page. It lives in memory, and only a sign-in finished in this
-// tab sets it: opening an address never writes to an account.
-let answerToSave: string | null = null
+// answer's own page. It lives in memory, for as long as reading that answer
+// may take. Only a sign-in page that saw the visitor signed out sets it:
+// opening an address while signed in never writes to an account.
+const answerToSaveMs = 60_000
+let answerToSave: { id: string; at: number } | null = null
 
 export function noteAnswerToSave(id: string) {
-  answerToSave = id
+  answerToSave = { id, at: Date.now() }
 }
 
 /** Whether this answer is waiting to be saved. */
-export function isAnswerToSave(id: string | undefined) {
-  return id !== undefined && answerToSave === id
+export function isAnswerToSave(id: string | undefined, now = Date.now()) {
+  return Boolean(
+    answerToSave &&
+    answerToSave.id === id &&
+    now - answerToSave.at < answerToSaveMs,
+  )
 }
 
 export function clearAnswerToSave() {
