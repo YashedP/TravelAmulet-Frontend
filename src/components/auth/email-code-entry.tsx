@@ -32,7 +32,7 @@ type EmailCodeEntryProps = {
   onSecondaryAction: () => void
   onVerify: (code: string) => void
   /** `panel`: auth.html's entry panel (expiry and resend on one line). `dialog`: overlays.html's
-   * "Confirm it is you" window (expiry over a full-width resend, centred). */
+   * "Confirm that it is you" window (expiry over a full-width resend, centred). */
   variant?: 'panel' | 'dialog'
 }
 

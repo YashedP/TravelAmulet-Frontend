@@ -41,6 +41,20 @@ no longer waits for the page's script. The same three runs, one after the other 
 The server waits at most one second for the API. After that, and for an answer that is not kept, the
 browser reads it as before.
 
+**The whole design pass of December 2026,** measured the same way on one day, the site before it and after it:
+
+|                   | LCP            | CLS        | Everything sent | JavaScript    |
+| ----------------- | -------------- | ---------- | --------------- | ------------- |
+| Home              | 1.82 to 1.66 s | 0          | 359 to 342 KB   | 219 to 239 KB |
+| A finished answer | 4.92 to 1.98 s | 0.013 to 0 | 411 to 347 KB   | 237 to 236 KB |
+| A place           | 1.81 to 1.66 s | 0          | 353 to 356 KB   | 217 to 235 KB |
+| Recent changes    | 1.81 to 1.65 s | 0          | 354 to 350 KB   | 217 to 230 KB |
+| How it works      | 1.81 to 1.65 s | 0          | 348 to 330 KB   | 213 to 225 KB |
+
+Two numbers are close to their budget: the finished answer's LCP (2.0 s) and the home page's JavaScript
+(250 KB). While a written answer arrives the layout shifted by 0.10 to 0.19 before the pass and by at most
+0.003 after it (`bun design/motion.ts shift` measures it).
+
 **On the live address the main thread is blocked for about 1.1 s on a phone** (0.2 s on a
 desktop), which breaks the budget. The rest stays inside it. All of the difference is a script
 that Cloudflare adds to every page: its bot check (`/cdn-cgi/challenge-platform/…`, "JavaScript

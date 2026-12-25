@@ -372,7 +372,7 @@ test('a code can still be entered after the confirmation has run out', async ({
   await page.getByRole('button', { name: 'Confirm email' }).click()
   await expect(code.getByText('sent to new@example.com')).toBeVisible()
   await expect(
-    page.getByRole('dialog', { name: 'Confirm it is you' }),
+    page.getByRole('dialog', { name: 'Confirm that it is you' }),
   ).toHaveCount(0)
 })
 

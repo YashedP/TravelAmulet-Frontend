@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { apiTrips } from '../src/fixtures/travel/api-example'
 
 import { expect, test } from './authenticated-app.fixture'
-import { openReady } from './helpers'
+import { isPhone, openReady } from './helpers'
 import { mockTrips } from './trips-api'
 
 /** Counts every animation and transition that starts, whatever starts it. */
@@ -31,7 +31,11 @@ const played = (page: Page) =>
 
 test('closing a source gives the focus back at once, and the panel goes @phone', async ({
   page,
-}) => {
+}, testInfo) => {
+  // a screen reader reads only the sheet while it is open, and the page again
+  // as soon as the focus is back there
+  const hidden = () =>
+    claim.evaluate((link) => link.closest('[aria-hidden="true"]') !== null)
   // long enough to look during it
   await page.addInitScript(() =>
     addEventListener('DOMContentLoaded', () => {
@@ -48,17 +52,21 @@ test('closing a source gives the focus back at once, and the panel goes @phone',
   await page.keyboard.press('Enter')
   await expect(panel).toHaveAttribute('data-state', 'open')
   await expect(page.getByRole('button', { name: 'Close source' })).toBeFocused()
+  expect(await hidden()).toBe(isPhone(testInfo))
   await page.keyboard.press('Escape')
   await expect(panel).toHaveAttribute('data-state', 'closed')
   // still there, with its words, while the reader is back in the answer
   await expect(claim).toBeFocused()
+  expect(await hidden()).toBe(false)
   await expect(panel.locator('blockquote')).toBeVisible()
   // pressed again while it leaves, it comes back
   await page.keyboard.press('Enter')
   await expect(panel).toHaveAttribute('data-state', 'open')
   await expect(page.getByRole('button', { name: 'Close source' })).toBeFocused()
+  expect(await hidden()).toBe(isPhone(testInfo))
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
+  expect(await hidden()).toBe(false)
   await expect(claim).toBeFocused()
 })
 

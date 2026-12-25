@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { unstable_rethrow } from 'next/navigation'
 
 import { siteConfig } from '@/config/site'
 
@@ -43,5 +44,19 @@ export function buildPageMetadata({
       description,
       images: [socialImage],
     },
+  }
+}
+
+/**
+ * What a page is called when its words come from the API. When they cannot be
+ * read the page says so, and without this it would have no title at all.
+ */
+export async function metadataOf(read: () => Promise<Metadata>) {
+  try {
+    return await read()
+  } catch (error) {
+    // a page that does not exist says that itself
+    unstable_rethrow(error)
+    return { title: 'This page could not be loaded' }
   }
 }

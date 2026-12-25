@@ -35,12 +35,13 @@ Choose the token by its role. A new token is a design decision: the scale has ei
 In `components.css`, `docs.css` and `settings.css` it also fails on a margin, padding or gap of 4 px or more that is not a `--ta-s-…` token. Under 4 px is drawing, not space.
 
 `bun design/look.ts` takes pictures of every page and state at three widths and lists the sizes, weights, corners, spaces, longest line and small controls that were really drawn; `compare` puts two runs side by side.
+`bun design/check.ts` opens the same pages and states and reports what axe finds, and what stands past the edge at 320 px, also with doubled text and with WCAG's text spacing. Only the account pages, which nobody can reach while sign-in is closed, still leave the window with 320 px and doubled text together.
 
 ## Review boundaries
 
 The linter cannot decide whether a new token, variant, or contract is a good design decision.
 Review those changes and any `eslint-disable` comments deliberately.
 It does not verify responsive layout, contrast, keyboard behavior, or layout values written in plain CSS.
-Keep browser and accessibility review alongside linting.
+Keep browser and accessibility review alongside linting: `bun design/look.ts` and `bun design/check.ts`.
 
 References: [shadcn lint rules](https://github.com/shadcn-ui/lint/blob/main/docs/rules.md), [Tailwind theme variables](https://tailwindcss.com/docs/theme), and [shadcn/ui theming](https://ui.shadcn.com/docs/theming).

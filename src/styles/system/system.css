@@ -184,6 +184,7 @@
   }
   .stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     align-content: start;
   }
@@ -314,7 +315,6 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  /* a button gives by a fiftieth under the finger and comes straight back: quick, with no wobble */
   .btn:hover {
     background: var(--on-hover);
   }
@@ -735,6 +735,7 @@
   /* ---------- form controls: filled wells, no outlines until focus ---------- */
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     min-width: 0;
     align-content: start;
@@ -761,7 +762,8 @@
   .select,
   textarea.input {
     width: 100%;
-    height: 34px;
+    min-width: 0;
+    height: max(34px, var(--ta-target));
     padding: 0 11px;
     border: 0;
     border-radius: var(--r);
@@ -831,13 +833,13 @@
     font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
   }
-  .when[aria-expanded='true'] .when-t {
+  .when[data-open] .when-t {
     background: rgb(24 26 43 / 0.1);
     box-shadow: inset 0 0 0 1.5px rgb(24 26 43 / 0.34);
   }
   .when-i {
     position: absolute;
-    top: 4px;
+    top: calc((max(34px, var(--ta-target)) - 26px) / 2);
     right: 4px;
     display: grid;
     place-items: center;
@@ -1127,6 +1129,7 @@
     scrollbar-color: rgb(24 26 43 / 0.18) transparent;
   }
   .menu.list button {
+    min-height: var(--ta-target);
     justify-content: space-between;
     gap: 16px;
     flex: none;
@@ -1161,7 +1164,7 @@
   .search svg.lucide {
     position: absolute;
     left: 10px;
-    top: 10px;
+    top: calc((max(34px, var(--ta-target)) - 14px) / 2);
     width: 14px;
     height: 14px;
     color: var(--muted);
@@ -1184,6 +1187,8 @@
     margin: 0;
     border-radius: var(--ta-r-mark);
     background: var(--on);
+    /* an empty box has to be seen: 3:1 */
+    box-shadow: inset 0 0 0 1px var(--ta-line);
     cursor: pointer;
     display: grid;
     place-items: center;
@@ -1196,6 +1201,7 @@
   .check input:checked,
   .check input:indeterminate {
     background: var(--accent);
+    box-shadow: none;
   }
   /* the fill is instant; the tick is drawn from its short stroke to its long one */
   .check input::after {
@@ -1539,6 +1545,7 @@
     overflow-y: auto;
     overscroll-behavior-y: none;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     padding: 20px;
     border-radius: var(--ta-r-panel);
@@ -1557,12 +1564,15 @@
   }
   .dialog .actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     margin-top: 4px;
   }
   .dialog .btn {
-    height: 32px;
+    height: auto;
+    min-height: var(--ta-target);
+    white-space: normal;
   }
   /* friction for what cannot be undone: a word to type, and a button that must be held while it fills */
   .dialog code.typed {

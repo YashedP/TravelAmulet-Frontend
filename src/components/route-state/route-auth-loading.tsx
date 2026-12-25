@@ -48,7 +48,9 @@ export function AuthRouteLoading({ label }: { label: string }) {
                 <div className="field">
                   <span className="label">Email</span>
                   <span className="input" aria-hidden="true">
-                    <span className="placeholder">you@example.com</span>
+                    {/* in pieces, or Cloudflare takes it for somebody's address
+                        and puts a link of its own there */}
+                    <span className="placeholder">you{'@'}example.com</span>
                   </span>
                 </div>
                 <span className="btn btn-main" aria-hidden="true">

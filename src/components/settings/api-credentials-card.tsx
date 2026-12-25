@@ -171,7 +171,7 @@ export function APICredentialsCard({
       <SettingsRow id="api" title="API keys" description={apiKeysAbout} wide>
         <div className="how">
           <RecentAuthGate
-            description="Confirm your identity before viewing or managing API keys."
+            description="API keys need a recent sign-in."
             onConfirm={confirmRecentAuth}
           />
         </div>
@@ -395,7 +395,7 @@ function APIKeysErrorState({
   if (isRecentAuthRequired(error)) {
     return (
       <RecentAuthGate
-        description="Managing API keys needs a recent sign-in."
+        description="API keys need a recent sign-in."
         onConfirm={requestRecentAuth}
       />
     )

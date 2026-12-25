@@ -5,7 +5,7 @@ import { PlacePage } from '@/components/travel/place'
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { getAnswer, getPlacePage } from '@/lib/api/travel-server'
-import { buildPageMetadata } from '@/lib/metadata'
+import { buildPageMetadata, metadataOf } from '@/lib/metadata'
 import { foundFor } from '@/lib/travel/found'
 import { shortName } from '@/lib/travel/format'
 import { firstSentence, introduction, shorten } from '@/lib/travel/passage'
@@ -24,15 +24,17 @@ async function read({ params, searchParams }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { page } = await read(props)
-  if (!page) return { title: 'We have no page for this place' }
-  const { id, country } = page.place
-  const name = shortName(page.place.name)
-  const first = introduction(name, page.passages)
-  return buildPageMetadata({
-    title: country && country !== name ? `${name}, ${country}` : name,
-    description: first ? shorten(first, 160) : siteConfig.description,
-    path: frontendPaths.place(id),
+  return metadataOf(async () => {
+    const { page } = await read(props)
+    if (!page) return { title: 'We have no page for this place' }
+    const { id, country } = page.place
+    const name = shortName(page.place.name)
+    const first = introduction(name, page.passages)
+    return buildPageMetadata({
+      title: country && country !== name ? `${name}, ${country}` : name,
+      description: first ? shorten(first, 160) : siteConfig.description,
+      path: frontendPaths.place(id),
+    })
   })
 }
 

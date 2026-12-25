@@ -73,12 +73,12 @@ export function RecentAuthCompleteState({
     <div className="entry-content">
       <Alert>
         <Mail aria-hidden="true" />
-        <AlertTitle>Finishing identity confirmation</AlertTitle>
+        <AlertTitle>Confirming that it is you</AlertTitle>
         <AlertDescription>
           Checking your session and returning you to the right place.
         </AlertDescription>
       </Alert>
-      <div aria-label="Finishing identity confirmation" className="bars">
+      <div aria-label="Confirming that it is you" className="bars">
         <Skeleton />
         <Skeleton />
         <Skeleton />

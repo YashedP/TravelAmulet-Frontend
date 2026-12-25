@@ -3,7 +3,7 @@
 Ask in plain English where to go, and get a few specific places with sources you can
 check. Live at <https://travelamulet.yashjani.com>.
 
-![The home page: a question box beside the usual daytime highs of fourteen cities](design/content-pages-2026-12-24/home-1440.png)
+![The home page: a question box beside one real answer, and the year of fourteen places below](design/ux-pass-2026-12-24/6.1/home-1440.png)
 
 **Today every answer is search only:** up to five places with the passages of the travel guide that
 match, their usual weather, and their US travel advisory. Written answers are built and tested
@@ -127,6 +127,7 @@ repository, follows that folder. To go back, revert the commit that changed the 
 
 - [docs/api-needs.md](docs/api-needs.md): how the website uses the API
 - [design/round-2/README.md](design/round-2/README.md): the design and its reasons
+- [design/ux-pass-2026-12-24](design/ux-pass-2026-12-24): what a review of every page changed, slice by slice, with pictures before and after
 - [design/content-pages-2026-12-24/README.md](design/content-pages-2026-12-24/README.md): the explaining pages
 - [design/live-2026-12-23/README.md](design/live-2026-12-23/README.md): the first day live
 

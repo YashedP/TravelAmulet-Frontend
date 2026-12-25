@@ -1,0 +1,3 @@
+Slice 6.1, the check of the whole site. Fields, dialog buttons, menus and the list of policies are 44 px tall on a phone, and an empty checkbox has an edge that can be seen (3:1). Enlarged words take a second line instead of leaving the window. A page whose words cannot be read has a title. A screen reader has the page back together with the focus when a source closes. "Confirm that it is you" is the one wording. `*-before` is the site before this slice, on sample data; `home-1440` is the live site after the pass.
+Checked with `bun design/check.ts`: axe finds nothing in 81 pages and states at 390 and 1440.
+Revert: revert this slice's pull request.

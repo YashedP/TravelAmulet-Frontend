@@ -266,9 +266,11 @@
 }
 .ta-month-controls {
   flex: 1 1 auto;
-  flex-wrap: nowrap;
 }
 .ta-month-controls .ta-back {
+  /* beside the stepper for as long as its longest word fits there */
+  flex: 1 1 0;
+  min-width: min-content;
   text-align: left;
   font: var(--ta-w-text) var(--ta-t-small) / var(--ta-l-head) var(--ta-face);
 }
@@ -568,6 +570,7 @@
 
 /* the question, its phrases tied to the columns below */
 .ta-question {
+  overflow-wrap: anywhere;
   text-wrap: balance;
   max-width: var(--ta-most);
   margin-top: var(--ta-s-16);
@@ -1752,11 +1755,11 @@
   }
   .ta-criteria button {
     flex: none;
+    max-width: 100%;
     min-height: 44px;
     padding: 0 var(--ta-s-16);
     border-radius: var(--ta-r-control);
     background: var(--ta-tint);
-    white-space: nowrap;
   }
   .ta-criteria button:disabled {
     background: var(--ta-tint);

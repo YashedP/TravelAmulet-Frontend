@@ -85,8 +85,8 @@ export function SettingsView() {
     if (recentAuthError) {
       toast.error(recentAuthErrorMessage(recentAuthError))
     } else if (recentAuth === 'oauth') {
-      toast.success('Identity confirmed', {
-        description: 'Review and submit your change again.',
+      toast.success('Confirmed that it is you', {
+        description: 'Now make your change again.',
       })
     }
 

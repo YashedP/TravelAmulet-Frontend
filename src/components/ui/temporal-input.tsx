@@ -541,7 +541,6 @@ const TemporalInput = React.forwardRef<HTMLInputElement, TemporalInputProps>(
           data-slot="temporal-input-control"
           data-disabled={props.disabled ? 'true' : undefined}
           data-invalid={invalid ? 'true' : undefined}
-          aria-expanded="false"
           style={style}
         >
           <input
