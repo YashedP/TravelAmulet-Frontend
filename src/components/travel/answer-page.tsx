@@ -152,10 +152,19 @@ function useAnswerOf(
       <AnswerError question={question} code={problem?.code} retry={again} />,
     )
   }
-  if (!view || view.stage === 'searching')
+  // the table of a written answer stands before its places are known
+  if (
+    !view ||
+    (view.stage === 'searching' && view.answer.mode === 'search_only')
+  )
     return {
       status: progress(view),
-      page: <AnswerLoading question={view?.answer.question ?? question} />,
+      page: (
+        <AnswerLoading
+          question={view?.answer.question ?? question}
+          written={!view && siteConfig.writtenAnswers}
+        />
+      ),
     }
   if (
     view.answer.outcome === 'no_information' &&
@@ -169,6 +178,11 @@ function useAnswerOf(
     status: progress(view),
     page: <Answer key={view.answer.id} view={view} again={again} say={say} />,
   }
+}
+
+/** The page's shape while the page itself is on its way. The address knows the question already. */
+export function AnswerComing() {
+  return <AnswerLoading question={paramText(useSearchParams().get('q'))} />
 }
 
 const quiet = (page: ReactNode) => ({ status: '', page })

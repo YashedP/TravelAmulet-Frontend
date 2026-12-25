@@ -3,42 +3,120 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+import { siteConfig } from '@/config/site'
 import type { ApiAnswer } from '@/lib/api/travel-types'
-import { formatLocalTime } from '@/lib/travel/format'
+import { formatLocalTime, withWidest } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
+import { AnswerTable, Wait } from './answer-table'
 import { Ask } from './ask'
+import { LeadRoom, Step } from './lead'
 import { PartOfSearch } from './matches'
 import { Notice } from './notice'
 import { noVerdict, whyNothing } from './progress'
 import { QuestionHead } from './question-head'
 import { Questions } from './questions'
+import { SaveTrip } from './save-trip'
 import { noteAsked } from './use-ask'
 
-/** Before anything has come back: the page's own shape, without words. */
-export function AnswerLoading({ question }: { question?: string }) {
+/** A table of nothing, as wide and as high as most answers are. */
+const unknown: ApiAnswer = {
+  id: '',
+  question: '',
+  mode: 'written',
+  reason: null,
+  resets_at: null,
+  month: null,
+  phrases: [],
+  needs: ['warm', 'first', 'second', 'third'].map((id) => ({
+    id,
+    label: '',
+    kind: id === 'warm' ? 'weather' : 'guide',
+  })),
+  created_at: '',
+  outcome: 'answered',
+  places: [],
+  passages: {},
+  lead: [],
+  claims: [],
+  not_checked: null,
+}
+const nothing = () => {}
+
+/**
+ * Before anything has come back: the shape of the page that will stand here,
+ * without its words, so that nothing moves when they come. Only a written
+ * answer has room for its opening paragraph.
+ */
+export function AnswerLoading({
+  question,
+  written = siteConfig.writtenAnswers,
+}: {
+  question?: string
+  written?: boolean
+}) {
+  const step = <Step>Searching the travel guide</Step>
   return (
     <>
       {question ? (
-        <QuestionHead question={question} />
+        <QuestionHead
+          question={question}
+          // the month's name gets this room as soon as the answer starts
+          widest={
+            written && question.length <= 90 ? withWidest(question) : undefined
+          }
+        />
       ) : (
-        <div className="ta-wait ta-wait-title" aria-hidden="true" />
+        <>
+          <div className="ta-wait ta-wait-title" aria-hidden="true" />
+          <div className="ta-wait-foot" />
+        </>
       )}
-      {/* the page's own status says it to a screen reader */}
-      <p className="ta-status" aria-hidden="true">
-        Reading the travel guide
-      </p>
-      <div className="ta-skeleton" aria-hidden="true">
-        {[0, 1, 2, 3].map((row) => (
-          <div key={row}>
-            <div className="ta-wait" />
-            <div className="ta-wait" />
-            <div className="ta-wait ta-wait-strip" />
+      {written ? (
+        <>
+          <LeadRoom whole={false}>{step}</LeadRoom>
+          <div className="ta-actions">
+            <SaveTrip />
           </div>
-        ))}
-      </div>
+          <div inert aria-hidden="true">
+            <AnswerTable
+              answer={unknown}
+              done={false}
+              month={null}
+              setMonth={nothing}
+              asked={null}
+              need={null}
+              setNeed={nothing}
+              open={null}
+              onOpen={nothing}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="ta-matches-top" data-wait="true">
+            <div className="ta-found">
+              <p>{step}</p>
+            </div>
+            <div className="ta-matches-head" />
+          </div>
+          <div className="ta-matches" aria-hidden="true">
+            <WaitingMatches />
+          </div>
+        </>
+      )}
     </>
   )
+}
+
+function WaitingMatches() {
+  return Array.from({ length: 5 }, (_, row) => (
+    <div key={row}>
+      <Wait lines={2} />
+      <Wait lines={4} />
+      <div className="ta-wait ta-wait-strip" />
+    </div>
+  ))
 }
 
 /** What went wrong, by the API's code. Only a broken connection is called one. */

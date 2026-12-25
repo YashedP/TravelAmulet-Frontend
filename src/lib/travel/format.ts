@@ -25,6 +25,13 @@ export function monthLabel(month: number | null) {
   return month === null ? 'Whole year' : (monthNames[month] ?? '')
 }
 
+const anyMonth = new RegExp(`\\b(${monthNames.join('|')})\\b`)
+
+/** The same words with the longest month's name in the place of theirs. */
+export function withWidest(text: string) {
+  return text.replace(anyMonth, 'September')
+}
+
 export function fahrenheit(celsius: number) {
   return Math.round((celsius * 9) / 5 + 32)
 }

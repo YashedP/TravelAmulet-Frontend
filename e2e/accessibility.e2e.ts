@@ -41,7 +41,7 @@ for (const [name, path] of Object.entries(pages))
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByText('Reading the travel guide')).toHaveCount(0)
+    await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
     if (name === 'written answer')
       await page.locator('.ta-lead a').first().press('Enter')
     const { violations } = await new AxeBuilder({ page }).analyze()
@@ -217,7 +217,7 @@ test('a larger default font enlarges the text and pushes nothing past the edge @
     await page.goto(path)
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading).toBeVisible()
-    await expect(page.getByText('Reading the travel guide')).toHaveCount(0)
+    await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
     const size = () =>
       heading.evaluate((element) =>
         parseFloat(getComputedStyle(element).fontSize),
@@ -238,7 +238,7 @@ test('every control is easy to hit with a thumb @phone', async ({
     if (path === '/auth' || path === '/legal/privacy') continue
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByText('Reading the travel guide')).toHaveCount(0)
+    await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
     const small = await page
       .locator('.ta')
       .locator('a, button, textarea, summary')

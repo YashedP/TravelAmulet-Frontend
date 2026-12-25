@@ -297,7 +297,7 @@ async function look(folder: string, some: string) {
       await page.goto(origin + shot.path)
       await page.evaluate(() => document.fonts.ready)
       await page
-        .getByText('Reading the travel guide')
+        .getByText('Searching the travel guide')
         .first()
         .waitFor({ state: 'detached', timeout: 30_000 })
       await page.waitForTimeout(900)

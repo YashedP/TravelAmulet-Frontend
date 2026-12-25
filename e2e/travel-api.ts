@@ -250,6 +250,16 @@ const scenarios: Record<string, () => Step[]> = {
       phrases: [],
       cached: true,
     }),
+  // the first place's sentences are whole, and one of the second's is there
+  'half written': () => {
+    const events = apiEvents(
+      named(apiAnswer(sample('climbing')), 'half written', 'ans_half'),
+    )
+    const second = events.findIndex(
+      ({ data }) => 'place_id' in data && data.place_id === 'rai-leh',
+    )
+    return [...events.slice(0, second + 1), 'hold']
+  },
   // stands still while writing, for as long as somebody listens
   'still writing': () => [
     ...apiEvents(
@@ -332,19 +342,20 @@ async function ask(request: IncomingMessage, response: ServerResponse) {
   const known = allAnswers.find((answer) => answer.question === question)
   const steps: Step[] =
     scenarios[question]?.() ?? apiEvents(apiAnswer(known ?? sample('climbing')))
-  await stream(response, steps)
+  await stream(response, steps, Number(request.headers['x-pace']))
 }
 const tooMany = new Set<string>()
 const slowBefore = new Set<string>()
 
-async function stream(response: ServerResponse, steps: Step[]) {
+/** `pace` is the time before each event, for tests and pictures of a slow answer. */
+async function stream(response: ServerResponse, steps: Step[], pace = 0) {
   response.writeHead(200, {
     'content-type': 'text/event-stream',
     'cache-control': 'no-store',
   })
   response.write(': hello\n\n')
   for (const [index, step] of steps.entries()) {
-    await sleep(step !== 'break' && index < 3 ? 60 : 8)
+    await sleep(pace || (step !== 'break' && index < 3 ? 60 : 8))
     if (response.destroyed || step === 'hold') return
     if (step === 'break') return response.destroy()
     response.write(

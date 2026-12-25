@@ -99,7 +99,7 @@ for (const [size, width, height] of [
     await page.goto(origin + (reached.get(shot.name) ?? shot.path))
     await page.evaluate(() => document.fonts.ready)
     await page
-      .getByText('Reading the travel guide')
+      .getByText('Searching the travel guide')
         .first()
       .waitFor({ state: 'detached', timeout: 30_000 })
     await page.waitForTimeout(900)

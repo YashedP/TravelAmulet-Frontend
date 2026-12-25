@@ -273,7 +273,7 @@ function TripName({
 
 export function TripsLoading() {
   return (
-    <div className="ta-skeleton" role="status" aria-label="Loading your trips">
+    <div className="ta-matches" role="status" aria-label="Loading your trips">
       {[0, 1].map((row) => (
         <div key={row}>
           <div className="ta-wait" />

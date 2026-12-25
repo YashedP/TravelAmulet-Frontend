@@ -8,6 +8,7 @@ import { monthLabel } from '@/lib/travel/format'
 import { AnswerTable } from './answer-table'
 import { AskSomethingElse } from './ask'
 import { CiteLink } from './cite-link'
+import { LeadRoom, Step } from './lead'
 import { Matches } from './matches'
 import { Notice } from './notice'
 import { QuestionHead } from './question-head'
@@ -33,6 +34,7 @@ export function Answer({
   // a model wrote, but too little of it held to show any
   const unsupported = answer.outcome === 'no_information'
   const written = answer.mode === 'written' && !unsupported
+  const ended = stage === 'done' || stage === 'cut-off'
   const asked = answer.month === null ? null : answer.month - 1
   const [month, choose] = useState<number | null>(asked)
   useEffect(() => () => say(''), [say])
@@ -111,13 +113,15 @@ export function Answer({
           }
         />
       )}
-      {written && stage === 'writing' && answer.lead.length === 0 && (
-        <p className="ta-status" aria-hidden="true">
-          Writing the answer
-        </p>
-      )}
-      {written && answer.lead.length > 0 && (
-        <p className="ta-lead">
+      {written && (
+        <LeadRoom whole={stage === 'done' || answer.claims.length > 0}>
+          {answer.lead.length === 0 && !ended && (
+            <Step>
+              {stage === 'searching'
+                ? 'Searching the travel guide'
+                : 'Writing the answer'}
+            </Step>
+          )}
           {answer.lead.map(({ index, text, cite }): ReactNode => {
             const passage = cite && answer.passages[cite.passage_id]
             if (!cite || !passage) return <span key={index}>{text}</span>
@@ -135,11 +139,11 @@ export function Answer({
               </CiteLink>
             )
           })}
-        </p>
+        </LeadRoom>
       )}
-      {stage !== 'writing' && written && !saved && (
+      {written && !saved && (
         <div className="ta-actions">
-          <SaveTrip answerId={answer.id} />
+          <SaveTrip answerId={stage === 'done' ? answer.id : undefined} />
         </div>
       )}
       {written ? (
@@ -170,7 +174,7 @@ export function Answer({
           </span>
         </p>
       )}
-      {stage !== 'writing' && <AskSomethingElse />}
+      {ended && <AskSomethingElse />}
       <SourcePanel
         source={written ? source : null}
         onClose={() => setSource(null)}

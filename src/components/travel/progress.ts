@@ -20,7 +20,7 @@ export const plural = (count: number) =>
 
 /** What a screen reader is told, once for each step and not for each claim. */
 export function progress(view: AnswerView | undefined) {
-  if (!view || view.stage === 'searching') return 'Reading the travel guide'
+  if (!view || view.stage === 'searching') return 'Searching the travel guide'
   const { stage, answer } = view
   const found = plural(answer.places.length)
   if (stage === 'writing' && answer.mode === 'written')
