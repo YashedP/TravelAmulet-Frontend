@@ -2279,9 +2279,9 @@ seconds. What is older is a selection, and the page says so where it begins. `co
 with the newest one and how fast it was.
 
 This page and How it works ask each time, because both tell the time and the delay of the newest edit; the
-home page tells only its day. When there is no reply within two seconds, this page uses the kept one. How it works asks for one
-edit (`limit=1`) and waits at most one second. Its line is left out when there is no reply, or no edit
-from the last six hours.
+home page tells only its day. When asking fails or takes more than two seconds, this page uses the kept
+reply. How it works asks for one edit (`limit=1`) and waits at most one second. Its line is left out when
+there is no reply, or no edit from the last six hours.
 
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
 - `searchable_at` less `edited_at` is how long the edit took to be searchable. `null` for what did not

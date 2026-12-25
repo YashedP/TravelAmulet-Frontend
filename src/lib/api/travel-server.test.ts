@@ -33,7 +33,6 @@ test('the changes are read fresh, and from the kept reply when that fails', asyn
   const fetched = reply(() => Promise.resolve(Response.json(kept)))
   const limit = spyOn(AbortSignal, 'timeout')
   await getLatestChanges()
-  // a slow reply is worth less than the kept one
   expect(limit).toHaveBeenLastCalledWith(2000)
   expect(fetched.mock.calls.map(([, options]) => options?.cache)).toEqual([
     'no-store',
