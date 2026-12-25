@@ -2235,8 +2235,11 @@
 @media (forced-colors: active) {
   /* what lies over the page has no shadow and no ground of its own here */
   .ta-source,
+  .ta-source:focus-visible,
   .dialog,
-  .float {
+  .drawer,
+  .float,
+  .tooltip {
     outline: 1px solid;
   }
   .ta-ask,
