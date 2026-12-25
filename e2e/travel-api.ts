@@ -538,6 +538,19 @@ function read(url: URL): unknown {
       },
     }
   }
+  if (id === 'no-weather') {
+    // nobody has read its weather yet
+    const page = apiPlacePage('tromso')
+    return {
+      ...page,
+      place: {
+        ...page.place,
+        id,
+        climate: null,
+        climate_status: 'unavailable',
+      },
+    }
+  }
   if (!findPlace(id)) return undefined
   const from = url.searchParams.get('answer')
   return apiPlacePage(

@@ -1,10 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react'
 
 import type { ApiCite, ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
 import {
+  climateFacts,
   climateLine,
   climateSpot,
   fahrenheit,
@@ -12,14 +20,22 @@ import {
   monthLabel,
   monthNames,
   sectionLabel,
+  shortName,
+  stepsAbove,
 } from '@/lib/travel/format'
 import { quoteRange } from '@/lib/travel/passage'
 import { travelPaths } from '@/lib/travel/routes'
 
-import { AdvisoryText } from './advisory'
+import { AdvisoryLine } from './advisory'
 import { ClimateSource } from './climate'
 import { heat } from './heat'
-import { MonthName, MonthScope, MonthStepper, MonthTrack } from './months'
+import {
+  MonthName,
+  MonthScope,
+  MonthStepper,
+  MonthTrack,
+  type MonthControl,
+} from './months'
 import { Notice } from './notice'
 import { Foldable, PassageText } from './passage'
 
@@ -27,16 +43,24 @@ const plot = { top: 26, bottom: 144 }
 
 export function PlacePage({
   page: { place, breadcrumb, passages, cites, question },
+  sentence,
   answerId,
-  month,
+  asked,
 }: {
   page: ApiPlacePage
+  /** What the place is, in the guide's own first sentence. */
+  sentence?: string
   /** The answer the visitor came from. */
   answerId?: string
   /** The month they were looking at, 0 is January. */
-  month: number | null
+  asked: number | null
 }) {
-  const above = breadcrumb.slice(0, -1)
+  const [month, setMonth] = useState(asked)
+  const from = (at: number | null) => ({
+    answer: answerId,
+    month: at === null ? null : at + 1,
+  })
+  const name = shortName(place.name)
   const marked = (id: string, text: string) =>
     cites.filter(
       (cite: ApiCite) => cite.passage_id === id && quoteRange(text, cite),
@@ -44,64 +68,57 @@ export function PlacePage({
   const anyMarked = passages.some(({ id, text }) => marked(id, text).length)
   return (
     <>
-      {above.length > 0 && (
-        <nav className="ta-above" aria-label="Where this is">
-          <ol>
-            {above.map(({ id, name }, index) => (
-              <li key={index}>
-                {id ? (
-                  <Link prefetch={false} href={travelPaths.place(id)}>
-                    {name}
-                  </Link>
-                ) : (
-                  name
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
+      {question && answerId && (
+        <p className="ta-way-back">
+          <Link prefetch={false} href={travelPaths.answer(answerId, question)}>
+            Your answer: {question}
+          </Link>
+        </p>
       )}
-      <h1 className="ta-question">{place.name}</h1>
-      <p className="ta-sub">
-        <AdvisoryText place={place} />.
-      </p>
+      <Above
+        steps={stepsAbove(breadcrumb)}
+        country={place.country}
+        href={(id) => travelPaths.place(id, from(month))}
+      />
+      <h1 className="ta-question">{name}</h1>
+      {sentence && <p className="ta-sub">{sentence}</p>}
+      <AdvisoryLine place={place} />
       {place.climate ? (
         <ClimateChart
           climate={place.climate}
           spot={climateSpot(place)}
-          asked={month}
+          month={month}
+          setMonth={(chosen) => {
+            setMonth(chosen)
+            // a reload, and a link somebody sends, show the same month
+            window.history.replaceState(
+              null,
+              '',
+              travelPaths.place(place.id, from(chosen)),
+            )
+          }}
         />
       ) : place.climate_status === 'no_location' ? (
         <Notice title="No climate for this area.">
           It is too large for one set of numbers. Its towns have their own.
         </Notice>
       ) : (
-        <Notice title="No weather for this place yet.">
-          We asked for it just now. Look again in a minute.
-        </Notice>
+        <NoWeatherYet />
       )}
       <section className="ta-says">
         <h2 className="ta-h">What the guide says</h2>
-        {question && answerId && (
-          <p>
-            {anyMarked ? 'The marked words are the source for ' : 'You asked: '}
-            <Link
-              prefetch={false}
-              href={travelPaths.answer(answerId, question)}
-            >
-              {question}
-            </Link>
-          </p>
+        {question && anyMarked && (
+          <p>The marked words are the source for {question}</p>
         )}
         <dl>
           {passages.map(({ id, section, text }) => {
             const own = marked(id, text)
-            const name = sectionLabel(section)
+            const title = sectionLabel(section)
             return (
               <div key={id}>
-                <dt>{name}</dt>
+                <dt>{title}</dt>
                 <dd>
-                  <Foldable text={text} name={name} open={own.length > 0}>
+                  <Foldable text={text} name={title} open={own.length > 0}>
                     <PassageText
                       text={text}
                       cites={own}
@@ -116,11 +133,75 @@ export function PlacePage({
           })}
         </dl>
         <p>
-          <a href={place.article_url}>Read all of {place.name} on Wikivoyage</a>
-          . Edited {formatDay(place.revised_at)}.
+          <a href={place.article_url}>Read all of {name} on Wikivoyage</a>.
+          Edited {formatDay(place.revised_at)}.
         </p>
       </section>
     </>
+  )
+}
+
+/** Where the place is. A phone shows its country and the step just above it. */
+function Above({
+  steps,
+  country,
+  href,
+}: {
+  steps: ReturnType<typeof stepsAbove>
+  country: string | null
+  href: (id: string) => string
+}) {
+  if (steps.length === 0) return null
+  return (
+    <nav className="ta-above" aria-label="Where this is">
+      <ol>
+        {steps.map(({ id, name }, at) => (
+          <li
+            key={at}
+            data-near={name === country || at === steps.length - 1 || undefined}
+          >
+            {id ? (
+              <Link prefetch={false} href={href(id)}>
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+/** This visit made the API ask for the weather, so a minute later it is there. */
+function NoWeatherYet() {
+  const router = useRouter()
+  const [looking, look] = useTransition()
+  const [again, setAgain] = useState(false)
+  return (
+    <Notice
+      title="No weather for this place yet."
+      action={
+        <button
+          type="button"
+          className="ta-back"
+          disabled={looking}
+          onClick={() => {
+            setAgain(true)
+            look(() => router.refresh())
+          }}
+        >
+          Look again
+        </button>
+      }
+    >
+      <span role="status">
+        {again && !looking
+          ? 'Still nothing. Look again in a minute.'
+          : 'We asked for it just now. Look again in a minute.'}
+      </span>
+    </Notice>
   )
 }
 
@@ -151,13 +232,12 @@ function DrawnMark({ children }: { children: ReactNode }) {
 function ClimateChart({
   climate,
   spot,
-  asked,
-}: {
+  month,
+  setMonth,
+}: MonthControl & {
   climate: ApiClimate
   spot: string | undefined
-  asked: number | null
 }) {
-  const [month, setMonth] = useState(asked)
   const highs = climate.months.map((weather) => fahrenheit(weather.high_c))
   const lows = climate.months.map((weather) => fahrenheit(weather.low_c))
   // at least 40 degrees tall, so an even climate looks even
@@ -165,17 +245,23 @@ function ClimateChart({
   const half = Math.max(20, (Math.max(...highs) - Math.min(...lows)) / 2)
   const y = (value: number) =>
     plot.top + ((middle + half - value) / (half * 2)) * (plot.bottom - plot.top)
+  const facts = climateFacts(climate)
   return (
     <figure className="ta-chart">
       <figcaption>
-        <h2 className="ta-h">Usual high and low{spot && ` at ${spot}`}, °F</h2>
+        <h2 className="ta-h">
+          Usual high and low{spot && ` at ${spot}`},{'\u00a0'}°F
+        </h2>
+        {facts.length > 0 && (
+          <p>
+            {facts.map((fact) => (
+              <span key={fact}>{fact} </span>
+            ))}
+          </p>
+        )}
         <MonthStepper month={month} setMonth={setMonth} />
-        {/* a line of its own, so that its length never moves the stepper */}
-        <span className="ta-chart-month">
-          <b>{monthLabel(month)}:</b> {climateLine(climate, month)}
-        </span>
       </figcaption>
-      <MonthScope month={month}>
+      <MonthScope month={month} className="ta-plot-row">
         <MonthTrack className="ta-plot" setMonth={setMonth}>
           {climate.months.map((weather, at) => {
             const high = highs[at]!
@@ -202,12 +288,20 @@ function ClimateChart({
                     {low}
                   </text>
                 </svg>
-                {weather.wet_days} wet
+                {weather.wet_days}
+                <span className="sr-only"> wet days</span>
               </div>
             )
           })}
         </MonthTrack>
+        <span className="ta-wet" aria-hidden="true">
+          wet days
+        </span>
       </MonthScope>
+      {/* below the year, so that its length moves nothing that is pressed */}
+      <p className="ta-chart-month">
+        <b>{monthLabel(month)}:</b> {climateLine(climate, month)}
+      </p>
       <ClimateSource climate={climate} />
     </figure>
   )

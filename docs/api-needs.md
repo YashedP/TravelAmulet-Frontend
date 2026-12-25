@@ -30,7 +30,7 @@ invalid_csrf_token`) is read again and the request is sent once more.
 | Data                                                               | Asked by             | Kept                                                                        |
 | ------------------------------------------------------------------ | -------------------- | --------------------------------------------------------------------------- |
 | Featured places, the example answer, changes (first page), a place | The website's server | 5 minutes, for everybody                                                    |
-| A place opened from an answer                                      | The website's server | Not kept                                                                    |
+| A place opened from an answer, or without weather yet              | The website's server | Not kept                                                                    |
 | Asking, a finished answer, older changes                           | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
 | Saved trips                                                        | The browser          | 30 seconds, then read again when the page gets the focus                    |
 

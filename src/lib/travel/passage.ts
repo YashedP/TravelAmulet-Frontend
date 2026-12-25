@@ -61,6 +61,23 @@ export function introduction(
   )
 }
 
+/** A full stop after one of these ends a short form, not a sentence. */
+const shortForm =
+  /(?:^|[\s(])(?:St|Mt|Dr|Mr|Mrs|Ft|vs|ca?|approx|e\.g|i\.e|[A-Z]|(?:[A-Z]\.)+[A-Z])\.\s*$/
+
+/** The first sentence of a paragraph. A very long one is cut at a word. */
+export function firstSentence(text: string) {
+  if (typeof Intl.Segmenter !== 'function') return shorten(text, 200)
+  let sentence = ''
+  for (const { segment } of new Intl.Segmenter('en', {
+    granularity: 'sentence',
+  }).segment(text)) {
+    sentence += segment
+    if (!shortForm.test(sentence)) break
+  }
+  return shorten(sentence.trim(), 280)
+}
+
 /** Whole words, up to a length. */
 export function shorten(text: string, length: number) {
   if (text.length <= length) return text

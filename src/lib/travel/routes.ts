@@ -35,7 +35,7 @@ export const travelPaths = {
   answer: (id: string, question?: string) =>
     withQuery(frontendPaths.answer, { q: question, id }),
   /** `month` counts from 1, as in the API. */
-  place: (id: string, from?: { answer: string; month: number | null }) =>
+  place: (id: string, from?: { answer?: string; month?: number | null }) =>
     withQuery(frontendPaths.place(id), {
       answer: from?.answer,
       month: from?.month,

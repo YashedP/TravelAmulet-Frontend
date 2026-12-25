@@ -6,7 +6,8 @@ import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { getPlacePage } from '@/lib/api/travel-server'
 import { buildPageMetadata } from '@/lib/metadata'
-import { introduction, shorten } from '@/lib/travel/passage'
+import { shortName } from '@/lib/travel/format'
+import { firstSentence, introduction, shorten } from '@/lib/travel/passage'
 import { paramMonth, paramText } from '@/lib/travel/routes'
 
 type Props = PageProps<'/place/[slug]'>
@@ -25,7 +26,8 @@ async function read({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { page } = await read(props)
   if (!page) return { title: 'We have no page for this place' }
-  const { id, name, country } = page.place
+  const { id, country } = page.place
+  const name = shortName(page.place.name)
   const first = introduction(name, page.passages)
   return buildPageMetadata({
     title: country && country !== name ? `${name}, ${country}` : name,
@@ -38,5 +40,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function PlaceRoute(props: Props) {
   const { page, answerId, month } = await read(props)
   if (!page) notFound()
-  return <PlacePage page={page} answerId={answerId} month={month} />
+  const first = introduction(shortName(page.place.name), page.passages)
+  return (
+    <PlacePage
+      page={page}
+      sentence={first && firstSentence(first)}
+      answerId={answerId}
+      asked={month}
+    />
+  )
 }

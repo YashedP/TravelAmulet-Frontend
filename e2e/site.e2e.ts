@@ -1126,7 +1126,7 @@ test('a larger place names the town of its weather in the heading, and introduce
   await page.goto('/place/el-salvador')
   await expect(
     page.getByRole('heading', {
-      name: 'Usual high and low at La Libertad, °F',
+      name: /^Usual high and low at La Libertad,\s°F$/,
     }),
   ).toBeVisible()
   const meta = async (path: string, name: string) =>
@@ -1370,10 +1370,6 @@ test('a place, the changes page and a missing page stand in the same frame @phon
     'millions of boulders',
   )
   await expect(page.getByText('February:')).toBeVisible()
-  await expect(page.getByRole('link', { name: question })).toHaveAttribute(
-    'href',
-    /id=ans_climbing/,
-  )
   await page.goto('/place/too-large')
   await expect(page.getByText('No climate for this area.')).toBeVisible()
   await expect(page.getByText(/one country at a time/)).toBeVisible()
@@ -1407,6 +1403,35 @@ test('a place, the changes page and a missing page stand in the same frame @phon
   await expect(
     page.getByRole('contentinfo').getByRole('link', { name: 'CC BY-SA 4.0' }),
   ).toBeVisible()
+})
+
+test('a place opens with what it is, and its month and answer stay in the address @phone', async ({
+  page,
+}) => {
+  await page.goto('/place/hampi?answer=ans_climbing&month=2')
+  const back = page.getByRole('link', { name: `Your answer: ${question}` })
+  await expect(back).toHaveAttribute('href', /id=ans_climbing/)
+  await expect(page.locator('h1 + p')).toHaveText(/^Hampi .*\.$/)
+  await expect(page.locator('figcaption')).toContainText(/Warmest: \w+/)
+  // the sentence, the advisory and the start of the year are on the first screen
+  const { height } = page.viewportSize()!
+  const months = await bounds(page.locator('.ta-plot'))
+  expect(months.y).toBeLessThan(height)
+  expect((await bounds(back)).height).toBeLessThan(50)
+
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(page).toHaveURL(/\?answer=ans_climbing&month=3$/)
+  await page.reload()
+  await expect(page.locator('figure output')).toHaveText('March')
+  await expect(page.getByText('March:')).toBeVisible()
+})
+
+test('a place without weather looks again when asked', async ({ page }) => {
+  await page.goto('/place/no-weather')
+  const status = page.locator('.ta-notice [role="status"]')
+  await expect(status).toHaveText(/^We asked for it just now/)
+  await page.getByRole('button', { name: 'Look again' }).click()
+  await expect(status).toHaveText('Still nothing. Look again in a minute.')
 })
 
 test('every page fits every width', async ({ page }) => {

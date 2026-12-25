@@ -16,6 +16,29 @@ export function AdvisoryShort({ place }: { place: ApiPlace }) {
   return <a href={advisory.url}>US advisory: level {advisory.level}</a>
 }
 
+/**
+ * Below a place's name: in full, and on a phone the level with its date.
+ * The levels that say "think again", and an old reading, are in full everywhere.
+ */
+export function AdvisoryLine({ place }: { place: ApiPlace }) {
+  const { advisory } = place
+  const full = (
+    <>
+      <AdvisoryText place={place} />.
+    </>
+  )
+  if (!advisory || advisory.level > 2 || advisory.stale)
+    return <p className="ta-advisory">{full}</p>
+  return (
+    <>
+      <p className="ta-advisory ta-not-phone">{full}</p>
+      <p className="ta-advisory ta-phone">
+        <AdvisoryShort place={place} />, {formatDay(advisory.issued_at)}
+      </p>
+    </>
+  )
+}
+
 /** The State Department's advisory in full, or why there is none. */
 export function AdvisoryText({ place }: { place: ApiPlace }) {
   const { advisory, advisory_status: status } = place
