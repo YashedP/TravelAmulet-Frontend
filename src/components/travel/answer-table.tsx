@@ -84,6 +84,7 @@ export function AnswerTable({
     key: string,
     claim: string,
     cite: ApiCite,
+    inYear: boolean,
     children: ReactNode,
   ) => {
     const passage = answer.passages[cite.passage_id]
@@ -95,13 +96,11 @@ export function AnswerTable({
           href={passage.url}
           active={open === key}
           onPick={(from, keyboard) =>
-            onOpen({ key, claim, cite, passage, from, keyboard })
+            onOpen({ key, claim, cite, passage, from, keyboard, inYear })
           }
+          tag={sectionLabel(passage.section).split(' / ').at(-1)}
         >
-          {children}{' '}
-          <span className="ta-chip">
-            {sectionLabel(passage.section).split(' / ').at(-1)}
-          </span>
+          {children}
         </CiteLink>
       </p>
     )
@@ -116,6 +115,7 @@ export function AnswerTable({
             `claim-${index}`,
             claim.text,
             claim.cite,
+            need.kind === 'weather',
             <>
               {claim.kind === 'caution' && <b>Careful: </b>}
               {claim.text}
@@ -135,6 +135,13 @@ export function AnswerTable({
 
   return (
     <MonthScope month={month}>
+      <p
+        className="ta-hint"
+        // its place is there before anything is underlined
+        data-idle={places.length === 0 || undefined}
+      >
+        Press an underlined sentence to see its source.
+      </p>
       <div className="ta-bar">
         {needs.length > 1 && (
           <div className="ta-criteria" role="group" aria-label="Show for each">

@@ -3,8 +3,8 @@
    Colour has two jobs and no others:
    - temperature: blue below about 60°F, grey around it, orange above, always
      with the number printed in the cell;
-   - the marker: yellow, only on a sentence and on the exact words of the source
-     that support it.
+   - the marker: yellow, only on an opened sentence and on the exact words of
+     the source that support it. At rest such a sentence is underlined in grey.
    Bricolage Grotesque names things, Public Sans says them. */
 :root {
   --ta-ground: #eff2f7;

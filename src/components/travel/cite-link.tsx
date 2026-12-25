@@ -8,6 +8,7 @@ export function CiteLink({
   href,
   active,
   onPick,
+  tag,
   children,
 }: {
   /** Where the passage stands on its own site. */
@@ -15,6 +16,8 @@ export function CiteLink({
   active: boolean
   /** `keyboard` when no pointer was used. */
   onPick: (from: HTMLElement, keyboard: boolean) => void
+  /** The section it comes from: part of the link, and never marked. */
+  tag?: string
   children: ReactNode
 }) {
   return (
@@ -29,7 +32,13 @@ export function CiteLink({
         onPick(event.currentTarget, event.detail === 0)
       }}
     >
-      {children}
+      <span className="ta-said">{children}</span>
+      {tag && (
+        <>
+          {' '}
+          <span className="ta-chip">{tag}</span>
+        </>
+      )}
     </a>
   )
 }
