@@ -20,4 +20,4 @@ resources:
 # a number.
 images:
   - name: ghcr.io/yashedp/travelamulet-web
-    newTag: '3da580460ee0a663bc04b5d16364a21772b22b5c'
+    newTag: '2844e7a81e0700d2807d833f086e10b04f4c8251'
