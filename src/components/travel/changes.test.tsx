@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, spyOn, test } from 'bun:test'
 
 import { apiChanges } from '@/fixtures/travel/api-example'
+import { createQueryClient } from '@/lib/api/query-client'
 import type { ApiChange } from '@/lib/api/travel-types'
 
 import { ChangesPage } from './changes'
@@ -13,7 +14,7 @@ const show = (
   next_cursor: string | null = null,
 ) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <ChangesPage first={{ items, next_cursor, complete_since }} />
     </QueryClientProvider>,
   )
