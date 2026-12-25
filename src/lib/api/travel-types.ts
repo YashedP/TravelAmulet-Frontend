@@ -177,7 +177,8 @@ export type ApiAnswerError = {
 export type ApiAnswerEvent =
   | { event: 'answer'; data: ApiAnswerHead }
   | {
-      event: 'places'
+      /** Before `places` and the same shape: what search found, not judged. */
+      event: 'candidates' | 'places'
       data: { places: ApiRankedPlace[]; passages: Record<string, ApiPassage> }
     }
   | { event: 'lead'; data: ApiLeadSegment }

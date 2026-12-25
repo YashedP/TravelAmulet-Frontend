@@ -12,10 +12,13 @@ export const reading = () => window.scrollY > 8
  */
 export function LeadRoom({
   whole,
+  stay = false,
   children,
 }: {
   /** No more words come. */
   whole: boolean
+  /** Below it is something to read already, so the room never closes. */
+  stay?: boolean
   children: ReactNode
 }) {
   const [closed, setClosed] = useState(whole)
@@ -23,8 +26,8 @@ export function LeadRoom({
   useLayoutEffect(() => {
     if (!whole || decided.current) return
     decided.current = true
-    setClosed(!reading())
-  }, [whole])
+    setClosed(!stay && !reading())
+  }, [whole, stay])
   return (
     <div className="ta-lead ta-lead-room" data-closed={closed || undefined}>
       {children}

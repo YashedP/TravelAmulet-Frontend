@@ -20,6 +20,9 @@ export const plural = (count: number) =>
 
 /** What a screen reader is told, once for each step and not for each claim. */
 export function progress(view: AnswerView | undefined) {
+  // the same words until the end: the claims between are not worth a word each
+  if (view?.candidates && view.stage !== 'done' && view.stage !== 'cut-off')
+    return `Found ${plural(view.candidates.length)}. Checking them.`
   if (!view || view.stage === 'searching') return 'Searching the travel guide'
   const { stage, answer } = view
   const found = plural(answer.places.length)

@@ -24,6 +24,7 @@ import liveSearch from '../src/fixtures/travel/live-search.json'
 import { applyAnswerEvent, type AnswerView } from '../src/lib/api/travel'
 import type {
   ApiAnswer,
+  ApiAnswerEnd,
   ApiAnswerEvent,
   ApiExampleAnswer,
 } from '../src/lib/api/travel-types'
@@ -61,6 +62,66 @@ const tooSlow = (): Step => ({
     status: 503,
     counted: false,
   },
+})
+
+/**
+ * A model that shows what search found and then chooses. A place that is not
+ * in the climbing answer comes from another one, as search's own does.
+ */
+function chosen(
+  id: string,
+  found: string[],
+  choice = ['ton-sai', 'rai-leh', 'tenerife', 'waterval-boven', 'hampi'],
+) {
+  const all = allAnswers.map(apiAnswer)
+  const full = { ...apiAnswer(sample('climbing')), id }
+  const kept = choice.map((slug, at) => ({
+    ...full.places.find(({ place }) => place.id === slug)!,
+    rank: at + 1,
+  }))
+  const events = apiEvents({
+    ...full,
+    places: kept,
+    claims: choice.flatMap((slug) =>
+      full.claims.filter((claim) => claim.place_id === slug),
+    ),
+  })
+  const places = found.map((slug, at) => ({
+    ...[full, ...all]
+      .flatMap((answer) => answer.places)
+      .find(({ place }) => place.id === slug)!,
+    rank: at + 1,
+  }))
+  const cited = new Set(
+    places.flatMap(({ matches }) => matches.map((match) => match.passage_id)),
+  )
+  const candidates: ApiAnswerEvent = {
+    event: 'candidates',
+    data: {
+      places,
+      passages: Object.fromEntries(
+        all
+          .flatMap(({ passages }) => Object.entries(passages))
+          .filter(([key]) => cited.has(key)),
+      ),
+    },
+  }
+  return [events[0]!, candidates, ...events.slice(1)]
+}
+const searchOrder = [
+  'hampi',
+  'ton-sai',
+  'tenerife',
+  'rai-leh',
+  'waterval-boven',
+]
+const failed: ApiAnswerEvent = {
+  event: 'mode',
+  data: { mode: 'search_only', reason: 'model_unavailable', resets_at: null },
+}
+const ending = (more: Partial<ApiAnswerEnd>): ApiAnswerEvent => ({
+  event: 'done',
+  data: { outcome: 'answered', not_checked: null, ...more },
 })
 
 /** Questions that end in a state of their own, by their exact words. */
@@ -250,6 +311,49 @@ const scenarios: Record<string, () => Step[]> = {
       phrases: [],
       cached: true,
     }),
+  // places first, and then the model's choice
+  'found and kept': () =>
+    chosen('ans_kept', [
+      'ton-sai',
+      'rai-leh',
+      'tenerife',
+      'waterval-boven',
+      'hampi',
+    ]),
+  'found and ordered': () => chosen('ans_ordered', searchOrder),
+  'found and dropped': () =>
+    chosen('ans_dropped', searchOrder, [
+      'ton-sai',
+      'rai-leh',
+      'waterval-boven',
+    ]),
+  'found and new': () =>
+    chosen(
+      'ans_new',
+      ['tromso', 'hampi', 'ton-sai', 'kyoto', 'tenerife'],
+      ['ton-sai', 'rai-leh', 'tenerife', 'waterval-boven'],
+    ),
+  'found and waiting': () => [
+    ...chosen('ans_waiting', searchOrder).slice(0, 2),
+    'hold',
+  ],
+  'found and declined': () => [
+    ...chosen('ans_declining', searchOrder).slice(0, 2),
+    ending({
+      outcome: 'no_information',
+      not_checked: 'None of these passages answers the question.',
+      decline_reason: 'not_in_guide',
+    }),
+  ],
+  'found and failed': () => [
+    ...chosen('ans_failing', searchOrder, searchOrder).slice(0, 3),
+    failed,
+    ending({}),
+  ],
+  'found and broken': () => [
+    ...chosen('ans_gone', searchOrder).slice(0, 2),
+    'break',
+  ],
   // the first place's sentences are whole, and one of the second's is there
   'half written': () => {
     const events = apiEvents(
@@ -342,19 +446,33 @@ async function ask(request: IncomingMessage, response: ServerResponse) {
   const known = allAnswers.find((answer) => answer.question === question)
   const steps: Step[] =
     scenarios[question]?.() ?? apiEvents(apiAnswer(known ?? sample('climbing')))
-  await stream(response, steps, Number(request.headers['x-pace']))
+  await stream(
+    response,
+    steps,
+    Number(request.headers['x-pace']),
+    Number(request.headers['x-choosing']),
+  )
 }
 const tooMany = new Set<string>()
 const slowBefore = new Set<string>()
 
 /** `pace` is the time before each event, for tests and pictures of a slow answer. */
-async function stream(response: ServerResponse, steps: Step[], pace = 0) {
+async function stream(
+  response: ServerResponse,
+  steps: Step[],
+  pace = 0,
+  /** While the model chooses: before the first event after `candidates`. */
+  choosing = 0,
+) {
   response.writeHead(200, {
     'content-type': 'text/event-stream',
     'cache-control': 'no-store',
   })
   response.write(': hello\n\n')
   for (const [index, step] of steps.entries()) {
+    const before = steps[index - 1]
+    if (typeof before === 'object' && before.event === 'candidates')
+      await sleep(choosing)
     await sleep(pace || (step !== 'break' && index < 3 ? 60 : 8))
     if (response.destroyed || step === 'hold') return
     if (step === 'break') return response.destroy()

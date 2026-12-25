@@ -16,6 +16,7 @@ import {
   type ApiAnswerError,
   type ApiAnswerEvent,
   type ApiChangeList,
+  type ApiRankedPlace,
   type ApiTrip,
   type ApiTripList,
   type ApiTripSummary,
@@ -27,7 +28,10 @@ import {
  */
 export type AnswerView = {
   answer: ApiAnswer
-  stage: 'searching' | 'writing' | 'done' | 'cut-off'
+  /** `checking` has the places of search, and nobody has judged them yet. */
+  stage: 'searching' | 'checking' | 'writing' | 'done' | 'cut-off'
+  /** What stood on the page before the choice came. Many answers have none. */
+  candidates?: ApiRankedPlace[]
 }
 
 const withoutText = { lead: [], claims: [], needs: [], phrases: [] }
@@ -53,12 +57,25 @@ export function applyAnswerEvent(
   if (!view) return view
   const { answer } = view
   switch (event) {
+    case 'candidates':
+      return {
+        stage: 'checking',
+        candidates: data.places,
+        // they stay when no choice comes
+        answer: { ...answer, ...data },
+      }
     case 'places':
       return {
+        ...view,
         // search writes nothing: `done` follows at once, and says what the
         // top of the page needs
         stage: answer.mode === 'written' ? 'writing' : 'searching',
-        answer: { ...answer, ...data },
+        answer: {
+          ...answer,
+          places: data.places,
+          // a place that was not chosen may still stand there with its words
+          passages: { ...answer.passages, ...data.passages },
+        },
       }
     case 'lead':
       return { ...view, answer: { ...answer, lead: [...answer.lead, data] } }
@@ -71,7 +88,7 @@ export function applyAnswerEvent(
       // the model failed, so nothing it wrote can stand
       return { ...view, answer: { ...answer, ...data, ...withoutText } }
     case 'done':
-      return { stage: 'done', answer: { ...answer, ...data } }
+      return { ...view, stage: 'done', answer: { ...answer, ...data } }
     default:
       return view
   }
@@ -140,6 +157,7 @@ async function askQuestion(
   if (whole) return { stage: 'done', answer: whole }
   if (view.answer.places.length === 0) throw answerCutOff()
   return {
+    ...view,
     stage: 'cut-off',
     answer: { ...view.answer, mode: 'search_only', ...withoutText },
   }
