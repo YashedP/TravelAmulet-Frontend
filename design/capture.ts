@@ -100,6 +100,7 @@ for (const [size, width, height] of [
     await page.evaluate(() => document.fonts.ready)
     await page
       .getByText('Reading the travel guide')
+        .first()
       .waitFor({ state: 'detached', timeout: 30_000 })
     await page.waitForTimeout(900)
     const address = new URL(page.url())

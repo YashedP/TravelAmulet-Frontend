@@ -26,11 +26,19 @@ System's own classes from `src/styles/system/` and the product's from `design/sy
 Status indicator colors use semantic theme tokens rather than raw palette classes.
 Panel sheet headers and footers, muted table cells, error descriptions, and compact popovers use explicit component options.
 
+## Plain CSS
+
+`bun run lint` also runs `scripts/verify-design-tokens.ts` over `design/system/components.css` and `src/styles/system/`.
+It fails on a text size, weight, corner or hex colour that is written out instead of taken from `design/system/tokens.css`.
+Choose the token by its role. A new token is a design decision: the scale has eight sizes, three weights and three corners on purpose.
+
+`bun design/look.ts` takes pictures of every page and state at three widths and lists the sizes, weights, corners, spaces, longest line and small controls that were really drawn; `compare` puts two runs side by side.
+
 ## Review boundaries
 
 The linter cannot decide whether a new token, variant, or contract is a good design decision.
 Review those changes and any `eslint-disable` comments deliberately.
-It does not verify responsive layout, contrast, keyboard behavior, or styles written in plain CSS.
+It does not verify responsive layout, contrast, keyboard behavior, or layout values written in plain CSS.
 Keep browser and accessibility review alongside linting.
 
 References: [shadcn lint rules](https://github.com/shadcn-ui/lint/blob/main/docs/rules.md), [Tailwind theme variables](https://tailwindcss.com/docs/theme), and [shadcn/ui theming](https://ui.shadcn.com/docs/theming).

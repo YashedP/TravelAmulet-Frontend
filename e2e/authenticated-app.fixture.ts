@@ -179,7 +179,7 @@ export const test = base.extend<AuthenticatedAppFixtures>({
 
 export { expect }
 
-async function fulfillAPIRequest(route: Route) {
+export async function fulfillAPIRequest(route: Route) {
   const request = route.request()
   const url = new URL(request.url())
 

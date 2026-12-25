@@ -44,8 +44,8 @@
   .intro {
     --edge: 18px;
     padding-inline: var(--edge);
-    font-size: 17px;
-    line-height: 1.6;
+    font-size: var(--ta-t-read);
+    line-height: var(--ta-l-read);
     color: var(--text);
   }
   .intro > :not(table) {
@@ -56,7 +56,7 @@
     gap: 6px;
     max-width: 68ch;
     padding-left: 18px;
-    line-height: 1.6;
+    line-height: var(--ta-l-read);
   }
   :is(.intro, .clause) ul {
     list-style: disc;
@@ -69,11 +69,11 @@
   }
   :is(.intro, .clause) a {
     color: var(--title);
-    font-weight: 500;
+    font-weight: var(--ta-w-strong);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    text-decoration-color: #5a6078;
+    text-decoration-color: var(--ta-soft);
   }
   :is(.intro, .clause) a:hover {
     text-decoration-color: var(--title);
@@ -85,8 +85,8 @@
     padding: 6px;
     border-radius: var(--r-block);
     background: var(--block);
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: var(--ta-t-body);
+    line-height: var(--ta-l-read);
   }
   .intro table {
     width: calc(100% + 2 * var(--edge));
@@ -107,8 +107,8 @@
   }
   .doc th {
     padding-block: 7px 6px;
-    font-size: 15px;
-    font-weight: 400;
+    font-size: var(--ta-t-small);
+    font-weight: var(--ta-w-text);
     color: var(--muted);
   }
   .doc tbody tr:nth-child(odd) td {
@@ -132,9 +132,9 @@
     padding: 14px 12px 16px;
   }
   .clause h2 {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.6;
+    font-size: var(--ta-t-body);
+    font-weight: var(--ta-w-strong);
+    line-height: var(--ta-l-read);
     color: var(--title);
   }
   .clause > div {
@@ -143,7 +143,7 @@
   }
   .clause p {
     max-width: 68ch;
-    line-height: 1.6;
+    line-height: var(--ta-l-read);
     color: var(--text);
   }
 

@@ -129,6 +129,20 @@ export function MonthTrack({
   )
 }
 
+/** Three letters, one on a narrow window, and the whole name read aloud. */
+export function MonthName({ month }: { month: number }) {
+  const name = monthNames[month] ?? ''
+  return (
+    <>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true">
+        {name.slice(0, 1)}
+        <span className="ta-rest">{name.slice(1, 3)}</span>
+      </span>
+    </>
+  )
+}
+
 export function YearStrip({
   climate,
   setMonth,
@@ -145,7 +159,7 @@ export function YearStrip({
             // three digits need smaller ones on a phone
             data-wide={high > 99 || high < -9 || undefined}
           >
-            {monthNames[month]?.slice(0, 3)}
+            <MonthName month={month} />
             <b>{high}</b>
           </div>
         )
