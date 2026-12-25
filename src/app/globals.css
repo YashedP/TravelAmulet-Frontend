@@ -68,3 +68,26 @@
     margin-right: 0 !important;
   }
 }
+
+/* Until the fonts are here, Arial stands in for them, stretched to their width:
+   next/font does that for regular text, and these two for headings and strong
+   text. So few lines break anew when the fonts come. The sizes are measured
+   (docs/speed.md); a device without Arial keeps its own font until then. */
+@font-face {
+  font-family: 'Bricolage Grotesque Fallback';
+  font-weight: 600 800;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 101.65%;
+  ascent-override: 91.49%;
+  descent-override: 26.56%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Public Sans Fallback';
+  font-weight: 600 800;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 97.98%;
+  ascent-override: 96.96%;
+  descent-override: 22.96%;
+  line-gap-override: 0%;
+}

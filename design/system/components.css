@@ -1648,6 +1648,7 @@
   counter-increment: step;
 }
 .ta-steps > li + li::before {
+  content: '\2192';
   content: '\2192' / '';
   position: absolute;
   top: 24px;
@@ -2256,5 +2257,23 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+}
+
+/* A browser without the `lh` unit (Firefox before 120). In a block of its own,
+   because the build drops a fallback that only stands before the newer value. */
+@supports not (max-height: 1lh) {
+  .ta-question[data-folded] {
+    max-height: 3.75em;
+  }
+  .ta-passage[data-folded] {
+    max-height: 12em;
+    mask-image: linear-gradient(black calc(100% - 3.5em), transparent);
+  }
+  .ta-age {
+    min-height: 1.5em;
+  }
+  .ta-matches-top[data-wait] .ta-found {
+    min-height: calc(4.5em + var(--ta-s-4));
   }
 }
