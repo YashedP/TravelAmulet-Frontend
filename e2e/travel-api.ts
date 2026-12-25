@@ -555,6 +555,18 @@ function justNow(change: ApiChange): ApiChange {
   return { ...moved, searchable_at: new Date(at + delay).toISOString() }
 }
 
+/** The climbing answer with the longest words a cell can get. */
+function longNames(): ApiAnswer {
+  const answer = structuredClone(apiAnswer(sample('climbing')))
+  const { place } = answer.places[0]!
+  place.name = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
+  for (const claim of answer.claims)
+    if (claim.place_id === place.id)
+      answer.passages[claim.cite.passage_id]!.section =
+        'Donaudampfschifffahrtselektrizitaetenhauptwerk'
+  return { ...answer, id: 'ans_long_names' }
+}
+
 /** How often each `weather-…` place was read. A test uses a name of its own. */
 const weatherReads = new Map<string, number>()
 
@@ -575,6 +587,14 @@ function read(url: URL): unknown {
     }
   }
   if (kind === 'answers' && id === 'example') return example()
+  if (kind === 'answers' && id === 'ans_long_names') return longNames()
+  // over the length that is folded, and yet not cut on a phone
+  if (kind === 'answers' && id === 'ans_longer')
+    return named(
+      searched,
+      'Somewhere warm in February with good climbing, under $1,500 for a week, and safe to go alone',
+      id,
+    )
   if (kind === 'answers')
     return (
       [searched, slowAnswer].find((answer) => answer.id === id) ??

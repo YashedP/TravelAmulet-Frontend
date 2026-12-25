@@ -27,15 +27,17 @@ invalid_csrf_token`) is read again and the request is sent once more.
 
 ## Who asks for what
 
-| Data                                                                    | Asked by             | Kept                                                                        |
-| ----------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| Featured places, the example answer, the home page's changes, a place   | The website's server | 5 minutes, for everybody                                                    |
-| A place opened from an answer, or without weather yet; the changes page | The website's server | Not kept                                                                    |
-| Asking, a finished answer, older changes                                | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
-| Saved trips                                                             | The browser          | 30 seconds, then read again when the page gets the focus                    |
+| Data                                                                    | Asked by                                                                | Kept                                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Featured places, the example answer, the home page's changes, a place   | The website's server                                                    | 5 minutes, for everybody                                                    |
+| A place opened from an answer, or without weather yet; the changes page | The website's server                                                    | Not kept                                                                    |
+| A finished answer, opened by its id                                     | The website's server, for at most a second; without a reply the browser | Not on the server; in the browser as below                                  |
+| Asking, older changes                                                   | The browser                                                             | Until the page is closed or 10 minutes unused. Never asked twice on its own |
+| Saved trips                                                             | The browser                                                             | 30 seconds, then read again when the page gets the focus                    |
 
 The website's server reads public pages, so they arrive whole, work without JavaScript, and an
-unknown place is a real `404`.
+unknown place is a real `404`. A finished answer needs no script file either, but it replaces the loading
+page with a few lines of script in the page itself, so it does need JavaScript.
 
 A place opened from an answer also reads that answer, at the same time and for at most one second: it
 holds the matched passages and the other places. Without it the page shows less and nothing else.
@@ -321,7 +323,8 @@ data: {"outcome":"answered","not_checked":"Flight prices are not in these source
 
 `GET /v1/answers/{id}`: the whole answer as one object, for 72 hours, then `404
 answer_not_found`. Once an answer is finished its id joins the page's address
-(`/answer?q=…&id=…`), so reloads and shared links read it. `expires_at`, also in the `answer` event,
+(`/answer?q=…&id=…`), so reloads and shared links read it. The website's server reads it first, so the
+answer is in the page before its script; it never asks a question. `expires_at`, also in the `answer` event,
 says until when; "Copy link" repeats it. When the answer is gone, the question in the address waits
 in the box: it would cost whoever opened the link part of their allowance, so only Ask asks it.
 

@@ -1815,7 +1815,7 @@
     min-height: 172px;
   }
   /* where the year stands is known to the window only, not to the server */
-  .ta-group[aria-hidden] .ta-need {
+  .ta-row > .ta-need {
     order: 1;
   }
   .ta-group + .ta-group {

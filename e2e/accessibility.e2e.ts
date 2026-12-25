@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
 
-import type { ApiAnswer } from '../src/lib/api/travel-types'
 import {
   appOrigin,
   expect,
@@ -12,6 +11,7 @@ import {
   corsHeaders,
   expectNoDocumentOverflow,
   isPhone,
+  openReady,
 } from './helpers'
 
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
@@ -40,7 +40,7 @@ for (const [name, path] of Object.entries(pages))
     )
     // a page that is still fading in has pale text
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto(path)
+    await openReady(page, path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
     if (name === 'written answer')
@@ -64,7 +64,7 @@ test('no focused link hides under the bar when tabbing backwards @phone', async 
     [written, '.ta-bar', '.ta-table a:visible'],
     [ask('model away'), '.ta-matches-head', '.ta-matches a:visible'],
   ] as const) {
-    await page.goto(path)
+    await openReady(page, path)
     await page.locator(last).last().focus()
     let looked = 0
     for (let step = 0; step < 24; step++) {
@@ -132,7 +132,7 @@ test('the visitor’s own colours keep the edges', async ({ page }) => {
       .evaluate((element) => getComputedStyle(element).borderTopStyle)
   for (const selector of ['.ta-ask', '.ta-button', '.ta-frame'])
     expect(await edge(selector), selector).toBe('solid')
-  await page.goto(written)
+  await openReady(page, written)
   const said = page.locator('.ta-said').first()
   await expect(said).toHaveCSS('text-decoration-line', 'underline')
   // the opened one is marked with a colour of the visitor's
@@ -148,7 +148,7 @@ test('the answer table means the same at both sizes, in the order it is seen', a
 }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto(written)
+    await openReady(page, written)
     const table = page.getByRole('table', {
       name: 'Places against what you asked for',
     })
@@ -180,20 +180,9 @@ test('the answer table means the same at both sizes, in the order it is seen', a
 })
 
 test('a very long name and section stay in their cell', async ({ page }) => {
-  await page.route(`${apiOrigin}/v1/answers/ans_climbing`, async (route) => {
-    const response = await route.fetch()
-    const answer = (await response.json()) as ApiAnswer
-    const { place } = answer.places[0]!
-    place.name = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
-    for (const claim of answer.claims)
-      if (claim.place_id === place.id)
-        answer.passages[claim.cite.passage_id]!.section =
-          'Donaudampfschifffahrtselektrizitaetenhauptwerk'
-    await route.fulfill({ response, json: answer })
-  })
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto(written)
+    await openReady(page, '/answer?id=ans_long_names')
     const long = page.locator('.ta-row').first().locator('h2, .ta-chip:visible')
     await expect(long.first()).toContainText('Llanfair')
     for (const outside of await long.evaluateAll((parts) =>
@@ -219,7 +208,7 @@ test('a larger default font enlarges the text and pushes nothing past the edge @
     pages.place,
     pages['how it works'],
   ]) {
-    await page.goto(path)
+    await openReady(page, path)
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading).toBeVisible()
     await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
@@ -241,7 +230,7 @@ test('every control is easy to hit with a thumb @phone', async ({
   test.skip(!isPhone(testInfo), 'a mouse needs less')
   for (const path of [...Object.values(pages), '/app/settings']) {
     if (path === '/auth' || path === '/legal/privacy') continue
-    await page.goto(path)
+    await openReady(page, path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Searching the travel guide')).toHaveCount(0)
     const small = await page

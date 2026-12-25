@@ -30,7 +30,16 @@ network and the processor really slowed down (`--throttling-method=devtools`):
 | A finished answer | 1.78 to 1.65 s | 5.01 to 4.46 s | 0   | 104 to 67 KB |
 | Recent changes    | 1.78 to 1.66 s | 1.78 to 1.66 s | 0   | 104 to 85 KB |
 
-The answer's text waits for the page's script, because the browser reads the answer itself.
+**A finished answer opened by its link** is read by the website's server since 25 December 2026, so its text
+no longer waits for the page's script. The same three runs, one after the other on the same Mac:
+
+|                    | First paint    | LCP            | CLS         | Everything sent |
+| ------------------ | -------------- | -------------- | ----------- | --------------- |
+| Written answer     | 1.66 to 1.67 s | 4.49 to 1.97 s | 0 to 0.0001 | 364 to 346 KB   |
+| Search-only answer | 1.66 to 1.66 s | 4.40 to 1.96 s | 0           | 351 to 342 KB   |
+
+The server waits at most one second for the API. After that, and for an answer that is not kept, the
+browser reads it as before.
 
 **On the live address the main thread is blocked for about 1.1 s on a phone** (0.2 s on a
 desktop), which breaks the budget. The rest stays inside it. All of the difference is a script

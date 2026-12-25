@@ -17,6 +17,7 @@ import {
   askedAnswerOptions,
   keptAnswerOptions,
 } from '@/lib/api/travel'
+import type { ApiAnswer } from '@/lib/api/travel-types'
 import { paramText, travelPaths } from '@/lib/travel/routes'
 
 import { Answer } from './answer'
@@ -34,14 +35,17 @@ import { progress, slowAfter } from './progress'
 import { QuestionScope } from './question-head'
 import { noteAsked, takeAsked } from './use-ask'
 
+/** An answer that the website's server read, and the id it was asked by. */
+type ReadAnswer = { id: string; answer: ApiAnswer }
+
 /**
  * `?q=` asks the question. Once the answer is whole its id joins the address,
  * so a reload or a shared link reads it instead of asking again. When it is
  * no longer kept, the question waits in the box until somebody presses Ask.
  */
-export function AnswerPage() {
+export function AnswerPage({ read }: { read?: ReadAnswer }) {
   const [note, say] = useState('')
-  const { of, status, page } = useAnswer(say)
+  const { of, status, page } = useAnswer(say, read)
   return (
     <>
       {/* one element for as long as the page lives: a screen reader reads a
@@ -89,23 +93,27 @@ function useSlow(question: string | undefined) {
   return slow
 }
 
-function useAnswer(say: (note: string) => void) {
+function useAnswer(say: (note: string) => void, read?: ReadAnswer) {
   const params = useSearchParams()
   const question = paramText(params.get('q'))
   const id = paramText(params.get('id'))
-  return { of: question ?? id ?? '', ...useAnswerOf(question, id, say) }
+  return { of: question ?? id ?? '', ...useAnswerOf(question, id, say, read) }
 }
 
 function useAnswerOf(
   question: string | undefined,
   id: string | undefined,
   say: (note: string) => void,
+  read: ReadAnswer | undefined,
 ): {
   /** What a screen reader is told. A problem has an alert of its own. */
   status: string
   page: ReactNode
 } {
-  const kept = useQuery({ ...keptAnswerOptions(id ?? ''), enabled: !!id })
+  const kept = useQuery({
+    ...keptAnswerOptions(id ?? '', read?.id === id ? read?.answer : undefined),
+    enabled: !!id,
+  })
   const gone = isApiProblemError(kept.error) && kept.error.status === 404
   const asking = Boolean(question) && !id
   const asked = useQuery({
@@ -141,10 +149,10 @@ function useAnswerOf(
   }, [doneId, question])
 
   // opened by its id alone, the address did not say what was asked
-  const read = question ? undefined : view?.answer.question
+  const untold = question ? undefined : view?.answer.question
   useEffect(() => {
-    if (read) document.title = `${read} | ${siteConfig.name}`
-  }, [read])
+    if (untold) document.title = `${untold} | ${siteConfig.name}`
+  }, [untold])
   useFocusOnQuestion(question, Boolean(error) || view?.stage === 'done')
 
   if (!question && !id) return quiet(<AskFirst />)

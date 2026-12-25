@@ -384,7 +384,7 @@ test.describe('through Google, which leaves the site', () => {
   test('nor after a sign-in for another answer was left', async ({ page }) => {
     const { state } = await mockGoogle(page)
     const calls = await mockTrips(page)
-    await page.goto('/auth?save=ans_climbing')
+    await page.goto('/auth?save=ans_aurora')
     await page.route(`${apiOrigin}/auth/google**`, (route) =>
       route.fulfill({ contentType: 'text/html', body: 'Choose an account' }),
     )
@@ -394,7 +394,7 @@ test.describe('through Google, which leaves the site', () => {
     await page.goto(complete('ans_lakes'))
     await notSaved(page, calls)
     // and what was left over is used up
-    await page.goto(complete('ans_climbing'))
+    await page.goto(complete('ans_aurora'))
     await expect(page.getByRole('button', { name: 'Save trip' })).toBeVisible()
     expect(saves(calls)).toBe(0)
   })

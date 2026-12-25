@@ -13,6 +13,7 @@ import type {
 import { formatLocalTime, sectionLabel } from '@/lib/travel/format'
 import { matchedSentence, opening } from '@/lib/travel/passage'
 import { travelPaths } from '@/lib/travel/routes'
+import { useHydrated } from '@/lib/use-hydrated'
 
 import { AdvisoryShort } from './advisory'
 import { climateMissing, ClimateSource, PlaceClimate } from './climate'
@@ -123,15 +124,9 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
   const { reason, resets_at: resets, places } = answer
   // a model wrote, but too little of it held to show any
   const unsupported = answer.outcome === 'no_information'
-  const why =
-    reason === 'daily_limit' || reason === 'visitor_limit'
-      ? [
-          reason === 'daily_limit'
-            ? 'Today’s limit for written answers is reached.'
-            : 'You have used today’s written answers.',
-          resets && `Written answers return at ${formatLocalTime(resets)}.`,
-        ]
-      : []
+  // the server does not know the visitor's time zone, so it only keeps the room
+  const local = useHydrated()
+  const limited = reason === 'daily_limit' || reason === 'visitor_limit'
   const unchecked = unsupported ? null : answer.not_checked
   const { length } = places
   return (
@@ -161,7 +156,18 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
           )}
         </p>
       )}
-      {why.length > 0 && <p>{why.filter(Boolean).join(' ')}</p>}
+      {limited && (
+        <p>
+          {reason === 'daily_limit'
+            ? 'Today’s limit for written answers is reached.'
+            : 'You have used today’s written answers.'}
+          {resets && (
+            <span className={local ? undefined : 'invisible'}>
+              {` Written answers return at ${local ? formatLocalTime(resets) : '12:00 AM'}.`}
+            </span>
+          )}
+        </p>
+      )}
       <p>
         <b>Not checked:</b>{' '}
         {unchecked
