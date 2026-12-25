@@ -59,7 +59,8 @@ export function EmailCodeEntry({
   const [validationError, setValidationError] = useState<string>()
   const submittedCodeRef = useRef<string | undefined>(undefined)
   const wasSending = useRef(isSending)
-  const [firstSentAt] = useState(sentAt)
+  // when the last code had been sent as another one was asked for
+  const [resentFrom, setResentFrom] = useState<number>()
   const timing = emailChallengeTiming({
     expiresAt,
     failedAttempts,
@@ -85,9 +86,9 @@ export function EmailCodeEntry({
   // and the code running out have their own alert.
   const announced = isSending
     ? 'Sending another code.'
-    : sentAt === firstSentAt
-      ? ''
-      : 'Another code was sent.'
+    : resentFrom !== undefined && sentAt !== resentFrom
+      ? 'Another code was sent.'
+      : ''
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1_000)
@@ -185,6 +186,7 @@ export function EmailCodeEntry({
             status={isSending ? 'pending' : 'idle'}
             onClick={() => {
               setValidationError(undefined)
+              setResentFrom(sentAt)
               onResend()
             }}
           >

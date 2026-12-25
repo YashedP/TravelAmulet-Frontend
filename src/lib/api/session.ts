@@ -2,6 +2,7 @@ import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { apiPaths } from '@/config/paths'
+import { clearFarewell } from '@/lib/auth/farewell'
 import { clearAnswerToSave } from '@/lib/auth/routes'
 
 import { logout } from './auth'
@@ -129,6 +130,8 @@ export function setSession(queryClient: QueryClient, session: SessionResponse) {
 
   if (session.authenticated) {
     noteSignedIn()
+    // whoever left before is not the one who is here now
+    clearFarewell()
   }
 
   queryClient.setQueryData(sessionQueryKey, session)

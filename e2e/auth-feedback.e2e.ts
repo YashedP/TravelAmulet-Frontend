@@ -156,20 +156,25 @@ test('keeps onboarding fields steady and confirms success before navigation', as
 
 test('the countdown is not read out, and sending another code is', async ({
   page,
+  allowResponseStatuses,
 }) => {
+  allowResponseStatuses(500)
   await page.clock.install()
+  let refuse = false
   await page.route(`${apiOrigin}/v1/session`, (route) =>
     route.fulfill({ headers, json: guest }),
   )
   await page.route(`${apiOrigin}/v1/auth/email-challenges`, (route) =>
-    route.fulfill({
-      headers,
-      json: {
-        status: 'sent',
-        challenge_id: 'quiet',
-        expires_at: new Date(Date.now() + 90_000).toISOString(),
-      },
-    }),
+    refuse
+      ? route.fulfill({ headers, status: 500, json: {} })
+      : route.fulfill({
+          headers,
+          json: {
+            status: 'sent',
+            challenge_id: 'quiet',
+            expires_at: new Date(Date.now() + 600_000).toISOString(),
+          },
+        }),
   )
   await page.goto('/auth')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
@@ -196,11 +201,18 @@ test('the countdown is not read out, and sending another code is', async ({
   const said = () =>
     page.evaluate(() => (window as unknown as { said: string[] }).said)
   await page.clock.runFor(61_000)
-  await expect(page.getByText(/^Expires in 0:2/)).toBeVisible()
+  await expect(page.getByText(/^Expires in 8:5/)).toBeVisible()
   expect(await said()).toEqual([])
   await page.getByRole('button', { name: 'Send another code' }).click()
   await expect.poll(said).toContain('Another code was sent.')
   expect((await said()).length).toBeLessThanOrEqual(2)
+
+  // one that could not be sent is not called sent
+  refuse = true
+  await page.clock.runFor(61_000)
+  await page.getByRole('button', { name: 'Send another code' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).not.toHaveText('')
+  await expect(page.getByText('Another code was sent.')).toHaveCount(0)
 })
 
 for (const [address, sentence] of [

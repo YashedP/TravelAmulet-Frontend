@@ -26,6 +26,7 @@ const { EmailCodeAuthForm } = await import('./email-code-auth-form')
 const { EmailCodeEntry } = await import('./email-code-entry')
 const { SignInClosed } = await import('./sign-in-closed')
 const { EmailSignIn } = await import('./email-sign-in')
+const { NewAccounts } = await import('./new-accounts')
 const { AuthPageView } = await import('./auth-page-view')
 const { AuthCompleteState } = await import('./auth-complete-state')
 const { ForgotPasswordPageView } = await import('./forgot-password-page-view')
@@ -644,6 +645,38 @@ test('stacks the expiry over a full-width resend in the dialog layout', () => {
     /^Expires in /,
   )
 })
+
+test.each([
+  [false, false, true, 'New here? The code also creates your account.'],
+  [true, false, true, 'New here? Each of these also creates your account.'],
+  [
+    true,
+    false,
+    false,
+    'New here? Continuing with Google also creates your account.',
+  ],
+  [
+    true,
+    true,
+    false,
+    'New here? Continuing with Google or GitHub also creates your account.',
+  ],
+])(
+  'says how an account begins (Google %s, GitHub %s, email %s)',
+  (google, github, email, words) => {
+    render(
+      <NewAccounts
+        publicConfig={{
+          ...sessionFixture().public_config,
+          google_oauth_enabled: google,
+          github_oauth_enabled: github,
+          email_enabled: email,
+        }}
+      />,
+    )
+    expect(screen.getByText(words)).toBeTruthy()
+  },
+)
 
 function renderWithQueryClient(queryClient: QueryClient, children: ReactNode) {
   return render(

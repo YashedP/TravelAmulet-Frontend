@@ -1,8 +1,10 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, expect, test } from 'bun:test'
 
-import { clearAuthenticatedSession } from '@/lib/api/session'
+import { clearAuthenticatedSession, setSession } from '@/lib/api/session'
+import type { SessionResponse } from '@/lib/api/types'
 
+import { peekFarewell, sayFarewell } from './farewell'
 import {
   answerIdIn,
   authPath,
@@ -26,6 +28,13 @@ test('signing out forgets the answer to save', () => {
   noteAnswerToSave('ans_lakes')
   clearAuthenticatedSession(new QueryClient())
   expect(isAnswerToSave('ans_lakes')).toBe(false)
+})
+
+test('a farewell ends when somebody signs in', () => {
+  const session = { authenticated: true, user: { id: 'user-1' } }
+  sayFarewell('signed-out')
+  setSession(new QueryClient(), session as SessionResponse)
+  expect(peekFarewell()).toBeNull()
 })
 
 test('only an id joins the address of a sign-in page', () => {

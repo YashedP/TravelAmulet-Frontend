@@ -69,9 +69,8 @@ describe('route loading', () => {
     const status = screen.getByRole('status', { name: 'Checking session' })
     expect(status.className).toBe('entry')
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy()
-    expect(
-      screen.getByText('New here? The code also creates your account.'),
-    ).toBeTruthy()
+    // how an account begins depends on the session
+    expect(screen.queryByText(/^New here/)).toBeNull()
     expect(container.querySelectorAll('.oauth .skel').length).toBe(2)
     expect(container.querySelector('input, button')).toBeNull()
     expect(

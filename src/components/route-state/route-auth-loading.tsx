@@ -13,7 +13,7 @@ import { LoadingBar } from './loading-bar'
 
 /**
  * The entry panel while the session is checked, drawn in the auth screens' own classes. On /auth it is the
- * email screen with its fixed words, and only the provider buttons, which come with the session, are bars; so
+ * email screen with its fixed words, and what comes with the session, the provider buttons and how an account begins, are bars; so
  * nothing moves when the screen arrives. The other entry screens keep auth.html's email-shaped bars.
  */
 export function AuthRouteLoading({ label }: { label: string }) {
@@ -50,9 +50,7 @@ export function AuthRouteLoading({ label }: { label: string }) {
                   Continue with Email
                 </span>
               </FieldGroup>
-              <p className="small">
-                New here? The code also creates your account.
-              </p>
+              <LoadingBar className="auth-subtitle" />
               <Button asChild variant="ghost" className="w-full">
                 <SessionBoundaryLink
                   href={authPath(frontendPaths.authPassword)}
