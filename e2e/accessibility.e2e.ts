@@ -132,10 +132,14 @@ test('the visitor’s own colours keep the edges', async ({ page }) => {
   for (const selector of ['.ta-ask', '.ta-button', '.ta-frame'])
     expect(await edge(selector), selector).toBe('solid')
   await page.goto(written)
-  await expect(page.locator('.ta-claim').first()).toHaveCSS(
-    'text-decoration-line',
-    'underline',
-  )
+  const said = page.locator('.ta-said').first()
+  await expect(said).toHaveCSS('text-decoration-line', 'underline')
+  // the opened one is marked with a colour of the visitor's
+  const colour = () =>
+    said.evaluate((element) => getComputedStyle(element).backgroundColor)
+  const resting = await colour()
+  await said.click()
+  await expect.poll(colour).not.toBe(resting)
 })
 
 test('the answer table means the same at both sizes, in the order it is seen', async ({

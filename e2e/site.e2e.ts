@@ -842,6 +842,59 @@ test('the source opens and closes from the keyboard @phone', async ({
   await expect(source.locator(':focus')).toHaveCount(0)
 })
 
+test('on a wide window Tab goes on past the open source, and Escape still closes it', async ({
+  page,
+}) => {
+  await page.goto(kept('climbing'))
+  const claims = page.locator('.ta-lead a')
+  await claims.nth(1).press('Enter')
+  const source = page.getByRole('dialog')
+  const close = source.getByRole('button', { name: 'Close source' })
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(claims.nth(2)).toBeFocused()
+  await expect(source).toBeVisible()
+  // and back, from the panel's first control to the sentence
+  await page.keyboard.press('Enter')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(claims.nth(2)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(source).toHaveCount(0)
+  await expect(claims.nth(2)).toBeFocused()
+})
+
+test('an open source never covers the sentence it belongs to', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // the panel's place, without its way there
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(kept('climbing'))
+  const source = page.getByRole('dialog')
+  const claims = page.locator('.ta-lead a, .ta-row .ta-claim')
+  await expect(claims.first()).toBeVisible()
+  const count = await claims.count()
+  expect(count).toBeGreaterThan(20)
+  for (let at = 0; at < count; at++) {
+    const claim = claims.nth(at)
+    await claim.focus()
+    await page.keyboard.press('Enter')
+    await expect(claim).toHaveAttribute('aria-expanded', 'true')
+    const [panel, sentence] = [
+      (await source.boundingBox())!,
+      (await claim.boundingBox())!,
+    ]
+    const apart =
+      sentence.x + sentence.width <= panel.x ||
+      sentence.x >= panel.x + panel.width ||
+      sentence.y >= panel.y + panel.height ||
+      sentence.y + sentence.height <= panel.y
+    expect(apart, await claim.innerText()).toBe(true)
+  }
+})
+
 test('the first Tab offers to skip to the content', async ({ page }) => {
   await page.goto('/changes')
   await page.keyboard.press('Tab')
