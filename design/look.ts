@@ -216,11 +216,12 @@ async function look(folder: string, part: string) {
   for (const [width, height] of widths)
     for (const shot of shots.filter(({ name }) => name.includes(part))) {
       const phone = width < 500
+      // no reducedMotion here: with it Chromium draws a full-page picture with
+      // the narrow window's sizes in it
       const context = await browser.newContext({
         viewport: { width, height },
         isMobile: phone,
         hasTouch: phone,
-        reducedMotion: 'reduce',
       })
       const { session = 'closed' } = shot
       await context.route('http://127.0.0.1:8090/v1/**', async (route) => {
@@ -248,7 +249,7 @@ async function look(folder: string, part: string) {
         .getByText('Reading the travel guide')
         .first()
         .waitFor({ state: 'detached', timeout: 30_000 })
-      await page.waitForTimeout(700)
+      await page.waitForTimeout(900)
       if (shot.act) {
         await shot.act(page)
         await page.waitForTimeout(400)

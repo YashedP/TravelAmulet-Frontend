@@ -85,7 +85,10 @@
   }
   .ta-top,
   .ta-top nav {
-    column-gap: 8px;
+    column-gap: 10px;
+  }
+  .ta .ta-top nav a {
+    font-size: var(--ta-t-small);
   }
 }
 .ta-foot {
