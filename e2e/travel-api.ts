@@ -531,13 +531,11 @@ function changesOf(kind: string | undefined): ApiChange[] {
 
 /** The same edit, made a minute ago and searchable as fast. */
 function justNow(change: ApiChange): ApiChange {
-  const delay = Date.parse(change.searchable_at!) - Date.parse(change.edited_at)
   const at = Date.now() - 60_000
-  return {
-    ...change,
-    edited_at: new Date(at).toISOString(),
-    searchable_at: new Date(at + delay).toISOString(),
-  }
+  const moved = { ...change, edited_at: new Date(at).toISOString() }
+  if (!change.searchable_at) return moved
+  const delay = Date.parse(change.searchable_at) - Date.parse(change.edited_at)
+  return { ...moved, searchable_at: new Date(at + delay).toISOString() }
 }
 
 /** How often each `weather-…` place was read. A test uses a name of its own. */

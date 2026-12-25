@@ -2278,7 +2278,8 @@ seconds. What is older is a selection, and the page says so where it begins. `co
 `null` while there are no live edits. An article can be there more than once. The page opens
 with the newest one and how fast it was.
 
-This page and How it works ask each time, because both name the newest edit. How it works asks for one
+This page and How it works ask each time, because both tell the time and the delay of the newest edit; the
+home page tells only its day. When asking fails, this page uses the kept reply. How it works asks for one
 edit (`limit=1`) and waits at most one second. Its line is left out when there is no reply, or no edit
 from the last six hours.
 
