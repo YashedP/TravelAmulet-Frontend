@@ -2,14 +2,28 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { toast } from 'sonner'
 
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { frontendPaths } from '@/config/paths'
-import { isApiProblemError, problemFieldErrors } from '@/lib/api/problem'
+import { siteConfig } from '@/config/site'
+import {
+  hasProblemCode,
+  isApiProblemError,
+  problemFieldErrors,
+} from '@/lib/api/problem'
 import { useSessionQuery } from '@/lib/api/session'
 import {
+  keptAnswerOptions,
   removeTrip,
   renameTrip,
   restoreTrip,
@@ -17,71 +31,182 @@ import {
   tripsQueryKeys,
   tripsQueryOptions,
 } from '@/lib/api/travel'
-import type { ApiTripList, ApiTripSummary } from '@/lib/api/travel-types'
-import { fahrenheit, formatDay, monthLabel } from '@/lib/travel/format'
+import type {
+  ApiTrip,
+  ApiTripList,
+  ApiTripSummary,
+} from '@/lib/api/travel-types'
+import {
+  fahrenheit,
+  formatDay,
+  monthLabel,
+  shortName,
+} from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
 import { Answer } from './answer'
+import { CopyButton, LinkField, useCopyLink } from './copy-link'
 import { heat } from './heat'
 import { Notice } from './notice'
-import { QuestionScope } from './question-head'
+import { longFrom, QuestionScope } from './question-head'
 
 const nameMaxLength = 120
+/** How many trips the API keeps for one person. */
+const mostTrips = 100
+/** How long the API keeps an answer, so how long its link can work. */
+const answerKeptMs = 72 * 60 * 60_000
+
+/** What renaming and removing need of a trip, in the list or on its own page. */
+type NamedTrip = { id: string; name: string | null; question: string }
+
+const titleOf = ({ name, question }: NamedTrip) => name ?? question
 
 function useUserId() {
   return useSessionQuery().data?.user?.id
 }
 
-function useTripList(userId: string | undefined) {
+function useTripCache(userId: string | undefined) {
   const queryClient = useQueryClient()
-  const queryKey = tripsQueryKeys.list(userId ?? 'anonymous')
+  const list = tripsQueryKeys.list(userId ?? 'anonymous')
+  const one = (id: string) => tripsQueryKeys.trip(userId ?? 'anonymous', id)
   return {
     queryClient,
+    one,
     patch: (change: (items: ApiTripSummary[]) => ApiTripSummary[]) =>
       queryClient.setQueryData<ApiTripList>(
-        queryKey,
-        (list) => list && { ...list, items: change(list.items) },
+        list,
+        (data) => data && { ...data, items: change(data.items) },
       ),
-    refresh: () => queryClient.invalidateQueries({ queryKey }),
+    /** An answer on its way was asked before the change. */
+    settle: () => queryClient.cancelQueries({ queryKey: list, exact: true }),
+    refresh: () =>
+      queryClient.invalidateQueries({ queryKey: list, exact: true }),
   }
 }
 
-function useRemoveTrip(userId: string | undefined) {
-  const { queryClient, patch, refresh } = useTripList(userId)
-  const restore = useMutation({
-    mutationFn: (trip: ApiTripSummary) => restoreTrip(queryClient, trip.id),
-    onSuccess: refresh,
-    onError: () =>
-      toast.error(
-        'The trip was not put back. It can be undone for 10 minutes.',
-      ),
-  })
+/** Puts a trip back where it stood: the newest one is first. */
+function inPlace<Item extends { saved_at: string }>(items: Item[], item: Item) {
+  const at = items.findIndex(
+    (other) => Date.parse(other.saved_at) < Date.parse(item.saved_at),
+  )
+  return at < 0 ? [...items, item] : items.toSpliced(at, 0, item)
+}
+
+function useRemoveTrip(
+  userId: string | undefined,
+  onRemoved: (id: string) => void,
+) {
+  const { queryClient, one, patch, settle, refresh } = useTripCache(userId)
   return useMutation({
-    mutationFn: (trip: ApiTripSummary) => removeTrip(queryClient, trip.id),
-    onSuccess: (_, trip) => {
-      patch((items) => items.filter((item) => item.id !== trip.id))
+    mutationFn: (id: string) => removeTrip(queryClient, id),
+    onSuccess: async (_, id) => {
+      await settle()
+      onRemoved(id)
+      patch((items) => items.filter((item) => item.id !== id))
+      queryClient.removeQueries({ queryKey: one(id), exact: true })
       void refresh()
-      toast('Trip removed', {
-        action: { label: 'Undo', onClick: () => restore.mutate(trip) },
-      })
     },
     onError: () => toast.error('The trip was not removed. Try again.'),
   })
 }
 
+/**
+ * Stands where the trip stood until the visitor leaves, and has the focus: the
+ * button that was pressed is gone.
+ */
+function RemovedTrip({
+  trip,
+  userId,
+  onRestored,
+}: {
+  trip: NamedTrip
+  userId: string | undefined
+  onRestored: (trip: ApiTripSummary) => void
+}) {
+  const { queryClient, patch, settle, refresh } = useTripCache(userId)
+  const undo = useRef<HTMLButtonElement>(null)
+  const why = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => undo.current?.focus(), [])
+  const restore = useMutation({
+    mutationFn: () => restoreTrip(queryClient, trip.id),
+    onSuccess: async (back) => {
+      await settle()
+      patch((items) =>
+        inPlace(
+          items.filter((item) => item.id !== back.id),
+          back,
+        ),
+      )
+      onRestored(back)
+      void refresh()
+    },
+  })
+  const tooLate = hasProblemCode(restore.error, 'trip_not_found')
+  const full = hasProblemCode(restore.error, 'trip_limit_reached')
+  // Undo is gone then, and had the focus
+  useLayoutEffect(() => {
+    if (tooLate) why.current?.focus()
+  }, [tooLate])
+  const id = `removed-${trip.id}`
+  return (
+    <div className="ta-removed">
+      <p id={id}>{titleOf(trip)} was removed.</p>
+      {!tooLate && (
+        <button
+          ref={undo}
+          type="button"
+          className="ta-back"
+          aria-describedby={id}
+          aria-disabled={restore.isPending || undefined}
+          onClick={() => {
+            if (!restore.isPending) restore.mutate()
+          }}
+        >
+          Undo
+        </button>
+      )}
+      {restore.isError && (
+        <p ref={why} role="alert" tabIndex={-1}>
+          {tooLate
+            ? 'It can no longer be put back. That works for 10 minutes.'
+            : full
+              ? 'You have 100 saved trips, the most an account can hold. Remove one, then press Undo.'
+              : 'The trip was not put back. Try again.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function TripsPage() {
   const userId = useUserId()
   const trips = useQuery(tripsQueryOptions(userId))
-  const remove = useRemoveTrip(userId)
+  // for as long as the visitor stays
+  const [removed, setRemoved] = useState<ApiTripSummary[]>([])
+  const [restored, setRestored] = useState<string>()
   const items = trips.data?.items
+  const remove = useRemoveTrip(userId, (id) => {
+    const trip = items?.find((item) => item.id === id)
+    if (trip) setRemoved((list) => [...list, trip])
+  })
+  const kept = new Set(items?.map(({ id }) => id))
+  const gone = removed.filter(({ id }) => !kept.has(id))
+  const rows = gone.reduce(inPlace, items ?? [])
   return (
     <>
-      <h1 className="ta-question">Saved trips</h1>
+      <div className="ta-trips-top">
+        <h1 className="ta-question">Saved trips</h1>
+        {items && rows.length > 0 && (
+          <p>
+            {items.length} of {mostTrips}
+          </p>
+        )}
+      </div>
       {trips.isPending && <TripsLoading />}
       {trips.isError && !items && (
         <Notice
           alert
-          title="Your trips could not be loaded."
+          title="Your saved trips could not be loaded."
           action={
             <button
               type="button"
@@ -93,7 +218,7 @@ export function TripsPage() {
           }
         />
       )}
-      {items?.length === 0 && (
+      {items && rows.length === 0 && (
         <>
           <p className="ta-lead">
             You have no saved trips. Ask a question, then press Save trip.
@@ -105,16 +230,32 @@ export function TripsPage() {
           </p>
         </>
       )}
-      {items && items.length > 0 && (
+      {rows.length > 0 && (
         <ul className="ta-trips">
-          {items.map((trip) => (
-            <Trip
-              key={trip.id}
-              trip={trip}
-              userId={userId}
-              removing={remove.isPending}
-              onRemove={() => remove.mutate(trip)}
-            />
+          {rows.map((trip) => (
+            <li key={trip.id}>
+              {gone.includes(trip) ? (
+                <RemovedTrip
+                  trip={trip}
+                  userId={userId}
+                  onRestored={({ id }) => {
+                    setRemoved((list) => list.filter((item) => item.id !== id))
+                    setRestored(id)
+                  }}
+                />
+              ) : (
+                <Trip
+                  trip={trip}
+                  userId={userId}
+                  grab={restored === trip.id}
+                  removing={remove.isPending}
+                  onRemove={() => {
+                    setRestored(undefined)
+                    remove.mutate(trip.id)
+                  }}
+                />
+              )}
+            </li>
           ))}
         </ul>
       )}
@@ -122,43 +263,100 @@ export function TripsPage() {
   )
 }
 
-function Trip({
+/** Rename and Remove. The name is written in a form elsewhere on the page. */
+function TripButtons({
   trip,
-  userId,
+  renameRef,
   removing,
+  onRename,
   onRemove,
 }: {
-  trip: ApiTripSummary
-  userId: string | undefined
+  trip: NamedTrip
+  renameRef: Ref<HTMLButtonElement>
   removing: boolean
+  onRename: () => void
   onRemove: () => void
 }) {
+  const title = titleOf(trip)
+  return (
+    <>
+      <button
+        ref={renameRef}
+        type="button"
+        className="ta-back"
+        aria-label={`Rename: ${title}`}
+        onClick={onRename}
+      >
+        Rename
+      </button>
+      <button
+        type="button"
+        className="ta-back"
+        aria-label={`Remove: ${title}`}
+        aria-disabled={removing || undefined}
+        onClick={() => {
+          if (!removing) onRemove()
+        }}
+      >
+        Remove
+      </button>
+    </>
+  )
+}
+
+/** Whether the name is being changed. The focus returns to Rename. */
+function useNaming() {
   const [naming, setNaming] = useState(false)
-  const rename = useRef<HTMLButtonElement>(null)
+  const renameRef = useRef<HTMLButtonElement>(null)
   const closed = useRef(false)
   // the button is back in the page once this has rendered
   useLayoutEffect(() => {
     if (naming || !closed.current) return
     closed.current = false
-    rename.current?.focus()
+    renameRef.current?.focus()
   }, [naming])
-  const title = trip.name ?? trip.question
+  return {
+    naming,
+    renameRef,
+    open: () => setNaming(true),
+    close: () => {
+      setNaming(false)
+      closed.current = true
+    },
+  }
+}
+
+function Trip({
+  trip,
+  userId,
+  grab,
+  removing,
+  onRemove,
+}: {
+  trip: ApiTripSummary
+  userId: string | undefined
+  /** It was just put back, so the focus goes to it. */
+  grab: boolean
+  removing: boolean
+  onRemove: () => void
+}) {
+  const { naming, renameRef, open, close } = useNaming()
+  const link = useRef<HTMLAnchorElement>(null)
+  useLayoutEffect(() => {
+    if (grab) link.current?.focus()
+  }, [grab])
   return (
-    <li>
+    <>
       {naming ? (
-        <TripName
-          trip={trip}
-          userId={userId}
-          onClose={() => {
-            setNaming(false)
-            closed.current = true
-          }}
-        />
+        <TripName trip={trip} userId={userId} onClose={close} />
       ) : (
         <>
           <h2>
-            <SessionBoundaryLink href={frontendPaths.appTrip(trip.id)}>
-              {title}
+            <SessionBoundaryLink
+              ref={link}
+              href={frontendPaths.appTrip(trip.id)}
+            >
+              {titleOf(trip)}
             </SessionBoundaryLink>
           </h2>
           {trip.name && <p>{trip.question}</p>}
@@ -169,7 +367,7 @@ function Trip({
           const high = place.high_c === null ? null : fahrenheit(place.high_c)
           return (
             <li key={place.id}>
-              {place.name}
+              {shortName(place.name)}
               {high !== null && (
                 <span className="ta-high" data-heat={heat(high)}>
                   {high}°F
@@ -187,28 +385,17 @@ function Trip({
         </p>
         {!naming && (
           <p>
-            <button
-              ref={rename}
-              type="button"
-              className="ta-back"
-              aria-label={`Rename: ${title}`}
-              onClick={() => setNaming(true)}
-            >
-              Rename
-            </button>
-            <button
-              type="button"
-              className="ta-back"
-              aria-label={`Remove: ${title}`}
-              disabled={removing}
-              onClick={onRemove}
-            >
-              Remove
-            </button>
+            <TripButtons
+              trip={trip}
+              renameRef={renameRef}
+              removing={removing}
+              onRename={open}
+              onRemove={onRemove}
+            />
           </p>
         )}
       </div>
-    </li>
+    </>
   )
 }
 
@@ -218,21 +405,24 @@ function TripName({
   userId,
   onClose,
 }: {
-  trip: ApiTripSummary
+  trip: NamedTrip
   userId: string | undefined
   onClose: () => void
 }) {
-  const { queryClient, patch } = useTripList(userId)
+  const { queryClient, one, patch, settle } = useTripCache(userId)
   const [name, setName] = useState(trip.name ?? '')
   const save = useMutation({
     mutationFn: () => renameTrip(queryClient, trip.id, name.trim() || null),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      await settle()
       patch((items) =>
         items.map((item) => (item.id === saved.id ? saved : item)),
       )
-      void queryClient.invalidateQueries({
-        queryKey: tripsQueryKeys.trip(userId ?? 'anonymous', trip.id),
-      })
+      queryClient.setQueryData<ApiTrip>(
+        one(saved.id),
+        (data) => data && { ...data, name: saved.name },
+      )
+      void queryClient.invalidateQueries({ queryKey: tripsQueryKeys.all })
       onClose()
     },
   })
@@ -285,8 +475,39 @@ export function TripsLoading() {
 }
 
 export function TripPage({ id }: { id: string }) {
-  const trip = useQuery(tripQueryOptions(useUserId(), id))
+  const userId = useUserId()
+  const { queryClient, one } = useTripCache(userId)
+  // the page keeps what it needs to put the trip back
+  const [removed, setRemoved] = useState<ApiTrip>()
+  const [grab, setGrab] = useState(false)
+  const trip = useQuery({
+    ...tripQueryOptions(userId, id),
+    enabled: Boolean(userId) && !removed,
+  })
+  const remove = useRemoveTrip(userId, () => setRemoved(trip.data))
   const [note, say] = useState('')
+  const title = trip.data && (trip.data.name ?? trip.data.answer.question)
+  useEffect(() => {
+    if (title) document.title = `${title} | ${siteConfig.name}`
+  }, [title])
+  if (removed) {
+    const { name, answer } = removed
+    return (
+      <>
+        <BackToTrips />
+        <h1 className="ta-question">Trip removed</h1>
+        <RemovedTrip
+          trip={{ id, name, question: answer.question }}
+          userId={userId}
+          onRestored={() => {
+            queryClient.setQueryData(one(id), removed)
+            setGrab(true)
+            setRemoved(undefined)
+          }}
+        />
+      </>
+    )
+  }
   if (trip.isPending) return <TripsLoading />
   if (!trip.data) {
     const missing =
@@ -318,20 +539,130 @@ export function TripPage({ id }: { id: string }) {
       </>
     )
   }
-  const { name, saved_at: savedAt, answer } = trip.data
+  const { answer } = trip.data
   return (
     <>
-      <p className="ta-crumb">
-        <Link href={frontendPaths.appTrips}>Saved trips</Link>
-        {name && `, ${name}`}, saved {formatDay(savedAt)}. This is the answer as
-        it was that day.
-      </p>
       <p className="sr-only" role="status">
         {note}
       </p>
       <QuestionScope of={answer.id}>
-        <Answer view={{ stage: 'done', answer }} say={say} saved />
+        <Answer
+          view={{ stage: 'done', answer }}
+          say={say}
+          head={(question, widest) => (
+            <TripHead
+              trip={trip.data}
+              userId={userId}
+              widest={widest}
+              grab={grab}
+              say={say}
+              removing={remove.isPending}
+              onRemove={() => {
+                setGrab(false)
+                remove.mutate(id)
+              }}
+            >
+              {question}
+            </TripHead>
+          )}
+        />
       </QuestionScope>
     </>
   )
+}
+
+function BackToTrips() {
+  return (
+    <p className="ta-way-back">
+      <Link href={frontendPaths.appTrips}>Saved trips</Link>
+    </p>
+  )
+}
+
+/** The visitor's own name for the trip, with the question under it. */
+function TripHead({
+  trip,
+  userId,
+  widest,
+  grab,
+  say,
+  removing,
+  onRemove,
+  children: question,
+}: {
+  trip: ApiTrip
+  userId: string | undefined
+  /** The question with the longest month name in it. */
+  widest: string | undefined
+  /** It was just put back, so the focus goes to it. */
+  grab: boolean
+  say: (note: string) => void
+  removing: boolean
+  onRemove: () => void
+  children: ReactNode
+}) {
+  const { id, name, saved_at: savedAt, answer } = trip
+  const { naming, renameRef, open, close } = useNaming()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (grab) heading.current?.focus()
+  }, [grab])
+  const link = useCopyLink(useStillKept(answer), say)
+  const named = { id, name, question: answer.question }
+  return (
+    <>
+      <BackToTrips />
+      {naming ? (
+        <>
+          <h1 className="sr-only">{titleOf(named)}</h1>
+          <TripName trip={named} userId={userId} onClose={close} />
+        </>
+      ) : (
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="ta-question"
+          data-long={titleOf(named).length > longFrom || undefined}
+          data-widest={name ? undefined : widest}
+        >
+          <span>{name ?? question}</span>
+        </h1>
+      )}
+      {(name || naming) && (
+        <p className="ta-trip-question" data-widest={widest}>
+          <span>{question}</span>
+        </p>
+      )}
+      <p className="ta-trip-saved">
+        Saved {formatDay(savedAt)}. This is the answer as it was that day.
+      </p>
+      <div className="ta-question-foot">
+        {!naming && (
+          <TripButtons
+            trip={named}
+            renameRef={renameRef}
+            removing={removing}
+            onRename={open}
+            onRemove={onRemove}
+          />
+        )}
+        {link.copy && <CopyButton {...link} />}
+        {link.until && <span className="ta-age">{link.until}</span>}
+        {link.address && <LinkField address={link.address} />}
+      </div>
+    </>
+  )
+}
+
+/**
+ * The answer a trip was made from, while the API still has it: only then its
+ * link works for somebody else. An old one is not asked for.
+ */
+function useStillKept({ id, created_at: createdAt }: ApiTrip['answer']) {
+  const [now] = useState(() => Date.now())
+  return useQuery({
+    ...keptAnswerOptions(id),
+    enabled: now - Date.parse(createdAt) < answerKeptMs,
+    retry: false,
+  }).data?.answer
 }

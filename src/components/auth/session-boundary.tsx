@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { useSaving } from '@/components/auth/saving'
@@ -12,6 +12,7 @@ import { frontendPaths } from '@/config/paths'
 import { useSessionQuery } from '@/lib/api/session'
 import type { SessionResponse } from '@/lib/api/types'
 import {
+  authForTrips,
   authSuccessPath,
   clearRecentAuthDestination,
   noteAnswerToSave,
@@ -34,9 +35,11 @@ export function SessionBoundary({
   const router = useRouter()
   const sessionQuery = useSessionQuery()
   const saving = useSaving()
+  // a trip's own page is one of the saved trips
+  const trips = usePathname().startsWith(frontendPaths.appTrips)
   const session = sessionQuery.data
   const redirectPath = session
-    ? sessionBoundaryRedirect(mode, session, saving)
+    ? sessionBoundaryRedirect(mode, session, { saving, trips })
     : null
   const signedIn = Boolean(
     session?.authenticated && !session.requires_onboarding,
@@ -79,8 +82,12 @@ export function SessionBoundary({
       )
     return (
       <RouteError
-        title="Session check failed"
-        description="Your session could not be checked. Please try again."
+        title={
+          trips
+            ? 'Your saved trips could not be loaded'
+            : 'Your account could not be loaded'
+        }
+        description="Our server did not answer. It is usually back within a minute."
         retry={() => {
           void sessionQuery.refetch()
         }}
@@ -94,8 +101,15 @@ export function SessionBoundary({
 export function sessionBoundaryRedirect(
   mode: SessionBoundaryMode,
   session: SessionResponse,
-  /** The answer somebody is signing in to save. */
-  saving?: string,
+  {
+    saving,
+    trips = false,
+  }: {
+    /** The answer somebody is signing in to save. */
+    saving?: string
+    /** The page is one of the saved trips. */
+    trips?: boolean
+  } = {},
 ) {
   if (mode === 'guest') {
     if (!session.authenticated) {
@@ -114,7 +128,7 @@ export function sessionBoundaryRedirect(
   }
 
   if (!session.authenticated) {
-    return frontendPaths.auth
+    return trips ? authForTrips() : frontendPaths.auth
   }
 
   return session.requires_onboarding ? frontendPaths.authOnboarding : null

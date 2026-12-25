@@ -104,7 +104,7 @@ test('treats a rejected refresh as signed out', async ({
 
   await page.goto('/app/trips')
 
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth(\?for=trips)?$/)
   expect(refreshes.calls).toBe(1)
 })
 
@@ -138,8 +138,10 @@ test('treats a rate-limited refresh as signed out when the session has ended', a
 
   await page.goto('/app/trips')
 
-  await expect(page).toHaveURL(/\/auth$/)
-  await expect(page.getByText('Session check failed')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/auth(\?for=trips)?$/)
+  await expect(
+    page.getByText('Your saved trips could not be loaded'),
+  ).toHaveCount(0)
   expect(refreshes.calls).toBe(1)
   expect(sessionReads).toBeLessThanOrEqual(3)
 })
@@ -159,7 +161,9 @@ test('keeps the user signed in when a refresh fails transiently', async ({
 
   await page.goto('/app/trips')
 
-  await expect(page.getByText('Session check failed')).toBeVisible()
+  await expect(
+    page.getByText('Your saved trips could not be loaded'),
+  ).toBeVisible()
   await expect(page).toHaveURL(/\/app\/trips$/)
   expect(refreshes.calls).toBe(1)
 })
@@ -185,7 +189,7 @@ test('signs out when a refresh is rejected on an ordinary request', async ({
 
   await page.goto('/app/settings?tab=sessions')
 
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth(\?for=trips)?$/)
   expect(refreshes.calls).toBe(1)
 })
 
@@ -306,7 +310,7 @@ test('signs out without a refresh or error toast when the logout response is los
   await page.goto('/app/settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
 
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth(\?for=trips)?$/)
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   expect(refreshes.calls).toBe(0)
 })

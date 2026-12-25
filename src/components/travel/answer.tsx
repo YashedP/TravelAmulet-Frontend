@@ -26,15 +26,15 @@ export function Answer({
   view,
   again,
   say,
-  saved = false,
+  head,
 }: {
   view: AnswerView
   /** Asks the question again, when its answer was cut off. */
   again?: () => void
   /** Tells a screen reader that another month is shown; empty for the asked one. */
   say: (note: string) => void
-  /** Opened from saved trips: it is kept already. */
-  saved?: boolean
+  /** A saved trip has a heading of its own around the question. */
+  head?: (question: ReactNode, widest: string | undefined) => ReactNode
 }) {
   const { answer, stage } = view
   // a model wrote, but too little of it held to show any
@@ -70,45 +70,51 @@ export function Answer({
     )
   }
 
+  const widest =
+    written && askedName && answer.phrases.length > 0
+      ? answer.phrases
+          .map(({ text }) => text.replace(askedName, 'September'))
+          .join('')
+      : undefined
+  const question =
+    written && answer.phrases.length > 0
+      ? answer.phrases.map(({ text, need_id: id }, index) =>
+          id ? (
+            <a
+              key={index}
+              href={`#need-${id}`}
+              className="ta-phrase"
+              aria-current={need === id ? 'true' : undefined}
+              onClick={(event) => {
+                event.preventDefault()
+                setNeed(need === id ? null : id)
+              }}
+            >
+              {now(text)}
+            </a>
+          ) : (
+            <span key={index}>{text}</span>
+          ),
+        )
+      : answer.question
+
   return (
     <>
-      <QuestionHead
-        question={answer.question}
-        failed={stage === 'cut-off'}
-        again={again}
-        // a saved trip is no link that somebody else can open
-        answer={saved ? null : stage === 'done' ? answer : undefined}
-        savable={written && !saved && stage !== 'cut-off'}
-        say={say}
-        widest={
-          written && askedName && answer.phrases.length > 0
-            ? answer.phrases
-                .map(({ text }) => text.replace(askedName, 'September'))
-                .join('')
-            : undefined
-        }
-      >
-        {written && answer.phrases.length > 0
-          ? answer.phrases.map(({ text, need_id: id }, index) =>
-              id ? (
-                <a
-                  key={index}
-                  href={`#need-${id}`}
-                  className="ta-phrase"
-                  aria-current={need === id ? 'true' : undefined}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    setNeed(need === id ? null : id)
-                  }}
-                >
-                  {now(text)}
-                </a>
-              ) : (
-                <span key={index}>{text}</span>
-              ),
-            )
-          : answer.question}
-      </QuestionHead>
+      {head ? (
+        head(question, widest)
+      ) : (
+        <QuestionHead
+          question={answer.question}
+          failed={stage === 'cut-off'}
+          again={again}
+          answer={stage === 'done' ? answer : undefined}
+          savable={written && stage !== 'cut-off'}
+          say={say}
+          widest={widest}
+        >
+          {question}
+        </QuestionHead>
+      )}
       {stage === 'cut-off' && (
         <Notice
           alert

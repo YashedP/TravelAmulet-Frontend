@@ -67,7 +67,10 @@ export async function mockTrips(page: Page, start = apiTrips()) {
     if (method === 'POST' && action === 'restore') {
       const back = removed.get(id!)
       if (!back) return problem(404, 'trip_not_found')
-      trips = [back, ...trips]
+      removed.delete(back.id)
+      trips = [back, ...trips].toSorted((a, b) =>
+        b.saved_at.localeCompare(a.saved_at),
+      )
       return reply(200, back)
     }
     if (!trip) return problem(404, 'trip_not_found')

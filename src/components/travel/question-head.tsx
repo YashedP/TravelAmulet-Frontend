@@ -19,7 +19,7 @@ import { CopyButton, LinkField, useCopyLink } from './copy-link'
 import { SaveButton, SavedLink, useSaveTrip } from './save-trip'
 
 /** From here on a question is set smaller, and folded after three lines. */
-const longFrom = 90
+export const longFrom = 90
 
 const DraftContext = createContext<{
   /** The words in the open box; null while it is closed. */
@@ -71,8 +71,8 @@ export function QuestionHead({
   failed?: boolean
   /** Asks the same words again; without it they keep the answer they have. */
   again?: () => void
-  /** The finished answer, whose link can be copied; null where it has none. */
-  answer?: ApiAnswer | null
+  /** The finished answer, whose link can be copied. */
+  answer?: ApiAnswer
   /** The page has a place for Save. Only a written answer can be kept. */
   savable?: boolean
   /** Tells a screen reader that the link was copied, or the trip saved. */
@@ -81,8 +81,8 @@ export function QuestionHead({
   const { draft, setDraft } = use(DraftContext)
   const opener = useRef<HTMLButtonElement>(null)
   const closed = useRef(false)
-  const link = useCopyLink(answer ?? undefined, say)
-  const save = useSaveTrip(answer ?? undefined, savable, say)
+  const link = useCopyLink(answer, say)
+  const save = useSaveTrip(answer, savable, say)
   const open = failed || draft !== null
   const close = () => {
     closed.current = true
@@ -125,7 +125,7 @@ export function QuestionHead({
           >
             Change question
           </button>
-          {answer !== null && <CopyButton {...link} />}
+          <CopyButton {...link} />
           {savable && (
             <SaveButton
               {...save}
@@ -138,25 +138,23 @@ export function QuestionHead({
         </>
       }
       note={
-        answer !== null && (
-          <>
-            {/* one line, whatever it says, so nothing below it moves */}
-            <span className="ta-age">
-              {link.until ??
-                (save.state === 'saved' ? (
-                  <SavedLink />
-                ) : (
-                  answer && formatAnswered(answer.created_at)
-                ))}
+        <>
+          {/* one line, whatever it says, so nothing below it moves */}
+          <span className="ta-age">
+            {link.until ??
+              (save.state === 'saved' ? (
+                <SavedLink />
+              ) : (
+                answer && formatAnswered(answer.created_at)
+              ))}
+          </span>
+          {save.refusal && (
+            <span className="ta-refused" role="alert">
+              {save.refusal} {save.full && <SavedLink />}
             </span>
-            {save.refusal && (
-              <span className="ta-refused" role="alert">
-                {save.refusal} {save.full && <SavedLink />}
-              </span>
-            )}
-            {link.address && <LinkField address={link.address} />}
-          </>
-        )
+          )}
+          {link.address && <LinkField address={link.address} />}
+        </>
       }
     >
       {children}

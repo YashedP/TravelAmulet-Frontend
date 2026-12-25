@@ -22,7 +22,7 @@ import {
   guestSession,
 } from '../e2e/authenticated-app.fixture'
 import { longQuestion } from '../e2e/travel-api'
-import { apiTrips } from '../src/fixtures/travel/api-example'
+import { apiTrip, apiTrips } from '../src/fixtures/travel/api-example'
 import type { ApiTripSummary } from '../src/lib/api/travel-types'
 
 const origin = 'http://127.0.0.1:3100'
@@ -177,6 +177,15 @@ const shots: Shot[] = [
   },
   { name: 'trips', path: '/app/trips', session: 'in' },
   { name: 'trip', path: '/app/trips/trip-japan', session: 'in' },
+  { name: 'trip-named', path: '/app/trips/trip-climbing', session: 'in' },
+  {
+    name: 'trips-removed',
+    path: '/app/trips',
+    session: 'in',
+    act: press(/^Remove/),
+  },
+  { name: 'trips-signed-out', path: '/app/trips', session: 'open' },
+  { name: 'trips-session-failed', path: '/app/trips', session: 'failed' },
   { name: 'account', path: '/app/settings', group: 'account', session: 'in' },
   ...['security', 'sessions', 'api-credentials'].map(
     (tab): Shot => ({
@@ -345,6 +354,12 @@ async function reply(
   }
   if (path === '/v1/trips' && request.method() === 'GET')
     return send({ items: trips, next_cursor: null })
+  const trip = apiTrip(path.replace('/v1/trips/', ''))
+  if (trip && request.method() === 'GET')
+    return send({
+      ...trip,
+      name: trips.find(({ id }) => id === trip.id)?.name ?? null,
+    })
   if (path.startsWith('/v1/answers') || request.method() === 'GET')
     return (await fulfillAPIRequest(route)) || route.abort('failed')
   if (request.method() === 'OPTIONS') return send(undefined, 204)
@@ -361,6 +376,8 @@ async function reply(
     trips.unshift({ ...trips[0]!, id: 'trip-new', answer_id })
     return send(trips[0], 201)
   }
+  if (request.method() === 'DELETE' && path.startsWith('/v1/trips/'))
+    trips.splice(0, 1)
   return send(undefined, 204)
 }
 
@@ -386,7 +403,8 @@ async function look(folder: string, some: string) {
         hasTouch: phone,
         permissions: ['clipboard-write'],
       })
-      const trips = apiTrips()
+      const [climbing, ...others] = apiTrips()
+      const trips = [{ ...climbing!, name: 'Climbing with Sam' }, ...others]
       await context.route('http://127.0.0.1:8090/v1/**', (route) =>
         reply(route, shot, trips),
       )

@@ -577,15 +577,15 @@
 }
 /* The question names the month being looked at. It has room for the longest
    name, so another month never moves what is below it. */
-.ta-question[data-widest] {
+:is(.ta-question, .ta-trip-question)[data-widest] {
   display: grid;
 }
-.ta-question[data-widest]::after {
+:is(.ta-question, .ta-trip-question)[data-widest]::after {
   content: attr(data-widest);
   visibility: hidden;
 }
-.ta-question[data-widest] > span,
-.ta-question[data-widest]::after {
+:is(.ta-question, .ta-trip-question)[data-widest] > span,
+:is(.ta-question, .ta-trip-question)[data-widest]::after {
   grid-area: 1 / 1;
 }
 /* a long one is smaller, and three lines of it are enough to know it again */
@@ -1420,6 +1420,34 @@
 }
 
 /* saved trips */
+.ta-trips-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ta-s-24);
+}
+/* where a trip stood, until the visitor leaves */
+.ta-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ta-s-16);
+  overflow-wrap: anywhere;
+}
+/* the card has less room below its last row than above its first */
+.ta-trips .ta-removed {
+  margin-top: calc(-1 * var(--ta-s-8));
+}
+/* the question a named trip answers */
+.ta-trip-question {
+  max-width: var(--ta-most);
+  margin-top: var(--ta-s-8);
+  font-size: var(--ta-t-lead);
+}
+.ta-trip-saved {
+  margin-top: var(--ta-s-8);
+}
 .ta-trips {
   display: grid;
   gap: var(--ta-s-16);

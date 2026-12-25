@@ -12,6 +12,11 @@ export function authPath(path: string, saving: string | undefined) {
   return saving ? `${path}?${new URLSearchParams({ save: saving })}` : path
 }
 
+/** Sign-in for somebody who wanted to see their trips. It says so in its title. */
+export function authForTrips(path: string = frontendPaths.auth) {
+  return `${path}?for=trips`
+}
+
 /** Where somebody who is signed in goes: back to the answer they came to save. */
 const signedInPath = (saving: string | undefined) =>
   saving ? travelPaths.answer(saving) : frontendPaths.appTrips
