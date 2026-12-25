@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   useEffect,
   useRef,
@@ -24,7 +24,7 @@ import {
   stepsAbove,
 } from '@/lib/travel/format'
 import { quoteRange } from '@/lib/travel/passage'
-import { travelPaths } from '@/lib/travel/routes'
+import { paramMonth, travelPaths } from '@/lib/travel/routes'
 
 import { AdvisoryLine } from './advisory'
 import { ClimateSource } from './climate'
@@ -45,17 +45,19 @@ export function PlacePage({
   page: { place, breadcrumb, passages, cites, question },
   sentence,
   answerId,
-  asked,
 }: {
   page: ApiPlacePage
   /** What the place is, in the guide's own first sentence. */
   sentence?: string
   /** The answer the visitor came from. */
   answerId?: string
-  /** The month they were looking at, 0 is January. */
-  asked: number | null
 }) {
-  const [month, setMonth] = useState(asked)
+  // The address holds the month, so a reload, Back and a link somebody sends
+  // all start with it. The router follows an address later than a finger that
+  // presses again, so the page counts for itself.
+  const [month, setMonth] = useState(paramMonth(useSearchParams().get('month')))
+  // whoever pressed "Look again" is led to what has come
+  const [looked, setLooked] = useState(false)
   const from = (at: number | null) => ({
     answer: answerId,
     month: at === null ? null : at + 1,
@@ -90,20 +92,20 @@ export function PlacePage({
           month={month}
           setMonth={(chosen) => {
             setMonth(chosen)
-            // a reload, and a link somebody sends, show the same month
             window.history.replaceState(
               null,
               '',
               travelPaths.place(place.id, from(chosen)),
             )
           }}
+          arrived={looked}
         />
       ) : place.climate_status === 'no_location' ? (
         <Notice title="No climate for this area.">
           It is too large for one set of numbers. Its towns have their own.
         </Notice>
       ) : (
-        <NoWeatherYet />
+        <NoWeatherYet onLook={() => setLooked(true)} />
       )}
       <section className="ta-says">
         <h2 className="ta-h">What the guide says</h2>
@@ -175,7 +177,7 @@ function Above({
 }
 
 /** This visit made the API ask for the weather, so a minute later it is there. */
-function NoWeatherYet() {
+function NoWeatherYet({ onLook }: { onLook: () => void }) {
   const router = useRouter()
   const [looking, look] = useTransition()
   const [again, setAgain] = useState(false)
@@ -186,9 +188,12 @@ function NoWeatherYet() {
         <button
           type="button"
           className="ta-back"
-          disabled={looking}
+          // not `disabled`: that would take the focus away
+          aria-disabled={looking}
           onClick={() => {
+            if (looking) return
             setAgain(true)
+            onLook()
             look(() => router.refresh())
           }}
         >
@@ -234,9 +239,12 @@ function ClimateChart({
   spot,
   month,
   setMonth,
+  arrived,
 }: MonthControl & {
   climate: ApiClimate
   spot: string | undefined
+  /** It came after "Look again", whose button is gone, so it takes the focus. */
+  arrived: boolean
 }) {
   const highs = climate.months.map((weather) => fahrenheit(weather.high_c))
   const lows = climate.months.map((weather) => fahrenheit(weather.low_c))
@@ -246,10 +254,14 @@ function ClimateChart({
   const y = (value: number) =>
     plot.top + ((middle + half - value) / (half * 2)) * (plot.bottom - plot.top)
   const facts = climateFacts(climate)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (arrived) heading.current?.focus()
+  }, [arrived])
   return (
     <figure className="ta-chart">
       <figcaption>
-        <h2 className="ta-h">
+        <h2 className="ta-h" ref={heading} tabIndex={arrived ? -1 : undefined}>
           Usual high and low{spot && ` at ${spot}`},{'\u00a0'}°F
         </h2>
         {facts.length > 0 && (

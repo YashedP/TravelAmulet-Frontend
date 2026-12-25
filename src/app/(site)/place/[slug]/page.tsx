@@ -8,7 +8,7 @@ import { getPlacePage } from '@/lib/api/travel-server'
 import { buildPageMetadata } from '@/lib/metadata'
 import { shortName } from '@/lib/travel/format'
 import { firstSentence, introduction, shorten } from '@/lib/travel/passage'
-import { paramMonth, paramText } from '@/lib/travel/routes'
+import { paramText } from '@/lib/travel/routes'
 
 type Props = PageProps<'/place/[slug]'>
 
@@ -19,7 +19,6 @@ async function read({ params, searchParams }: Props) {
   return {
     page: await getPlacePage(slug, answerId),
     answerId,
-    month: paramMonth(query.month),
   }
 }
 
@@ -38,7 +37,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 // No loading.tsx here: it would send 200 before we know that the place exists.
 export default async function PlaceRoute(props: Props) {
-  const { page, answerId, month } = await read(props)
+  const { page, answerId } = await read(props)
   if (!page) notFound()
   const first = introduction(shortName(page.place.name), page.passages)
   return (
@@ -46,7 +45,6 @@ export default async function PlaceRoute(props: Props) {
       page={page}
       sentence={first && firstSentence(first)}
       answerId={answerId}
-      asked={month}
     />
   )
 }

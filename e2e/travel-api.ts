@@ -498,6 +498,9 @@ function example(): ApiExampleAnswer | undefined {
   return { ...answer, id: 'ans_climbing', generated_at: answer.created_at }
 }
 
+/** How often each `weather-…` place was read. A test uses a name of its own. */
+const weatherReads = new Map<string, number>()
+
 function read(url: URL): unknown {
   const [, , kind, id] = url.pathname.split('/')
   if (kind === 'changes') {
@@ -538,9 +541,42 @@ function read(url: URL): unknown {
       },
     }
   }
-  if (id === 'no-weather') {
-    // nobody has read its weather yet
+  if (id === 'below-another') {
+    // a step above it has a page
     const page = apiPlacePage('tromso')
+    return {
+      ...page,
+      place: { ...page.place, id },
+      breadcrumb: [
+        { id: 'el-salvador', name: 'El Salvador' },
+        { id, name: 'Tromsø' },
+      ],
+    }
+  }
+  if (id === 'level-4') {
+    const page = apiPlacePage('tromso')
+    return {
+      ...page,
+      place: {
+        ...page.place,
+        id,
+        advisory: {
+          ...page.place.advisory,
+          level: 4,
+          label: 'DO NOT TRAVEL',
+          reason: 'armed conflict',
+        },
+      },
+    }
+  }
+  if (id === 'no-weather' || id.startsWith('weather-')) {
+    // Nobody has read its weather yet. A page asks twice when there is none,
+    // and `weather-…` has it from the third time on.
+    const page = apiPlacePage('tromso')
+    const reads = (weatherReads.get(id) ?? 0) + 1
+    weatherReads.set(id, reads)
+    if (id !== 'no-weather' && reads > 2)
+      return { ...page, place: { ...page.place, id } }
     return {
       ...page,
       place: {

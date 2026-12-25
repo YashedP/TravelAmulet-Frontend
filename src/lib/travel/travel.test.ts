@@ -237,6 +237,12 @@ test('a place says what it is in one sentence', () => {
       'Nevis lies south of St. Kitts, near the U.S. Virgin Islands. It is small.',
     ),
   ).toBe('Nevis lies south of St. Kitts, near the U.S. Virgin Islands.')
+  expect(firstSentence('Sts. Peter and Paul is a town. It is small.')).toBe(
+    'Sts. Peter and Paul is a town.',
+  )
+  expect(firstSentence('It is a park in the U.S. The valley is big.')).toBe(
+    'It is a park in the U.S.',
+  )
   const long = firstSentence(`Oslo is ${'very '.repeat(80)}calm.`)
   expect(long.length).toBeLessThanOrEqual(281)
   expect(long).toEndWith('very…')

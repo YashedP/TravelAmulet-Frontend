@@ -61,19 +61,24 @@ export function introduction(
   )
 }
 
+/** How a next sentence starts, after initials that end one: `in the U.S. The`. */
+const opener = /^(?:The|It|Its|This|These|There|In)\s/
+
 /** A full stop after one of these ends a short form, not a sentence. */
 const shortForm =
-  /(?:^|[\s(])(?:St|Mt|Dr|Mr|Mrs|Ft|vs|ca?|approx|e\.g|i\.e|[A-Z]|(?:[A-Z]\.)+[A-Z])\.\s*$/
+  /(?:^|[\s(])(?:Sts?|Mt|Dr|Mr|Mrs|Ft|vs|ca?|approx|e\.g|i\.e|[A-Z]|(?:[A-Z]\.)+[A-Z])\.\s*$/
 
 /** The first sentence of a paragraph. A very long one is cut at a word. */
 export function firstSentence(text: string) {
   if (typeof Intl.Segmenter !== 'function') return shorten(text, 200)
   let sentence = ''
+  let open = false
   for (const { segment } of new Intl.Segmenter('en', {
     granularity: 'sentence',
   }).segment(text)) {
+    if (sentence && (!open || opener.test(segment))) break
     sentence += segment
-    if (!shortForm.test(sentence)) break
+    open = shortForm.test(sentence)
   }
   return shorten(sentence.trim(), 280)
 }

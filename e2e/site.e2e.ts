@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import type { Page } from '@playwright/test'
 
 import { allAnswers, getAnswer } from '../src/fixtures/travel'
@@ -1426,12 +1428,56 @@ test('a place opens with what it is, and its month and answer stay in the addres
   await expect(page.getByText('March:')).toBeVisible()
 })
 
+test('Back to a place shows the month that was chosen there', async ({
+  page,
+}) => {
+  await page.goto('/place/below-another?answer=ans_surf&month=7')
+  await page.getByRole('button', { name: 'Next month' }).click()
+  const above = page
+    .getByRole('navigation', { name: 'Where this is' })
+    .getByRole('link', { name: 'El Salvador' })
+  await expect(above).toHaveAttribute(
+    'href',
+    '/place/el-salvador?answer=ans_surf&month=8',
+  )
+  await above.click()
+  await expect(h1(page)).toHaveText('El Salvador')
+  await expect(page.locator('figure output')).toHaveText('August')
+  await page.goBack()
+  await expect(h1(page)).not.toHaveText('El Salvador')
+  await expect(page.locator('figure output')).toHaveText('August')
+})
+
+test('an advisory is short on a phone, and in full from level 3 on @phone', async ({
+  page,
+}, testInfo) => {
+  const phone = isPhone(testInfo)
+  const shown = page.locator('.ta-advisory').filter({ visible: true })
+  await page.goto('/place/tromso')
+  await expect(shown).toHaveText(
+    phone
+      ? /^US advisory: level 1, \w+ \d+, \d{4}$/
+      : /^US State Department Level 1: Exercise normal precautions, issued /,
+  )
+  await page.goto('/place/level-4')
+  await expect(shown).toHaveText(
+    /^US State Department Level 4: Do not travel, for armed conflict, issued /,
+  )
+})
+
 test('a place without weather looks again when asked', async ({ page }) => {
   await page.goto('/place/no-weather')
   const status = page.locator('.ta-notice [role="status"]')
   await expect(status).toHaveText(/^We asked for it just now/)
   await page.getByRole('button', { name: 'Look again' }).click()
   await expect(status).toHaveText('Still nothing. Look again in a minute.')
+  await expect(page.getByRole('button', { name: 'Look again' })).toBeFocused()
+  // once it has come, the chart takes the place and the focus of the button
+  await page.goto(`/place/weather-${randomUUID()}`)
+  await page.getByRole('button', { name: 'Look again' }).click()
+  await expect(
+    page.getByRole('heading', { name: /^Usual high and low/ }),
+  ).toBeFocused()
 })
 
 test('every page fits every width', async ({ page }) => {
