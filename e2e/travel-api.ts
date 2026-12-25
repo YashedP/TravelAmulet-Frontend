@@ -21,6 +21,7 @@ import {
   apiSearchOnly,
 } from '../src/fixtures/travel/api-example'
 import liveSearch from '../src/fixtures/travel/live-search.json'
+import { applyAnswerEvent, type AnswerView } from '../src/lib/api/travel'
 import type {
   ApiAnswer,
   ApiAnswerEvent,
@@ -258,6 +259,18 @@ const scenarios: Record<string, () => Step[]> = {
   ],
 }
 
+/** What the API would keep: every scenario that ends, put together again. */
+const keptScenarios = new Map(
+  Object.values(scenarios).flatMap((steps) => {
+    let view: AnswerView | undefined
+    for (const step of steps()) {
+      if (typeof step === 'string') return []
+      view = applyAnswerEvent(view, step)
+    }
+    return view?.stage === 'done' ? [[view.answer.id, view.answer]] : []
+  }),
+)
+
 const problem = (
   response: ServerResponse,
   status: number,
@@ -371,7 +384,10 @@ function read(url: URL): unknown {
   }
   if (kind === 'answers' && id === 'example') return example()
   if (kind === 'answers')
-    return allAnswers.map(apiAnswer).find((answer) => answer.id === id)
+    return (
+      allAnswers.map(apiAnswer).find((answer) => answer.id === id) ??
+      keptScenarios.get(id ?? '')
+    )
   if (kind !== 'places' || !id) return undefined
   if (id === 'featured') return { places: apiFeatured() }
   if (id === 'too-large') {

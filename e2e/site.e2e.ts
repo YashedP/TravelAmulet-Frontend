@@ -490,20 +490,92 @@ test('leaving stops the question, and coming back asks it again', async ({
   await expect(page.getByText('Ton Sai fits best.')).toBeVisible()
 })
 
-test('an answer given before says so, and one that is gone is asked again', async ({
+test('an answer says when it was given, and one that is gone asks nothing by itself @phone', async ({
   page,
   allowResponseStatuses,
 }) => {
   allowResponseStatuses(404)
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
   await page.goto(ask('answered before'))
-  await expect(page.getByText(/^Answered at .*same question$/)).toBeVisible()
+  await expect(page.getByText(/^Answered December 23 at /)).toBeVisible()
+  expect(asked).toBe(1)
+
   await page.goto(`${ask(question)}&id=ans_old`)
+  await expect(h1(page)).toHaveText('This answer is no longer kept')
+  await expect(page.getByLabel('Where do you want to go?')).toHaveValue(
+    question,
+  )
+  await page.waitForTimeout(300)
+  expect(asked).toBe(1)
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(page.getByText('Not checked:')).toBeVisible()
   await expect(page).toHaveURL(/&id=ans_climbing$/)
+  expect(asked).toBe(2)
+
   await page.goto('/answer?id=ans_old')
   await expect(h1(page)).toHaveText('This answer is no longer kept')
   await page.goto('/answer')
   await expect(h1(page)).toHaveText('Ask a question first')
+})
+
+test('a copied link opens the same answer for somebody else @phone', async ({
+  page,
+  browser,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(ask('model away'))
+  const places = page.locator('.ta-matches h2')
+  await expect(places).toHaveCount(5)
+  const names = await places.allTextContents()
+  const heading = () => page.locator('.ta-question-foot').boundingBox()
+  const list = () => page.locator('.ta-matches').boundingBox()
+  const before = [await heading(), await list()]
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+  await expect(
+    page.locator('main').getByText(/^It works until December 2\d\.$/),
+  ).toBeVisible()
+  await expect(page.locator('p[role="status"]')).toHaveText(
+    /^Link copied\. It works until December 2\d\.$/,
+  )
+  expect([await heading(), await list()]).toEqual(before)
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible({
+    timeout: 6000,
+  })
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  const other = await browser.newContext()
+  const theirs = await other.newPage()
+  let asked = 0
+  theirs.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  await theirs.goto(copied)
+  await expect(theirs.locator('.ta-matches h2')).toHaveText(names)
+  expect(asked).toBe(0)
+  await other.close()
+})
+
+test('a browser that will not copy shows the address, selected', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto(kept('climbing'))
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  const field = page.getByLabel('Link to this answer')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue(/\/answer\?q=Somewhere.*&id=ans_climbing$/)
+  expect(
+    await field.evaluate(
+      (input: HTMLInputElement) =>
+        input.selectionEnd! - input.selectionStart! === input.value.length,
+    ),
+  ).toBe(true)
 })
 
 test('refusals each say what happened and what to do @phone', async ({

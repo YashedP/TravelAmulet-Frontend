@@ -553,6 +553,37 @@
 .ta .ta-question-foot .ta-back {
   margin: 0;
 }
+/* both texts in one place: the wider one sets the width */
+.ta-copy {
+  display: grid;
+  align-items: center;
+  text-align: left;
+}
+.ta-copy > span {
+  grid-area: 1 / 1;
+}
+.ta-copy > [data-idle] {
+  visibility: hidden;
+}
+.ta-copy:disabled {
+  color: var(--ta-soft);
+  text-decoration: none;
+}
+.ta-age {
+  align-self: center;
+  min-height: 1lh;
+  font-size: var(--ta-t-small);
+}
+.ta-address {
+  flex: 1 0 100%;
+  max-width: var(--ta-measure);
+  min-width: 0;
+  height: var(--ta-target);
+  padding: 0 var(--ta-s-12);
+  border: 1px solid var(--ta-line);
+  border-radius: var(--ta-r-control);
+  background: var(--ta-panel);
+}
 /* the box that opens in the question's place */
 .ta-change {
   max-width: var(--ta-most);
@@ -1344,6 +1375,10 @@
   .ta-question,
   .ta-change {
     margin-top: var(--ta-s-8);
+  }
+  .ta-age {
+    flex: 1 0 100%;
+    margin-top: calc(-1 * var(--ta-s-8));
   }
   /* every place keeps its year; one criterion at a time, for all of them */
   .ta-bar {

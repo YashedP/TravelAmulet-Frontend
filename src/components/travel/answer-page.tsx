@@ -36,7 +36,7 @@ import { noteAsked, takeAsked } from './use-ask'
 /**
  * `?q=` asks the question. Once the answer is whole its id joins the address,
  * so a reload or a shared link reads it instead of asking again. When it is
- * no longer kept, the question is asked again.
+ * no longer kept, the question waits in the box until somebody presses Ask.
  */
 export function AnswerPage() {
   const [note, say] = useState('')
@@ -92,7 +92,7 @@ function useAnswerOf(
 } {
   const kept = useQuery({ ...keptAnswerOptions(id ?? ''), enabled: !!id })
   const gone = isApiProblemError(kept.error) && kept.error.status === 404
-  const asking = Boolean(question) && (!id || gone)
+  const asking = Boolean(question) && !id
   const asked = useQuery({
     ...askedAnswerOptions(question ?? ''),
     enabled: asking,
@@ -128,7 +128,7 @@ function useAnswerOf(
   useFocusOnQuestion(question, Boolean(error) || view?.stage === 'done')
 
   if (!question && !id) return quiet(<AskFirst />)
-  if (!asking && gone) return quiet(<AnswerExpired />)
+  if (gone) return quiet(<AnswerExpired question={question} />)
   if (error && !(asking ? asked : kept).isFetching) {
     const problem = isApiProblemError(error) ? error : undefined
     if (question && problem?.status === 422)

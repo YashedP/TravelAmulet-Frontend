@@ -86,6 +86,26 @@ export function formatLocalTime(value: string | number) {
   return localClock.format(new Date(value))
 }
 
+const localDay = new Intl.DateTimeFormat('en', {
+  day: 'numeric',
+  month: 'long',
+})
+
+/** `Answered today at 3:42 PM`, or with the date when it is older. */
+export function formatAnswered(value: string, now = new Date()) {
+  const at = new Date(value)
+  const day =
+    at.toDateString() === now.toDateString() ? 'today' : localDay.format(at)
+  return `Answered ${day} at ${localClock.format(at)}`
+}
+
+/** Until when the API gives an answer. An API that does not say keeps it for three days. */
+export function formatKeptUntil(expires: string | undefined) {
+  return expires
+    ? `It works until ${localDay.format(new Date(expires))}.`
+    : 'It works for three days.'
+}
+
 /** The path of headings, `Get in > By plane`, as it is read. */
 export function sectionLabel(section: string) {
   return section.replaceAll(' > ', ' / ')

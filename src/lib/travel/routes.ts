@@ -31,7 +31,7 @@ export const travelPaths = {
   changes: frontendPaths.changes,
   /** Asks the question when it opens. */
   ask: (question: string) => withQuery(frontendPaths.answer, { q: question }),
-  /** Reads a finished answer, and asks again when it is no longer kept. */
+  /** Reads a finished answer. The question is for when it is no longer kept. */
   answer: (id: string, question?: string) =>
     withQuery(frontendPaths.answer, { q: question, id }),
   /** `month` counts from 1, as in the API. */
