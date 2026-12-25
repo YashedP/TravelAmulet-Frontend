@@ -12,8 +12,11 @@ import NotFound from '@/app/not-found'
 import { Saving } from '@/components/auth/saving'
 
 let restorePathname: (() => void) | undefined
+let restoreParams: (() => void) | undefined
 
 afterEach(() => {
+  restoreParams?.()
+  restoreParams = undefined
   restorePathname?.()
   restorePathname = undefined
 })
@@ -85,11 +88,11 @@ describe('route loading', () => {
     const params = spyOn(navigation, 'useSearchParams').mockReturnValue(
       new URLSearchParams('save=ans_lakes') as never,
     )
+    restoreParams = () => params.mockRestore()
     rerender(<Saving>{loading}</Saving>)
     expect(screen.getByRole('link', link).getAttribute('href')).toBe(
       '/auth/password?save=ans_lakes',
     )
-    params.mockRestore()
   })
   test('auth loading holds the email panel and public loading the reading column', () => {
     const { rerender, container } = at(
