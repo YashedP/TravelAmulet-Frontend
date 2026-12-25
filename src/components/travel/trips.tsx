@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
@@ -134,6 +134,13 @@ function Trip({
 }) {
   const [naming, setNaming] = useState(false)
   const rename = useRef<HTMLButtonElement>(null)
+  const closed = useRef(false)
+  // the button is back in the page once this has rendered
+  useLayoutEffect(() => {
+    if (naming || !closed.current) return
+    closed.current = false
+    rename.current?.focus()
+  }, [naming])
   const title = trip.name ?? trip.question
   return (
     <li>
@@ -143,8 +150,7 @@ function Trip({
           userId={userId}
           onClose={() => {
             setNaming(false)
-            // the button is back in the page after this render
-            requestAnimationFrame(() => rename.current?.focus())
+            closed.current = true
           }}
         />
       ) : (
