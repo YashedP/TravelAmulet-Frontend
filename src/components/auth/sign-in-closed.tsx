@@ -3,6 +3,7 @@
 import Link from 'next/link'
 
 import { AuthShell } from '@/components/auth/auth-shell'
+import { NewAccounts } from '@/components/auth/new-accounts'
 import { OAuthButtons } from '@/components/auth/oauth-buttons'
 import { useSignInTitle } from '@/components/auth/saving'
 import { Button } from '@/components/ui/button'
@@ -22,15 +23,16 @@ export function SignInClosed() {
     session.public_config
   if (google || github)
     return (
-      <AuthShell title={title} subtitle="Sign in or create your account">
+      <AuthShell title={title}>
         <FieldGroup>
           <OAuthButtons publicConfig={session.public_config} />
+          <NewAccounts publicConfig={session.public_config} />
           <p className="small">Sign-in by email is not available yet.</p>
         </FieldGroup>
       </AuthShell>
     )
   return (
-    <AuthShell title="Sign-in is not open yet">
+    <AuthShell title="Sign-in is not open yet" notice>
       <p>
         We cannot send sign-in codes by email yet, so there are no accounts and
         trips cannot be saved. Everything else works without an account.

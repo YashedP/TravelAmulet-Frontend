@@ -175,6 +175,47 @@ const shots: Shot[] = [
     group: 'account',
     session: 'new',
   },
+  {
+    name: 'sign-in-error',
+    path: '/auth/error',
+    group: 'account',
+    session: 'open',
+  },
+  {
+    name: 'delete-account',
+    path: '/app/settings',
+    group: 'account',
+    session: 'in',
+    act: press(/^Delete account$/),
+  },
+  {
+    name: 'home-signed-out',
+    path: '/app/settings',
+    session: 'in',
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Sign out' }).click()
+      await page.waitForTimeout(1500)
+    },
+  },
+  {
+    name: 'home-deleted',
+    path: '/app/settings',
+    session: 'in',
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Delete account' }).click()
+      await page.getByPlaceholder('DELETE').fill('DELETE')
+      const action = page.getByRole('button', {
+        name: 'Yes, delete my account',
+      })
+      // it had to be held once
+      const box = (await action.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.waitForTimeout(1500)
+      await page.mouse.up()
+      await page.waitForTimeout(1500)
+    },
+  },
   { name: 'trips', path: '/app/trips', session: 'in' },
   { name: 'trip', path: '/app/trips/trip-japan', session: 'in' },
   { name: 'trip-named', path: '/app/trips/trip-climbing', session: 'in' },
@@ -320,9 +361,10 @@ else await look(first, second)
 /** The browser tests' API, and the few writes a picture needs. */
 async function reply(
   route: Route,
-  { session = 'closed', refuses = {} }: Shot,
+  shot: Shot,
   trips: ApiTripSummary[],
 ): Promise<unknown> {
+  const { session = 'closed', refuses = {} } = shot
   const request = route.request()
   const path = new URL(request.url()).pathname
   const send = (json: unknown, status = 200) =>
@@ -376,6 +418,9 @@ async function reply(
     trips.unshift({ ...trips[0]!, id: 'trip-new', answer_id })
     return send(trips[0], 201)
   }
+  // the session is over; one page has one shot of its own
+  if (path === '/v1/auth/logout' || path === '/v1/account')
+    shot.session = 'open'
   if (request.method() === 'DELETE' && path.startsWith('/v1/trips/'))
     trips.splice(0, 1)
   return send(undefined, 204)
@@ -403,10 +448,11 @@ async function look(folder: string, some: string) {
         hasTouch: phone,
         permissions: ['clipboard-write'],
       })
+      const state = { ...shot }
       const [climbing, ...others] = apiTrips()
       const trips = [{ ...climbing!, name: 'Climbing with Sam' }, ...others]
       await context.route('http://127.0.0.1:8090/v1/**', (route) =>
-        reply(route, shot, trips),
+        reply(route, state, trips),
       )
       const page = await context.newPage()
       await page.goto(origin + shot.path)

@@ -1,6 +1,11 @@
 import type { Page, Route } from '@playwright/test'
 
-import { authenticatedSession, expect, test } from './authenticated-app.fixture'
+import {
+  appOrigin,
+  authenticatedSession,
+  expect,
+  test,
+} from './authenticated-app.fixture'
 
 const apiOrigin = 'http://127.0.0.1:8090'
 const corsHeaders = {
@@ -310,77 +315,10 @@ test('signs out without a refresh or error toast when the logout response is los
   await page.goto('/app/settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
 
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(`${appOrigin}/`)
+  await expect(page.getByText('Signed out.')).toBeFocused()
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   expect(refreshes.calls).toBe(0)
-})
-
-test('recovers the avatar image after its access token expired', async ({
-  allowResponseStatuses,
-  page,
-}, testInfo) => {
-  test.skip(!testInfo.project.name.endsWith('-desktop'))
-  allowResponseStatuses(401)
-  // The page loads signed in; the access token has expired by the time the
-  // avatar image is requested, and only a refresh brings it back.
-  let refreshed = false
-  let sessionReads = 0
-  let avatarRequests = 0
-  await page.route(`${apiOrigin}/v1/session`, (route) => {
-    sessionReads += 1
-    return json(
-      route,
-      sessionReads === 1 || refreshed
-        ? authenticatedSession
-        : { ...signedOutSession, refresh_required: true },
-    )
-  })
-  await page.route(
-    (url) => url.origin === apiOrigin && url.pathname === '/v1/account/avatar',
-    (route) => {
-      avatarRequests += 1
-      return refreshed ? route.fallback() : problem(route, 401, 'unauthorized')
-    },
-  )
-  const refreshes = await mockRefresh(page, () => {
-    refreshed = true
-    return { status: 204 }
-  })
-
-  await page.goto('/app/settings')
-
-  await expect(
-    page.locator('main').getByRole('img', { name: 'Robin Park' }),
-  ).toBeVisible()
-  expect(refreshes.calls).toBe(1)
-  expect(avatarRequests).toBe(2)
-})
-
-test('shows initials for a missing avatar without refreshing or looping', async ({
-  allowResponseStatuses,
-  page,
-}, testInfo) => {
-  test.skip(!testInfo.project.name.endsWith('-desktop'))
-  allowResponseStatuses(404)
-  let avatarRequests = 0
-  await page.route(
-    (url) => url.origin === apiOrigin && url.pathname === '/v1/account/avatar',
-    (route) => {
-      avatarRequests += 1
-      return problem(route, 404, 'not_found')
-    },
-  )
-  const refreshes = await mockRefresh(page, () => ({ status: 204 }))
-
-  await page.goto('/app/settings')
-
-  const account = page.locator('#avatar')
-  await expect(account.getByText('RP', { exact: true })).toBeVisible()
-  await expect.poll(() => avatarRequests).toBe(2)
-  await page.waitForTimeout(500)
-  expect(avatarRequests).toBe(2)
-  expect(refreshes.calls).toBe(0)
-  await expect(account.getByRole('img')).toHaveCount(0)
 })
 
 test('re-reads the sessions list and browser session after a password change', async ({

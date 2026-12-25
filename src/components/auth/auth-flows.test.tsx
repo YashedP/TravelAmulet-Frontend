@@ -236,7 +236,7 @@ describe('email-code auth flow', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
-    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
     expect(screen.getByDisplayValue('person@example.com')).toBeTruthy()
     expect(
       screen.getByRole('link', { name: 'Continue with Google' }),
@@ -640,7 +640,9 @@ test('stacks the expiry over a full-width resend in the dialog layout', () => {
   expect(resend.classList.contains('btn-sm')).toBe(false)
   expect(resend.classList.contains('w-full')).toBe(true)
   expect(resend.parentElement?.className).toContain('justify-items-center')
-  expect(resend.previousElementSibling?.textContent).toMatch(/^Expires in /)
+  expect(resend.parentElement?.firstElementChild?.textContent).toMatch(
+    /^Expires in /,
+  )
 })
 
 function renderWithQueryClient(queryClient: QueryClient, children: ReactNode) {

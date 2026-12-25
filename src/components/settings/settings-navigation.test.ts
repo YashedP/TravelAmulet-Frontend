@@ -22,7 +22,7 @@ test('an address it does not know, or an old one, opens Account', () => {
 })
 
 test('a link to one setting opens the section that holds it', () => {
-  for (const id of ['profile', 'avatar', 'email', 'methods', 'danger'])
+  for (const id of ['profile', 'email', 'methods', 'danger'])
     expect(settingsTabOf(id)).toBe('account')
   expect(settingsTabOf('sessions')).toBe('sessions')
   expect(settingsTabOf('api')).toBe('api-credentials')

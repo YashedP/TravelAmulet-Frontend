@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { EmailCodeAuthForm } from '@/components/auth/email-code-auth-form'
+import { NewAccounts } from '@/components/auth/new-accounts'
 import { OAuthButtons } from '@/components/auth/oauth-buttons'
 import { useAuthPath, useSignInTitle } from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
@@ -28,7 +29,7 @@ export function AuthPageView() {
       subtitle={
         challengeEmail
           ? `We sent an eight-character code to ${challengeEmail}.`
-          : 'Sign in or create your account'
+          : undefined
       }
     >
       <FieldGroup>
@@ -44,10 +45,7 @@ export function AuthPageView() {
         <EmailCodeAuthForm onChallengeChange={setChallengeEmail} />
         {!challengeEmail ? (
           <>
-            <p className="small">
-              New accounts are created automatically when you continue with a
-              provider.
-            </p>
+            <NewAccounts publicConfig={session.public_config} />
             <Button asChild variant="ghost" className="w-full">
               <SessionBoundaryLink href={authPath(frontendPaths.authPassword)}>
                 Sign in with password instead

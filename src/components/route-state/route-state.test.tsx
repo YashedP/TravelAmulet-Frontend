@@ -68,8 +68,10 @@ describe('route loading', () => {
     const { container } = at('/auth', <RouteLoading label="Checking session" />)
     const status = screen.getByRole('status', { name: 'Checking session' })
     expect(status.className).toBe('entry')
-    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeTruthy()
-    expect(screen.getByText('Sign in or create your account')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy()
+    expect(
+      screen.getByText('New here? The code also creates your account.'),
+    ).toBeTruthy()
     expect(container.querySelectorAll('.oauth .skel').length).toBe(2)
     expect(container.querySelector('input, button')).toBeNull()
     expect(
@@ -124,13 +126,13 @@ describe('route errors', () => {
     ],
     [
       AuthError,
-      'Authentication page could not load',
-      'The session check did not complete. Try again when the backend is available.',
+      'This page could not be loaded',
+      'Our server did not answer. It is usually back within a minute.',
     ],
     [
       AppError,
-      'App could not load',
-      'The protected session check did not complete. Try again when the backend is available.',
+      'This page could not be loaded',
+      'Our server did not answer. It is usually back within a minute.',
     ],
   ] as const)(
     'boundary preserves its copy and reset callback: %s',

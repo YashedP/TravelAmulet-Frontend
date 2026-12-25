@@ -25,7 +25,6 @@ import {
 import type { RecentAuthReturnSurface } from '@/lib/auth/recent-auth-return-intent'
 
 import { APICredentialsCard } from './api-credentials-card'
-import { AvatarCard } from './avatar-card'
 import { DangerZoneCard } from './danger-zone-card'
 import { EmailCard, type ActiveEmailChangeChallenge } from './email-card'
 import { ProfileNameCard } from './profile-name-card'
@@ -185,11 +184,6 @@ export function SettingsView() {
             <>
               <SettingBlock>
                 <ProfileNameCard
-                  session={session}
-                  csrfToken={csrfToken}
-                  hasCsrfToken={hasCsrfToken}
-                />
-                <AvatarCard
                   session={session}
                   csrfToken={csrfToken}
                   hasCsrfToken={hasCsrfToken}

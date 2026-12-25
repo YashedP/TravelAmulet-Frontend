@@ -153,3 +153,77 @@ test('keeps onboarding fields steady and confirms success before navigation', as
   await expect(page).toHaveURL(/\/app\/trips$/)
   expect(onboarding).toEqual({ name: 'Robin' })
 })
+
+test('the countdown is not read out, and sending another code is', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.route(`${apiOrigin}/v1/session`, (route) =>
+    route.fulfill({ headers, json: guest }),
+  )
+  await page.route(`${apiOrigin}/v1/auth/email-challenges`, (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        status: 'sent',
+        challenge_id: 'quiet',
+        expires_at: new Date(Date.now() + 90_000).toISOString(),
+      },
+    }),
+  )
+  await page.goto('/auth')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+  await page.getByLabel('Email', { exact: true }).fill('quiet@example.com')
+  await page.getByRole('button', { name: 'Continue with Email' }).click()
+  await expect(page.getByText(/^Expires in/)).toBeVisible()
+  await page.evaluate(() => {
+    const said: string[] = []
+    Object.assign(window, { said })
+    new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        const live = (
+          target instanceof Element ? target : target.parentElement
+        )?.closest('[aria-live], [role="status"], [role="alert"]')
+        const text = live?.textContent?.trim()
+        if (text && said.at(-1) !== text) said.push(text)
+      }
+    }).observe(document.querySelector('main')!, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+  const said = () =>
+    page.evaluate(() => (window as unknown as { said: string[] }).said)
+  await page.clock.runFor(61_000)
+  await expect(page.getByText(/^Expires in 0:2/)).toBeVisible()
+  expect(await said()).toEqual([])
+  await page.getByRole('button', { name: 'Send another code' }).click()
+  await expect.poll(said).toContain('Another code was sent.')
+  expect((await said()).length).toBeLessThanOrEqual(2)
+})
+
+for (const [address, sentence] of [
+  ['/auth/error', 'Try again, or use another method.'],
+  ['/auth/error?code=oauth_state_invalid', /start again here/],
+  [
+    '/auth/complete?auth_error=oauth_failed',
+    'Try again, or use another method.',
+  ],
+  ['/auth/complete', 'Try again, or use another method.'],
+] as const)
+  test(`a failed sign-in says one thing and leads on: ${address}`, async ({
+    page,
+  }) => {
+    await page.route(`${apiOrigin}/v1/session`, (route) =>
+      route.fulfill({ headers, json: guest }),
+    )
+    await page.goto(address)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Sign-in did not work',
+    )
+    const main = page.getByRole('main')
+    await expect(main.getByText(sentence)).toBeVisible()
+    await main.getByRole('link').click()
+    await expect(page).toHaveURL(/\/auth$/)
+  })

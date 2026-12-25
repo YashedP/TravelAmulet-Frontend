@@ -11,8 +11,8 @@ export default function AuthError({ retry }: AuthErrorProps) {
   return (
     <RouteError
       retry={retry}
-      title="Authentication page could not load"
-      description="The session check did not complete. Try again when the backend is available."
+      title="This page could not be loaded"
+      description="Our server did not answer. It is usually back within a minute."
     />
   )
 }

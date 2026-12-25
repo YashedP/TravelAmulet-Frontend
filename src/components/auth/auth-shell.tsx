@@ -7,10 +7,17 @@ import { Shell } from '@/components/travel/shell'
 type AuthShellProps = {
   title: string
   subtitle?: string
+  /** The page only says something, so its title is as large as any page's. */
+  notice?: boolean
   children: ReactNode
 }
 
-export function AuthShell({ title, subtitle, children }: AuthShellProps) {
+export function AuthShell({
+  title,
+  subtitle,
+  notice,
+  children,
+}: AuthShellProps) {
   const incomingRef = useIncomingAuthFocus()
   const entry = useRef<HTMLElement>(null)
   const previousTitle = useRef(title)
@@ -31,7 +38,11 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   return (
     <Shell>
       <div className="pg-auth">
-        <section ref={entry} className="entry arrive">
+        <section
+          ref={entry}
+          className="entry arrive"
+          data-notice={notice || undefined}
+        >
           <header className="eh">
             <h1>{title}</h1>
             {subtitle && <p className="small">{subtitle}</p>}

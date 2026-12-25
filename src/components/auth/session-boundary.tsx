@@ -11,6 +11,7 @@ import { RouteLoading } from '@/components/route-state/route-loading'
 import { frontendPaths } from '@/config/paths'
 import { useSessionQuery } from '@/lib/api/session'
 import type { SessionResponse } from '@/lib/api/types'
+import { peekFarewell } from '@/lib/auth/farewell'
 import {
   authForTrips,
   authSuccessPath,
@@ -46,15 +47,20 @@ export function SessionBoundary({
   )
   // whether signing in was still to be done while this page was open
   const began = useRef(false)
+  // whether this page was open to somebody who was signed in
+  const wasIn = useRef(false)
 
   useEffect(() => {
     if (session && !signedIn) began.current = true
+    if (signedIn) wasIn.current = true
   }, [session, signedIn])
 
   useEffect(() => {
     if (redirectPath) {
       if (saving && signedIn && began.current) noteAnswerToSave(saving)
-      router.replace(redirectPath)
+      // signing out and deleting the account lead home, where it is said
+      const leaving = mode === 'protected' && wasIn.current && peekFarewell()
+      router.replace(leaving ? frontendPaths.home : redirectPath)
       if (mode === 'guest') clearRecentAuthDestination()
     }
   }, [mode, redirectPath, router, saving, signedIn])
@@ -67,8 +73,8 @@ export function SessionBoundary({
     if (mode !== 'protected')
       return (
         <AuthShell
-          title="Session check failed"
-          subtitle="Your session could not be checked. Please try again."
+          title="This page could not be loaded"
+          subtitle="We could not check whether you are signed in. Try again in a moment."
         >
           <Button
             type="button"

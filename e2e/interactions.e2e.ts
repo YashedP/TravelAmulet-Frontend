@@ -1,9 +1,14 @@
 import type { Page } from '@playwright/test'
 
-import { test, expect, appOrigin, apiKeys } from './authenticated-app.fixture'
+import {
+  test,
+  expect,
+  appOrigin,
+  apiKeys,
+  guestSession,
+} from './authenticated-app.fixture'
 import {
   apiOrigin,
-  bounds,
   choose,
   corsHeaders,
   expectNoDocumentOverflow,
@@ -15,7 +20,7 @@ import {
 
 const headers = corsHeaders(appOrigin)
 
-test('deletes the account only after the typed word and a full hold', async ({
+test('deletes the account after the typed word, with the keyboard, and says so at home @phone', async ({
   page,
 }) => {
   const bodies: unknown[] = []
@@ -25,10 +30,13 @@ test('deletes the account only after the typed word and a full hold', async ({
     await route.fulfill({ headers, status: 204 })
   })
   await openPage(page, '/app/settings')
-  await page.getByRole('button', { name: 'Delete account' }).click()
+  await page.getByRole('button', { name: 'Delete account' }).focus()
+  await page.keyboard.press('Enter')
   const dialog = page.getByRole('alertdialog', { name: 'Delete account' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByText('Hold to delete')).toBeVisible()
+  await expect(dialog).toHaveAccessibleDescription(
+    /saved trips.*API keys.*sign-ins.*email address and name/,
+  )
+  await expect(dialog).not.toContainText(/files/i)
   const action = dialog.getByRole('button', { name: 'Yes, delete my account' })
   await expect(action).toBeDisabled()
   const typed = dialog.getByPlaceholder('DELETE')
@@ -36,23 +44,24 @@ test('deletes the account only after the typed word and a full hold', async ({
   await expect(action).toBeDisabled()
   await typed.fill('DELETE')
   await expect(action).toBeEnabled()
-
-  // a click alone does nothing; letting go early cancels
-  await action.click()
-  const box = await bounds(action)
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  await page.waitForTimeout(400)
-  await page.mouse.up()
-  await page.waitForTimeout(900)
   expect(bodies).toEqual([])
-
-  await page.mouse.down()
-  await expect(action).toHaveClass(/holding/)
-  await expect.poll(() => bodies.length, { timeout: 3000 }).toBe(1)
-  await page.mouse.up()
-  expect(bodies[0]).toEqual({ delete_confirmation: 'DELETE' })
+  await action.focus()
+  // signed out from here on, as the API answers after a deletion
+  await page.route(`${apiOrigin}/v1/session`, (route) =>
+    route.fulfill({ headers, json: guestSession }),
+  )
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(`${appOrigin}/`)
+  const said = page.getByText('Your account and trips are deleted.')
+  await expect(said).toBeFocused()
+  expect(bodies).toEqual([{ delete_confirmation: 'DELETE' }])
+
+  // it is said once
+  await page.getByRole('link', { name: 'How it works' }).first().click()
+  await expect(page).toHaveURL(/how-it-works$/)
+  await page.goBack()
+  await expect(page.getByLabel('Where do you want to go?')).toBeVisible()
+  await expect(said).toHaveCount(0)
 })
 
 test('uses a keyboard-driven select and applies the availability filter', async ({

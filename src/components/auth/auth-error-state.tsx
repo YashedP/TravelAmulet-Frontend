@@ -1,34 +1,23 @@
-import { TriangleAlert } from 'lucide-react'
+'use client'
+
+import { AuthShell } from '@/components/auth/auth-shell'
+import { useAuthPath } from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { frontendPaths } from '@/config/paths'
-import { authErrorCopyFor } from '@/lib/auth/outcomes'
+import { authErrorSentence } from '@/lib/auth/outcomes'
 
-type AuthErrorStateProps = {
-  code?: string
-}
-
-export function AuthErrorState({ code }: AuthErrorStateProps) {
-  const copy = authErrorCopyFor(code)
-
+/** The page for a sign-in that failed: what happened, and one way on. */
+export function AuthErrorState({ code }: { code?: string }) {
+  const authPath = useAuthPath()
   return (
-    <Alert variant="destructive">
-      <TriangleAlert aria-hidden="true" />
-      <AlertTitle>{copy?.title ?? 'Authentication failed'}</AlertTitle>
-      <AlertDescription>
-        <p>
-          {copy?.description ??
-            'The authentication request could not be completed.'}
-        </p>
-        <div className="acts">
-          <Button asChild variant="outline" size="sm">
-            <SessionBoundaryLink href={frontendPaths.auth}>
-              Back to sign in
-            </SessionBoundaryLink>
-          </Button>
-        </div>
-      </AlertDescription>
-    </Alert>
+    <AuthShell title="Sign-in did not work">
+      <p>{authErrorSentence(code)}</p>
+      <Button asChild className="w-full">
+        <SessionBoundaryLink href={authPath(frontendPaths.auth)}>
+          Back to sign in
+        </SessionBoundaryLink>
+      </Button>
+    </AuthShell>
   )
 }

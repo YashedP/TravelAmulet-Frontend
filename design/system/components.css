@@ -35,7 +35,7 @@
   clip-path: inset(50%);
 }
 /* a place to start reading, not a control */
-.ta :is(main, h1, h2):focus {
+.ta :is(main, h1, h2, .ta-goodbye):focus {
   outline: none;
 }
 .ta-page {
@@ -1416,6 +1416,12 @@
   .ta-passage[data-folded] + .ta-back {
     display: none;
   }
+}
+
+/* the session ended as asked, above everything on the home page */
+.ta-goodbye {
+  margin-top: var(--ta-s-16);
+  font-weight: var(--ta-w-strong);
 }
 
 /* saved trips */

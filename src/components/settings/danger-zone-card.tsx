@@ -26,6 +26,7 @@ import { FieldError } from '@/components/ui/field'
 import { frontendPaths } from '@/config/paths'
 import { deleteAccount } from '@/lib/api/account'
 import { clearAuthenticatedSession } from '@/lib/api/session'
+import { sayFarewell } from '@/lib/auth/farewell'
 import {
   applyProblemFieldErrors,
   formActionErrorMessage,
@@ -66,6 +67,7 @@ export function DangerZoneCard({
       setFormError(undefined)
     },
     onSuccess: async () => {
+      sayFarewell('deleted')
       await clearAuthenticatedSession(queryClient)
       router.replace(frontendPaths.home)
       router.refresh()
@@ -91,7 +93,7 @@ export function DangerZoneCard({
     <SettingBlock id="danger">
       <Setting
         title="Delete account"
-        description="Once you delete your account, there is no going back. Please be certain."
+        description="This deletes your account, saved trips and API keys for good."
       >
         <AlertDialog
           open={open}
@@ -117,14 +119,20 @@ export function DangerZoneCard({
               Delete
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent typed="DELETE" hold="delete">
+          <AlertDialogContent typed="DELETE">
             <SettingsFloat>
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete account</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete your account and all associated
-                  data including your profile, files, and settings. This action
-                  cannot be undone.
+                <AlertDialogDescription asChild>
+                  <div className="gone">
+                    <p>This is deleted for good:</p>
+                    <ul>
+                      <li>your saved trips</li>
+                      <li>your API keys, which stop working</li>
+                      <li>your sign-ins on every device</li>
+                      <li>your email address and name</li>
+                    </ul>
+                  </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <FieldError

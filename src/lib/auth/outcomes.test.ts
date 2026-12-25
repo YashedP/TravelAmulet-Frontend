@@ -1,17 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  authErrorCopyFor,
+  authErrorSentence,
   isAuthCompleteResult,
   withRecentAuthSuccess,
 } from './outcomes'
 
 describe('auth outcomes', () => {
   test('describes an OAuth state failure', () => {
-    expect(authErrorCopyFor('oauth_state_invalid')).toEqual({
-      title: 'Provider sign-in expired',
-      description: 'Start provider sign-in again from this device.',
-    })
+    expect(authErrorSentence('oauth_state_invalid')).toContain('start again')
+    expect(authErrorSentence('something_new')).toBe(
+      'Try again, or use another method.',
+    )
+    expect(authErrorSentence(undefined)).toBe(
+      'Try again, or use another method.',
+    )
   })
 
   test('accepts only OAuth completion results', () => {

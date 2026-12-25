@@ -5,7 +5,7 @@ import { frontendPaths } from '@/config/paths'
 import { buildPageMetadata } from '@/lib/metadata'
 
 export const metadata = buildPageMetadata({
-  title: 'Sign In',
+  title: 'Sign in',
   description: 'Sign in or create your TravelAmulet account.',
   path: frontendPaths.auth,
 })

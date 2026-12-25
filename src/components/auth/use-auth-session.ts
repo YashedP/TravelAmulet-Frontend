@@ -2,11 +2,8 @@
 
 import { useBrowserSessionCsrf, useSessionQuery } from '@/lib/api/session'
 
-export const authSessionLoadingMessage =
-  'Preparing a secure auth session. Try again in a moment.'
-
 export const authSessionUnavailableMessage =
-  'A secure auth session could not be prepared. Refresh the page and try again.'
+  'We could not get sign-in ready. Reload the page and try again.'
 
 export function useAuthSession() {
   const sessionQuery = useSessionQuery()
