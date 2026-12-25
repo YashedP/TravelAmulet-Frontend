@@ -10,8 +10,8 @@ type RecentAuthGateProps = {
 }
 
 export function RecentAuthGate({
-  title = 'Confirm it is you',
-  description = 'Confirm your identity before managing sensitive account settings.',
+  title = 'Confirm that it is you',
+  description = 'These settings need a recent sign-in.',
   onConfirm,
 }: RecentAuthGateProps) {
   return (
@@ -24,7 +24,7 @@ export function RecentAuthGate({
         <p className="small">{description}</p>
       </div>
       <Button type="button" size="sm" variant="secondary" onClick={onConfirm}>
-        Confirm identity
+        Confirm that it is you
       </Button>
     </div>
   )

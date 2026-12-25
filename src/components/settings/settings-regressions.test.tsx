@@ -198,7 +198,7 @@ test('recent auth captures the current section and keeps that return destination
   const { rerenderWithCache } = renderWithCache(<SettingsView />)
   await user.click(
     within(document.getElementById('api')!).getByRole('button', {
-      name: 'Confirm identity',
+      name: 'Confirm that it is you',
     }),
   )
   expect(readRecentAuthReturnIntent('user-1')).toMatchObject({

@@ -720,8 +720,8 @@ function OAuthMethod({
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {label}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This removes only the {label} identity from this account. Your
-                  account email and other sign-in methods stay unchanged.
+                  This removes only {label} from this account. Your account
+                  email and other sign-in methods stay unchanged.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

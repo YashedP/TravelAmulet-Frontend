@@ -6,6 +6,7 @@
   .entry {
     width: min(400px, 100%);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     align-content: start;
     padding: 22px 28px 24px;
@@ -33,8 +34,11 @@
     overflow-wrap: anywhere;
   }
   /* buttons in the panel are as tall as its fields, as they are beside a field in Settings */
+  /* enlarged words take a second line instead of leaving the panel */
   .entry .btn:not(.btn-sm) {
-    height: 46px;
+    height: auto;
+    min-height: 46px;
+    white-space: normal;
   }
   .oauth {
     display: grid;

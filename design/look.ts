@@ -13,7 +13,13 @@
  */
 import { mkdirSync } from 'node:fs'
 
-import { chromium, type Page, type Route } from '@playwright/test'
+import {
+  chromium,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+  type Route,
+} from '@playwright/test'
 import sharp from 'sharp'
 
 import {
@@ -49,7 +55,7 @@ const signInWithEmail = async (page: Page) => {
   await page.getByRole('button', { name: 'Continue with Email' }).click()
 }
 
-const shots: Shot[] = [
+export const shots: Shot[] = [
   { name: 'home', path: '/' },
   { name: 'home-july', path: '/', act: press(/^July$/) },
   {
@@ -237,6 +243,45 @@ const shots: Shot[] = [
   { name: 'trips-signed-out', path: '/app/trips', session: 'open' },
   { name: 'trips-session-failed', path: '/app/trips', session: 'failed' },
   { name: 'account', path: '/app/settings', group: 'account', session: 'in' },
+  {
+    name: 'trip-rename',
+    path: '/app/trips/trip-climbing',
+    session: 'in',
+    act: press(/^Rename/),
+  },
+  {
+    name: 'account-name',
+    path: '/app/settings',
+    group: 'account',
+    session: 'in',
+    act: (page) => page.getByRole('button', { name: 'Change name' }).click(),
+  },
+  {
+    name: 'account-key-new',
+    path: '/app/settings?tab=api-credentials',
+    group: 'account',
+    session: 'in',
+    act: press(/^Create API key$/),
+  },
+  {
+    name: 'account-key-menu',
+    path: '/app/settings?tab=api-credentials',
+    group: 'account',
+    session: 'in',
+    act: press(/^Actions for/),
+  },
+  {
+    name: 'account-key-select',
+    path: '/app/settings?tab=api-credentials',
+    group: 'account',
+    session: 'in',
+    act: async (page) => {
+      await press(/^Show revoked and expired$/)(page)
+      await page
+        .getByRole('combobox', { name: 'Credential availability' })
+        .click()
+    },
+  },
   ...['security', 'sessions', 'api-credentials'].map(
     (tab): Shot => ({
       name: `account-${tab}`,
@@ -437,48 +482,65 @@ export async function reply(
   return send(undefined, 204)
 }
 
+/** Opens one state in a window of its own, on the sample data. */
+export async function open(
+  browser: Browser,
+  shot: Shot,
+  [width, height]: readonly [number, number],
+  more: BrowserContextOptions = {},
+) {
+  const phone = width < 500
+  // no reducedMotion here: with it Chromium draws a full-page picture with
+  // the narrow window's sizes in it
+  const context = await browser.newContext({
+    viewport: { width, height },
+    isMobile: phone,
+    hasTouch: phone,
+    permissions: ['clipboard-write'],
+    ...more,
+  })
+  const state = { ...shot }
+  const [climbing, ...others] = apiTrips()
+  const trips = [{ ...climbing!, name: 'Climbing with Sam' }, ...others]
+  await context.route('http://127.0.0.1:8090/v1/**', (route) =>
+    reply(route, state, trips),
+  )
+  const page = await context.newPage()
+  await page.goto(origin + shot.path)
+  await page.evaluate(() => document.fonts.ready)
+  if (shot.waits) await page.waitForTimeout(shot.waits)
+  else {
+    await page
+      .getByText(/^(Searching the travel guide|Still searching|Loading the answer)/)
+      .first()
+      .waitFor({ state: 'detached', timeout: 30_000 })
+    await page.waitForTimeout(900)
+  }
+  if (shot.act) {
+    await shot.act(page)
+    await page.waitForTimeout(400)
+  }
+  return page
+}
+
+/** The page of the state `docs-error` fails from now on. */
+export function failOneDocsPage() {
+  return fetch('http://127.0.0.1:8090/__e2e/content-failures/look', {
+    method: 'PUT',
+  })
+}
+
 async function look(folder: string, some: string) {
   const parts = some.split(',')
   mkdirSync(folder, { recursive: true })
   const found: Record<string, Look> = {}
-  // this one page of the docs fails
-  await fetch('http://127.0.0.1:8090/__e2e/content-failures/look', {
-    method: 'PUT',
-  })
+  await failOneDocsPage()
   const browser = await chromium.launch()
   for (const [width, height] of widths)
     for (const shot of shots.filter(({ name }) =>
       parts.some((part) => name.includes(part)),
     )) {
-      const phone = width < 500
-      // no reducedMotion here: with it Chromium draws a full-page picture with
-      // the narrow window's sizes in it
-      const context = await browser.newContext({
-        viewport: { width, height },
-        isMobile: phone,
-        hasTouch: phone,
-        permissions: ['clipboard-write'],
-      })
-      const state = { ...shot }
-      const [climbing, ...others] = apiTrips()
-      const trips = [{ ...climbing!, name: 'Climbing with Sam' }, ...others]
-      await context.route('http://127.0.0.1:8090/v1/**', (route) =>
-        reply(route, state, trips),
-      )
-      const page = await context.newPage()
-      await page.goto(origin + shot.path)
-      await page.evaluate(() => document.fonts.ready)
-      if (shot.waits) await page.waitForTimeout(shot.waits)
-      else
-        await page
-        .getByText(/^(Searching the travel guide|Still searching|Loading the answer)/)
-        .first()
-        .waitFor({ state: 'detached', timeout: 30_000 })
-      if (!shot.waits) await page.waitForTimeout(900)
-      if (shot.act) {
-        await shot.act(page)
-        await page.waitForTimeout(400)
-      }
+      const page = await open(browser, shot, [width, height])
       const key = `${shot.name}-${width}`
       const seen = await page.evaluate(measure)
       found[key] = { ...seen, group: shot.group ?? 'product' }
@@ -487,7 +549,7 @@ async function look(folder: string, some: string) {
         path: `${folder}/${key}.png`,
         fullPage: shot.name !== 'written-source',
       })
-      await context.close()
+      await page.context().close()
     }
   await browser.close()
   await Bun.write(`${folder}/look.json`, JSON.stringify(found))

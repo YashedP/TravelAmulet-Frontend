@@ -102,7 +102,7 @@ export function mountPickerFloat(
     el.setAttribute('aria-hidden', 'true')
     el.inert = true
     removeTimer = setTimeout(() => el.remove(), noMotion() ? 0 : quick)
-    anchor.setAttribute('aria-expanded', 'false')
+    delete anchor.dataset.open
     focus.setAttribute('aria-expanded', 'false')
     document.removeEventListener('click', outside, true)
     window.removeEventListener('pointerdown', press, true)
@@ -144,7 +144,8 @@ export function mountPickerFloat(
       ? new ResizeObserver(place)
       : undefined
   observer?.observe(anchor)
-  anchor.setAttribute('aria-expanded', 'true')
+  // only the control says it to a screen reader, not the frame around it
+  anchor.dataset.open = 'true'
   focus.setAttribute('aria-expanded', 'true')
   activePicker = close
   document.addEventListener('click', outside, true)

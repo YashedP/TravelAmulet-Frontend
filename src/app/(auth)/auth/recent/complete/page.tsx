@@ -12,8 +12,8 @@ type RecentAuthCompletePageProps = {
 }
 
 export const metadata = buildPageMetadata({
-  title: 'Completing Identity Confirmation',
-  description: 'Finishing identity confirmation.',
+  title: 'Confirming that it is you',
+  description: 'Taking you back to your account.',
   path: frontendPaths.authRecentComplete,
 })
 
@@ -29,7 +29,7 @@ export default async function RecentAuthCompletePage({
       title={
         recentAuthError
           ? 'We could not confirm that it is you'
-          : 'Confirming identity'
+          : 'Confirming that it is you'
       }
       subtitle={
         recentAuthError

@@ -5,7 +5,7 @@ import { LegalPageView } from '@/components/content/legal-page-view'
 import { frontendPaths } from '@/config/paths'
 import { getLegalPage } from '@/lib/api/content'
 import { hasProblemCode } from '@/lib/api/problem'
-import { buildPageMetadata } from '@/lib/metadata'
+import { buildPageMetadata, metadataOf } from '@/lib/metadata'
 
 const descriptions: Record<string, string> = {
   terms: 'What you can expect from TravelAmulet, and what it expects from you.',
@@ -22,13 +22,15 @@ type LegalPageProps = {
 export async function generateMetadata({
   params,
 }: LegalPageProps): Promise<Metadata> {
-  const { page } = await params
-  const legalPage = await getLegalPageOrNotFound(page)
+  return metadataOf(async () => {
+    const { page } = await params
+    const legalPage = await getLegalPageOrNotFound(page)
 
-  return buildPageMetadata({
-    title: legalPage.title,
-    description: descriptions[page] ?? legalPage.title,
-    path: frontendPaths.legalPage(page),
+    return buildPageMetadata({
+      title: legalPage.title,
+      description: descriptions[page] ?? legalPage.title,
+      path: frontendPaths.legalPage(page),
+    })
   })
 }
 

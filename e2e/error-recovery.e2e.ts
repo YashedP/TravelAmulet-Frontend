@@ -38,6 +38,7 @@ test('retries a failed documentation request and renders the recovered page', as
     // one button, and the site's own words
     await expect(retry).toHaveCount(1)
     await expect(page.getByText('Our server did not answer.')).toBeVisible()
+    await expect(page).toHaveTitle(/^This page could not be loaded/)
     await expect(
       page.getByRole('heading', {
         level: 1,
@@ -55,6 +56,7 @@ test('retries a failed documentation request and renders the recovered page', as
       }),
     ).toBeVisible()
     await expect(retry).toHaveCount(0)
+    await expect(page).toHaveTitle(/^Getting Started/)
     await expect(page).toHaveURL(`${appOrigin}${path}`)
   } finally {
     await request.delete(control)

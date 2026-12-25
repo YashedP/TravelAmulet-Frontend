@@ -6,7 +6,7 @@ import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { getDocsPage } from '@/lib/api/content'
 import { hasProblemCode } from '@/lib/api/problem'
-import { buildPageMetadata } from '@/lib/metadata'
+import { buildPageMetadata, metadataOf } from '@/lib/metadata'
 
 type DocsPageProps = {
   params: Promise<{
@@ -17,13 +17,15 @@ type DocsPageProps = {
 export async function generateMetadata({
   params,
 }: DocsPageProps): Promise<Metadata> {
-  const docsPath = await docsPathFromParams(params)
-  const docs = await getDocsPageOrNotFound(docsPath)
+  return metadataOf(async () => {
+    const docsPath = await docsPathFromParams(params)
+    const docs = await getDocsPageOrNotFound(docsPath)
 
-  return buildPageMetadata({
-    title: `${docs.page.title} - Docs`,
-    description: docs.page.description || siteConfig.description,
-    path: docsPath ? frontendPaths.docsPage(docsPath) : frontendPaths.docs,
+    return buildPageMetadata({
+      title: `${docs.page.title} - Docs`,
+      description: docs.page.description || siteConfig.description,
+      path: docsPath ? frontendPaths.docsPage(docsPath) : frontendPaths.docs,
+    })
   })
 }
 

@@ -170,14 +170,14 @@ test('keeps settings fixed when recent authentication opens', async ({
   const heading = page.locator('h1', { hasText: 'Account' })
   const confirm = page
     .locator('#api')
-    .getByRole('button', { name: 'Confirm identity' })
+    .getByRole('button', { name: 'Confirm that it is you' })
   // measure once the section has loaded, not the loading state's title
   await expect(confirm).toBeVisible()
   const headingX = await horizontalPosition(heading)
   await confirm.click()
 
   await expect(
-    page.getByRole('dialog', { name: 'Confirm it is you' }),
+    page.getByRole('dialog', { name: 'Confirm that it is you' }),
   ).toBeVisible()
   expect(await horizontalPosition(heading)).toBe(headingX)
   await expectNoDocumentOverflow(page)

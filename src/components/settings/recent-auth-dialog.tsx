@@ -356,14 +356,12 @@ export function RecentAuthDialog({
             <DialogTitle>
               {emailCodeChallengeActive
                 ? 'Enter your code'
-                : 'Confirm it is you'}
+                : 'Confirm that it is you'}
             </DialogTitle>
             <DialogDescription>
               {emailCodeChallengeActive
                 ? `We sent an eight-character code to ${emailCodeEmail}.`
-                : `Sensitive account changes require a recent sign-in for ${
-                    email || 'your account'
-                  }.`}
+                : `This needs a recent sign-in with ${email || 'your account'}.`}
             </DialogDescription>
           </DialogHeader>
 

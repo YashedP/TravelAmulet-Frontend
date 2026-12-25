@@ -33,6 +33,18 @@ export type OpenSource = {
 }
 
 /**
+ * The sheet hides the page behind it from a screen reader until it has left,
+ * and the focus is back in the page before that. So the page is given back
+ * together with the focus, and hidden again when the leaving sheet comes back.
+ * The marked elements are the ones that the dialog itself hides.
+ */
+function hidePage(hidden: boolean) {
+  for (const part of document.querySelectorAll('[data-aria-hidden="true"]'))
+    if (hidden) part.setAttribute('aria-hidden', 'true')
+    else part.removeAttribute('aria-hidden')
+}
+
+/**
  * The source of the pressed sentence, opened at its paragraph with the exact
  * quoted words marked. On a wide window it is a panel over the year, so no
  * sentence moves or is covered, and pressing another sentence turns it to that
@@ -58,7 +70,12 @@ export function SourcePanel({
   // after the sheet has let go of the focus.
   const open = source !== null
   useEffect(() => {
-    if (open) return () => from.current?.focus({ preventScroll: true })
+    if (!open) return
+    hidePage(true)
+    return () => {
+      hidePage(false)
+      from.current?.focus({ preventScroll: true })
+    }
   }, [open])
   // The page beside the panel is in use, so on a wide window Tab goes on from
   // the last control to what follows the sentence, and back to the sentence.

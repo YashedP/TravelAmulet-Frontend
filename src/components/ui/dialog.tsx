@@ -68,8 +68,7 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
-  // Sys.dialog has no close button; a dialog that needs one (Confirm it is
-  // you) asks for it and gets the mock's quiet small icon button in its head.
+  // Sys.dialog has no close button; a dialog that needs one asks for it and gets the mock's quiet small icon button in its head.
   showCloseButton = false,
   typed,
   hold,
