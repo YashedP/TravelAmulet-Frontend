@@ -8,9 +8,10 @@ import { answerIdIn, authForTrips, authPath } from '@/lib/auth/routes'
 const SavingContext = createContext<{ save?: string; trips?: boolean }>({})
 
 /**
- * The answer somebody is signing in to save. Its id stays in the address of
- * every sign-in page, so a reload or another tab still knows it. Only an id is
- * taken from there, never an address, so it cannot lead anybody elsewhere.
+ * What somebody is signing in for: an answer to save, or their trips. It stays
+ * in the address of every sign-in page, so a reload or another tab still knows
+ * it. Only an answer's id or the word "trips" is taken from there, never an
+ * address, so it cannot lead anybody elsewhere.
  */
 export function Saving({ children }: { children: ReactNode }) {
   const params = useSearchParams()

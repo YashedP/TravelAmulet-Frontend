@@ -122,7 +122,6 @@
     .ta-year li > a,
     .ta-recent :is(th, td) a,
     .ta-actions a:where(:not(.ta-button)),
-    .ta-crumb a,
     :is(.ta-age, .ta-refused) a,
     .ta-above a,
     .ta-way-back a,
@@ -1512,9 +1511,6 @@
 }
 .ta-trip-name .ta-back {
   margin: 0;
-}
-.ta-crumb {
-  margin-top: var(--ta-s-8);
 }
 
 /* waiting: the page's shape without its words, standing still */

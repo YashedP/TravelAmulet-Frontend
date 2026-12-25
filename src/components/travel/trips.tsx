@@ -61,6 +61,12 @@ type NamedTrip = { id: string; name: string | null; question: string }
 
 const titleOf = ({ name, question }: NamedTrip) => name ?? question
 
+/**
+ * The pressed button is gone, and the visitor has not gone on to something
+ * else while the server was asked.
+ */
+const focusIsLost = () => document.activeElement === document.body
+
 function useUserId() {
   return useSessionQuery().data?.user?.id
 }
@@ -111,8 +117,8 @@ function useRemoveTrip(
 }
 
 /**
- * Stands where the trip stood until the visitor leaves, and has the focus: the
- * button that was pressed is gone.
+ * Stands where the trip stood until the visitor leaves, and takes the focus
+ * that the pressed button had.
  */
 function RemovedTrip({
   trip,
@@ -126,7 +132,9 @@ function RemovedTrip({
   const { queryClient, patch, settle, refresh } = useTripCache(userId)
   const undo = useRef<HTMLButtonElement>(null)
   const why = useRef<HTMLParagraphElement>(null)
-  useLayoutEffect(() => undo.current?.focus(), [])
+  useLayoutEffect(() => {
+    if (focusIsLost()) undo.current?.focus()
+  }, [])
   const restore = useMutation({
     mutationFn: () => restoreTrip(queryClient, trip.id),
     onSuccess: async (back) => {
@@ -145,7 +153,7 @@ function RemovedTrip({
   const full = hasProblemCode(restore.error, 'trip_limit_reached')
   // Undo is gone then, and had the focus
   useLayoutEffect(() => {
-    if (tooLate) why.current?.focus()
+    if (tooLate && focusIsLost()) why.current?.focus()
   }, [tooLate])
   const id = `removed-${trip.id}`
   return (
@@ -343,7 +351,7 @@ function Trip({
   const { naming, renameRef, open, close } = useNaming()
   const link = useRef<HTMLAnchorElement>(null)
   useLayoutEffect(() => {
-    if (grab) link.current?.focus()
+    if (grab && focusIsLost()) link.current?.focus()
   }, [grab])
   return (
     <>
@@ -605,7 +613,7 @@ function TripHead({
   const { naming, renameRef, open, close } = useNaming()
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
-    if (grab) heading.current?.focus()
+    if (grab && focusIsLost()) heading.current?.focus()
   }, [grab])
   const link = useCopyLink(useStillKept(answer), say)
   const named = { id, name, question: answer.question }

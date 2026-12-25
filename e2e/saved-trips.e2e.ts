@@ -40,12 +40,17 @@ test('undo that comes too late says so, and any other failure can be tried again
   page,
   allowResponseStatuses,
 }) => {
-  allowResponseStatuses(404, 500)
+  allowResponseStatuses(404, 409, 500)
   await mockTrips(page, named())
-  let code = 'internal_error'
+  const statuses = {
+    internal_error: 500,
+    trip_limit_reached: 409,
+    trip_not_found: 404,
+  }
+  let code: keyof typeof statuses = 'internal_error'
   await page.route(`${apiOrigin}/v1/trips/*/restore`, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback()
-    const status = code === 'internal_error' ? 500 : 404
+    const status = statuses[code]
     return route.fulfill({
       status,
       headers: corsHeaders(appOrigin),
@@ -59,10 +64,32 @@ test('undo that comes too late says so, and any other failure can be tried again
   await undo.click()
   await expect(page.getByText('The trip was not put back.')).toBeVisible()
   await expect(undo).toBeFocused()
+  code = 'trip_limit_reached'
+  await undo.click()
+  await expect(page.getByText(/^You have 100 saved trips/)).toBeVisible()
+  await expect(undo).toBeFocused()
   code = 'trip_not_found'
   await undo.click()
   await expect(page.getByText('It can no longer be put back.')).toBeFocused()
   await expect(undo).toHaveCount(0)
+})
+
+test('a slow removal does not take the focus from what was begun meanwhile', async ({
+  page,
+}) => {
+  await mockTrips(page, named())
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`${apiOrigin}/v1/trips/*`, async (route) => {
+    if (route.request().method() === 'DELETE') await held
+    await route.fallback()
+  })
+  await page.goto('/app/trips')
+  await page.getByRole('button', { name: 'Remove: Climbing with Sam' }).click()
+  await page.getByRole('button', { name: /^Rename: Old temples/ }).click()
+  release()
+  await expect(page.getByText('Climbing with Sam was removed.')).toBeVisible()
+  await expect(page.getByLabel('Name of this trip')).toBeFocused()
 })
 
 test('the last trip leaves its undo, not the page for no trips', async ({

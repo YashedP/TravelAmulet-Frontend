@@ -87,7 +87,7 @@ export function SessionBoundary({
             ? 'Your saved trips could not be loaded'
             : 'Your account could not be loaded'
         }
-        description="Our server did not answer. It is usually back within a minute."
+        description="We could not check whether you are signed in. Try again in a moment."
         retry={() => {
           void sessionQuery.refetch()
         }}
