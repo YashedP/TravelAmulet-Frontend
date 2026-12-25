@@ -108,9 +108,8 @@ function NewestEdit({ change }: { change: ApiChange }) {
   const delay = searchDelay(change)
   return (
     <p className="ta-live">
-      Newest edit in search:{' '}
-      <Link href={travelPaths.changes}>{change.article}</Link>,{' '}
-      {formatTime(change.edited_at)}
+      <Link href={travelPaths.changes}>Newest edit in search</Link>:{' '}
+      {change.article}, {formatTime(change.edited_at)}
       {delay !== null && (
         <>
           , <b>{formatDelay(delay)}</b> after the edit
@@ -334,7 +333,8 @@ export function HowItWorks({
           Everything runs on a virtual machine and a laptop at home, with one
           database and one message broker. Parts were killed on purpose and no
           edit was lost. If the laptop fails, the site is back in about a minute
-          and a half, by our estimate. If the other machine fails, nothing takes
+          and a half, by our estimate, with slower answers, and new edits wait
+          until the laptop returns. If the other machine fails, nothing takes
           over.
         </p>
       </section>

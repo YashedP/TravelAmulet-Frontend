@@ -529,6 +529,17 @@ function changesOf(kind: string | undefined): ApiChange[] {
   return all
 }
 
+/** The same edit, made a minute ago and searchable as fast. */
+function justNow(change: ApiChange): ApiChange {
+  const delay = Date.parse(change.searchable_at!) - Date.parse(change.edited_at)
+  const at = Date.now() - 60_000
+  return {
+    ...change,
+    edited_at: new Date(at).toISOString(),
+    searchable_at: new Date(at + delay).toISOString(),
+  }
+}
+
 /** How often each `weather-…` place was read. A test uses a name of its own. */
 const weatherReads = new Map<string, number>()
 
@@ -536,6 +547,9 @@ function read(url: URL): unknown {
   const [, , kind, id] = url.pathname.split('/')
   if (kind === 'changes') {
     const all = changesOf(process.env.CHANGES)
+    // How it works asks for one, and shows it only when it is new
+    if (url.searchParams.get('limit') === '1')
+      return { items: [justNow(all[0]!)], next_cursor: null }
     const from = Number(url.searchParams.get('cursor') ?? 0)
     // a small page, so that a second one exists
     const limit = Math.min(13, Number(url.searchParams.get('limit') ?? 25))

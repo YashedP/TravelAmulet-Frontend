@@ -27,12 +27,12 @@ invalid_csrf_token`) is read again and the request is sent once more.
 
 ## Who asks for what
 
-| Data                                                               | Asked by             | Kept                                                                        |
-| ------------------------------------------------------------------ | -------------------- | --------------------------------------------------------------------------- |
-| Featured places, the example answer, changes (first page), a place | The website's server | 5 minutes, for everybody                                                    |
-| A place opened from an answer, or without weather yet              | The website's server | Not kept                                                                    |
-| Asking, a finished answer, older changes                           | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
-| Saved trips                                                        | The browser          | 30 seconds, then read again when the page gets the focus                    |
+| Data                                                                    | Asked by             | Kept                                                                        |
+| ----------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
+| Featured places, the example answer, the home page's changes, a place   | The website's server | 5 minutes, for everybody                                                    |
+| A place opened from an answer, or without weather yet; the changes page | The website's server | Not kept                                                                    |
+| Asking, a finished answer, older changes                                | The browser          | Until the page is closed or 10 minutes unused. Never asked twice on its own |
+| Saved trips                                                             | The browser          | 30 seconds, then read again when the page gets the focus                    |
 
 The website's server reads public pages, so they arrive whole, work without JavaScript, and an
 unknown place is a real `404`.
@@ -2278,8 +2278,9 @@ seconds. What is older is a selection, and the page says so where it begins. `co
 `null` while there are no live edits. An article can be there more than once. The page opens
 with the newest one and how fast it was.
 
-How it works reads the same list for one live line, and waits at most one second for it. The line is
-left out when there is no reply, or no edit from the last day.
+This page and How it works ask each time, because both name the newest edit. How it works asks for one
+edit (`limit=1`) and waits at most one second. Its line is left out when there is no reply, or no edit
+from the last six hours.
 
 - `id` is opaque and unique. `url` leads to the edit, or to the log entry of a move or restore.
 - `searchable_at` less `edited_at` is how long the edit took to be searchable. `null` for what did not

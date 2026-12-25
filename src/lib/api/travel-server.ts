@@ -50,10 +50,11 @@ export async function getAnswer(id: string) {
   }
 }
 
-export function getChanges(timeoutMs?: number) {
+/** `fresh` for a page that says which edit is the newest. */
+export function getChanges({ fresh }: { fresh?: boolean } = {}) {
   return contentGet<ApiChangeList>(
     `${apiPaths.changes}?limit=${changesPageSize}`,
-    { timeoutMs },
+    { fresh },
   )
 }
 
@@ -63,7 +64,12 @@ const newestTimeoutMs = 1000
 /** The newest edit in search, or nothing when there is no answer or no news. */
 export async function getNewestChange() {
   try {
-    return newestOf((await getChanges(newestTimeoutMs)).items)
+    const { items } = await contentGet<ApiChangeList>(
+      `${apiPaths.changes}?limit=1`,
+      // a kept reply can be hours old when nobody visits
+      { fresh: true, timeoutMs: newestTimeoutMs },
+    )
+    return newestOf(items)
   } catch {
     return undefined
   }

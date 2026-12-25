@@ -1435,6 +1435,18 @@ test('a place opens with what it is, and its month and answer stay in the addres
   await expect(page.getByText('March:')).toBeVisible()
 })
 
+test('How it works opens with the newest edit and three numbers @phone', async ({
+  page,
+}) => {
+  await page.goto('/how-it-works')
+  const { height } = page.viewportSize()!
+  const live = page.getByText(/^Newest edit in search: Baku, .* 11\ss after/)
+  await expect(live).toBeVisible()
+  const numbers = page.getByRole('list', { name: 'Measured' })
+  const first = await bounds(numbers.getByRole('listitem').first())
+  expect(first.y + first.height).toBeLessThan(height)
+})
+
 test('the home page lists the three newest edits by people', async ({
   page,
 }) => {

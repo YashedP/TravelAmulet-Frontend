@@ -14,5 +14,5 @@ export const metadata = buildPageMetadata({
 
 export default async function RecentChangesPage() {
   await connection()
-  return <ChangesPage first={await getChanges()} />
+  return <ChangesPage first={await getChanges({ fresh: true })} />
 }
