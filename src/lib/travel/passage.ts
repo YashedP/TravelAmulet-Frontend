@@ -61,7 +61,8 @@ export function introduction(
   )
 }
 
-/** How a next sentence starts, after initials that end one: `in the U.S. The`. */
+/** Initials can end a sentence too, when the next one starts: `in the U.S. The`. */
+const initials = /(?:^|[\s(])(?:[A-Z]\.){2,}\s*$/
 const opener = /^(?:The|It|Its|This|These|There|In)\s/
 
 /** A full stop after one of these ends a short form, not a sentence. */
@@ -76,7 +77,11 @@ export function firstSentence(text: string) {
   for (const { segment } of new Intl.Segmenter('en', {
     granularity: 'sentence',
   }).segment(text)) {
-    if (sentence && (!open || opener.test(segment))) break
+    if (
+      sentence &&
+      (!open || (initials.test(sentence) && opener.test(segment)))
+    )
+      break
     sentence += segment
     open = shortForm.test(sentence)
   }

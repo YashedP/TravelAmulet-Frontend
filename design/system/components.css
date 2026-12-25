@@ -35,7 +35,7 @@
   clip-path: inset(50%);
 }
 /* a place to start reading, not a control */
-.ta :is(main, h1):focus {
+.ta :is(main, h1, h2):focus {
   outline: none;
 }
 .ta-page {

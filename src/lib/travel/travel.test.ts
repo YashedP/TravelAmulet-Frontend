@@ -243,6 +243,8 @@ test('a place says what it is in one sentence', () => {
   expect(firstSentence('It is a park in the U.S. The valley is big.')).toBe(
     'It is a park in the U.S.',
   )
+  const strip = 'Vegas has famous streets (e.g. The Strip) and casinos.'
+  expect(firstSentence(`${strip} It is hot.`)).toBe(strip)
   const long = firstSentence(`Oslo is ${'very '.repeat(80)}calm.`)
   expect(long.length).toBeLessThanOrEqual(281)
   expect(long).toEndWith('very…')
