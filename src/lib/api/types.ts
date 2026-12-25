@@ -23,7 +23,8 @@ export type SessionPublicConfig = {
   app_name: string
   app_env: string
   app_url: string
-  support_email: string
+  /** Missing while the owner has set no address, as in production. */
+  support_email?: string
   google_oauth_enabled: boolean
   github_oauth_enabled: boolean
   /** Whether the API can send mail, such as sign-in codes. */

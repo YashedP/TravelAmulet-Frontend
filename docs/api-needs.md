@@ -2441,3 +2441,8 @@ Sign-in, sessions, API keys and settings use the boilerplate's routes. `public_c
 `GET /v1/session` says whether Google and GitHub are on, and with `email_enabled` whether the API
 can send email. Without email the sign-in pages offer only Google and GitHub, or say that sign-in is
 not open.
+
+"Sign in to save" sends the answer's id with the start links, `GET /auth/google?save=ANSWER_ID` and
+`/auth/github?save=ANSWER_ID`. The API gives it back on `/auth/complete`, after a success and after an
+error. The API saves nothing itself: the website does, with `POST /v1/trips`, and only when the sign-in
+began in this tab (see the security rules in `AGENTS.md`).

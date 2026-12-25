@@ -19,6 +19,10 @@ import {
   noteAnswerToSave,
   peekRecentAuthDestination,
 } from '@/lib/auth/routes'
+import {
+  markSaveAfterSignIn,
+  takeSaveAfterSignIn,
+} from '@/lib/auth/save-marker'
 
 export type SessionBoundaryMode = 'guest' | 'onboarding' | 'protected'
 
@@ -45,19 +49,26 @@ export function SessionBoundary({
   const signedIn = Boolean(
     session?.authenticated && !session.requires_onboarding,
   )
-  // whether signing in was still to be done while this page was open
+  // whether this page was open to somebody who was signed out
   const began = useRef(false)
   // whether this page was open to somebody who was signed in
   const wasIn = useRef(false)
 
   useEffect(() => {
-    if (session && !signedIn) began.current = true
+    if (session && !session.authenticated) began.current = true
     if (signedIn) wasIn.current = true
   }, [session, signedIn])
 
   useEffect(() => {
     if (redirectPath) {
-      if (saving && signedIn && began.current) noteAnswerToSave(saving)
+      if (saving && mode === 'guest' && began.current) {
+        // a new account gives its name on a page of its own first
+        if (signedIn) noteAnswerToSave(saving)
+        else markSaveAfterSignIn(saving)
+      }
+      // that page's address could be anybody's, so it needs what was left here
+      if (saving && mode === 'onboarding' && signedIn)
+        if (takeSaveAfterSignIn(saving)) noteAnswerToSave(saving)
       // signing out and deleting the account lead home, where it is said
       const leaving = mode === 'protected' && wasIn.current && peekFarewell()
       router.replace(leaving ? frontendPaths.home : redirectPath)
