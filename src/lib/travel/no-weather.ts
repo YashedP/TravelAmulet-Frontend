@@ -1,42 +1,60 @@
 import type { ApiPlace } from '@/lib/api/travel-types'
 
-type Missing = Pick<
-  ApiPlace,
-  'climate_status' | 'climate_reason' | 'climate_retry_at'
->
-
 export type NoWeather = {
-  /** `unknown` when the API gave no reason, or one that is over. */
+  /** `unknown` when the API gave none, or one that is over. */
   reason: 'queued' | 'daily_limit' | 'failed' | 'unknown'
-  /** When the source's allowance starts again. Never in the past. */
+  /** When the source's allowance starts again. */
   resets?: string
 }
 
 /**
- * Why a place has no weather. A kept answer and a saved trip hold what was
- * true when they were written, so a limit counts only until it is over.
+ * A kept answer and a saved trip hold what was true when they were written, so
+ * a limit that is over is no reason any more. This is decided once, where the
+ * reply is read: the server's page and the browser's have to say the same.
  */
-export function whyNoWeather(
-  { climate_reason: reason, climate_retry_at: resets }: Missing,
+export function withoutPastLimit<
+  T extends Pick<ApiPlace, 'climate_reason' | 'climate_retry_at'>,
+>(place: T, now = Date.now()): T {
+  const { climate_reason: reason, climate_retry_at: resets } = place
+  return reason === 'daily_limit' && resets && !(Date.parse(resets) > now)
+    ? { ...place, climate_reason: null, climate_retry_at: null }
+    : place
+}
+
+/** The same for every place of an answer. */
+export function withoutPastLimits<T extends { places: { place: ApiPlace }[] }>(
+  answer: T,
   now = Date.now(),
-): NoWeather {
-  if (!reason) return { reason: 'unknown' }
-  if (reason === 'daily_limit') {
-    if (!resets) return { reason }
-    return Date.parse(resets) > now ? { reason, resets } : { reason: 'unknown' }
+): T {
+  return {
+    ...answer,
+    places: answer.places.map((entry) => ({
+      ...entry,
+      place: withoutPastLimit(entry.place, now),
+    })),
   }
+}
+
+export function whyNoWeather({
+  climate_reason: reason,
+  climate_retry_at: resets,
+}: Pick<ApiPlace, 'climate_reason' | 'climate_retry_at'>): NoWeather {
+  if (!reason) return { reason: 'unknown' }
+  if (reason === 'daily_limit') return resets ? { reason, resets } : { reason }
   // a reason that this version does not know promises nothing either
   return { reason: reason === 'queued' ? 'queued' : 'failed' }
 }
 
 /** One reason for a whole list. The limit is the source's, so it counts for all. */
 export function whyNoneHasWeather(
-  places: readonly Missing[],
-  now = Date.now(),
+  places: readonly Pick<
+    ApiPlace,
+    'climate_status' | 'climate_reason' | 'climate_retry_at'
+  >[],
 ): NoWeather {
   const whys = places
     .filter(({ climate_status: status }) => status === 'unavailable')
-    .map((place) => whyNoWeather(place, now))
+    .map(whyNoWeather)
   const [first] = whys
   return (
     whys.find(({ reason }) => reason === 'daily_limit') ??

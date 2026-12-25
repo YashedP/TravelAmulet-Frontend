@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { apiPaths } from '@/config/paths'
 import { newestOf } from '@/lib/travel/changes'
 import { exampleOf } from '@/lib/travel/example'
+import { withoutPastLimit, withoutPastLimits } from '@/lib/travel/no-weather'
 
 import { contentGet } from './content'
 import { isApiProblemError } from './problem'
@@ -26,9 +27,11 @@ export const getPlacePage = cache(async (id: string, answer?: string) => {
     const page = await read(Boolean(answer))
     // A visit makes the API read weather it does not have yet, so a kept reply
     // without it is soon out of date.
-    return !answer && page.place.climate_status === 'unavailable'
-      ? await read(true)
-      : page
+    const now =
+      !answer && page.place.climate_status === 'unavailable'
+        ? await read(true)
+        : page
+    return { ...now, place: withoutPastLimit(now.place) }
   } catch (error) {
     if (isApiProblemError(error) && error.status === 404) return null
     throw error
@@ -41,10 +44,12 @@ const answerTimeoutMs = 1000
 /** A finished answer, or nothing when it is too old, too slow or unknown. */
 export const getAnswer = cache(async (id: string) => {
   try {
-    return await contentGet<ApiAnswer>(apiPaths.answers.answer(id), {
-      fresh: true,
-      timeoutMs: answerTimeoutMs,
-    })
+    return withoutPastLimits(
+      await contentGet<ApiAnswer>(apiPaths.answers.answer(id), {
+        fresh: true,
+        timeoutMs: answerTimeoutMs,
+      }),
+    )
   } catch {
     return undefined
   }

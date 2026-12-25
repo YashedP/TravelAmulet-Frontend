@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { apiPaths } from '@/config/paths'
+import { withoutPastLimits } from '@/lib/travel/no-weather'
 
 import { apiEmpty, apiGet, apiJson, apiMergePatch, apiStream } from './client'
 import { readEvents } from './event-stream'
@@ -113,8 +114,10 @@ const answerCutOff = () =>
 const answerFailed = ({ code, title, status }: ApiAnswerError) =>
   new ApiProblemError({ type: 'about:blank', title, status, code })
 
-function getAnswer(id: string, signal?: AbortSignal) {
-  return apiGet<ApiAnswer>(apiPaths.answers.answer(id), { signal })
+async function getAnswer(id: string, signal?: AbortSignal) {
+  return withoutPastLimits(
+    await apiGet<ApiAnswer>(apiPaths.answers.answer(id), { signal }),
+  )
 }
 
 async function askQuestion(
@@ -139,9 +142,14 @@ async function askQuestion(
         failure = JSON.parse(data) as ApiAnswerError
         break
       }
+      const sent = JSON.parse(data)
       view = applyAnswerEvent(view, {
         event,
-        data: JSON.parse(data),
+        // an answer to the same question can be a day old
+        data:
+          event === 'places' || event === 'candidates'
+            ? withoutPastLimits(sent)
+            : sent,
       } as ApiAnswerEvent)
       if (view?.stage === 'done') return view
       if (view) onView(view)
@@ -254,8 +262,10 @@ export function tripsQueryOptions(userId: string | undefined) {
 export function tripQueryOptions(userId: string | undefined, id: string) {
   return queryOptions({
     queryKey: tripsQueryKeys.trip(userId ?? 'anonymous', id),
-    queryFn: ({ signal }) =>
-      apiGet<ApiTrip>(apiPaths.trips.trip(id), { signal }),
+    queryFn: async ({ signal }) => {
+      const trip = await apiGet<ApiTrip>(apiPaths.trips.trip(id), { signal })
+      return { ...trip, answer: withoutPastLimits(trip.answer) }
+    },
     enabled: Boolean(userId),
     staleTime: 30_000,
   })

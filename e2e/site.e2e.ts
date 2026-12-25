@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 
 import { getAnswer } from '../src/fixtures/travel'
+import { apiTrip } from '../src/fixtures/travel/api-example'
 import {
   appOrigin,
   authenticatedSession,
@@ -1721,7 +1722,7 @@ test('another reason after looking again moves nothing below it @phone', async (
   const status = page.locator('.ta-notice [role="status"]')
   for (const [state, said] of [
     ['limit', /is used up\./],
-    ['failed', /^We still could not read it\./],
+    ['failed', /^We could not read it from the weather source\./],
   ] as const) {
     await openReady(page, `/place/then-${state}-${randomUUID()}`)
     const below = page.locator('.ta-notice + *')
@@ -1767,7 +1768,34 @@ test.describe('missing weather, far from the server’s time zone', () => {
         page.getByText(/^No weather for th(is place|ese places) yet\.$/),
       ).toHaveCount(count)
     }
+    // a new question can get an answer from before the reset too
+    await page.goto(ask('some weather over'))
+    await expect(
+      page.getByText(/^No weather for this place yet\.$/),
+    ).toHaveCount(2)
   })
+})
+
+test('a saved trip does not repeat a limit that is over', async ({ page }) => {
+  await mockTrips(page)
+  const trip = apiTrip('trip-climbing')!
+  const at = (place: number, resets: string) =>
+    Object.assign(trip.answer.places[place]!.place, {
+      climate: null,
+      climate_status: 'unavailable',
+      climate_reason: 'daily_limit',
+      climate_retry_at: resets,
+    })
+  at(1, '2026-12-24T00:00:00Z')
+  at(3, '2099-01-01T00:00:00Z')
+  await page.route(`${apiOrigin}/v1/trips/${trip.id}`, (route) =>
+    route.fulfill({ headers: corsHeaders(appOrigin), json: trip }),
+  )
+  await page.goto(`/app/trips/${trip.id}`)
+  await expect(page.getByText(/^No weather for this place yet\.$/)).toHaveCount(
+    1,
+  )
+  await expect(page.getByText(/is used up until/)).toHaveCount(1)
 })
 
 test('every page fits every width', async ({ page }) => {

@@ -109,10 +109,12 @@ export function NoWeatherYet({
 }) {
   const router = useRouter()
   const [looking, look] = useTransition()
-  const [again, setAgain] = useState(false)
+  // what stood there when it was pressed: only the same again is "still"
+  const [before, setBefore] = useState<NoWeather['reason']>()
   const status = useRef<HTMLSpanElement>(null)
   const { reason, resets } = whyNoWeather(place)
   const limited = reason === 'daily_limit'
+  const again = before !== undefined
   useEffect(() => {
     // the button took the focus with it, unless the reader had moved on
     if (again && limited && document.activeElement === document.body)
@@ -141,7 +143,7 @@ export function NoWeatherYet({
               if (looking) return
               // Safari does not focus a button that is pressed
               event.currentTarget.focus()
-              setAgain(true)
+              setBefore(reason)
               onLook()
               look(() => router.refresh())
             }}
@@ -163,7 +165,7 @@ export function NoWeatherYet({
             <LocalTime before=" It resets at" resets={resets} />
           </>
         ) : (
-          words[reason][again && !looking ? 'again' : 'first']
+          words[reason][before === reason && !looking ? 'again' : 'first']
         )}
       </span>
     </Notice>
