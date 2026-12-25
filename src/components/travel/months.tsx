@@ -143,10 +143,61 @@ export function MonthName({ month }: { month: number }) {
   )
 }
 
+/**
+ * The names of the months, once, above a table of years. Each one is a button:
+ * the same direct choice for a finger, the keyboard and a screen reader. The
+ * arrow keys move between them, so Tab stops here once.
+ */
+export function MonthHeader({
+  month,
+  setMonth,
+}: {
+  month: number
+  setMonth: (month: number) => void
+}) {
+  return (
+    <div
+      className="ta-months"
+      role="toolbar"
+      aria-label="Month"
+      onKeyDown={(event) => {
+        const buttons = [...event.currentTarget.querySelectorAll('button')]
+        const at = buttons.findIndex((button) => button === event.target)
+        const to = {
+          ArrowLeft: (at + 11) % 12,
+          ArrowRight: (at + 1) % 12,
+          Home: 0,
+          End: 11,
+        }[event.key]
+        if (to === undefined) return
+        event.preventDefault()
+        buttons[to]?.focus()
+      }}
+    >
+      {monthNames.map((name, index) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={index === month}
+          tabIndex={index === month ? 0 : -1}
+          onClick={() => setMonth(index)}
+        >
+          <MonthName month={index} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function YearStrip({
   climate,
   setMonth,
-}: Pick<MonthControl, 'setMonth'> & { climate: ApiClimate }) {
+  bare = false,
+}: Pick<MonthControl, 'setMonth'> & {
+  climate: ApiClimate
+  /** Only the numbers, below a row that names the months. */
+  bare?: boolean
+}) {
   return (
     <MonthTrack className="ta-strip" setMonth={setMonth}>
       {climate.months.map((weather, month) => {
@@ -159,7 +210,11 @@ export function YearStrip({
             // three digits need smaller ones on a phone
             data-wide={high > 99 || high < -9 || undefined}
           >
-            <MonthName month={month} />
+            {bare ? (
+              <span className="sr-only">{monthNames[month]}</span>
+            ) : (
+              <MonthName month={month} />
+            )}
             <b>{high}</b>
           </div>
         )

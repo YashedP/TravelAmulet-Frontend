@@ -39,6 +39,15 @@ const press = (name: RegExp) => (page: Page) =>
 
 const shots: Shot[] = [
   { name: 'home', path: '/' },
+  { name: 'home-july', path: '/', act: press(/^July$/) },
+  {
+    name: 'home-all-places',
+    path: '/',
+    act: async (page) => {
+      const more = page.getByRole('button', { name: /^Show all/ })
+      if (await more.isVisible()) await more.click()
+    },
+  },
   { name: 'home-signed-in', path: '/', session: 'in' },
   { name: 'search', path: ask('live search') },
   {

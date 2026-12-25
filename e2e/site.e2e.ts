@@ -662,7 +662,7 @@ test('choosing a month changes the question, and the home page’s order', async
   await page.goto('/')
   // the year starts at this month, whichever it is
   const first = page.locator('[data-place]').first()
-  await page.getByRole('button', { name: 'Next month' }).click()
+  await page.getByRole('button', { name: 'June', exact: true }).click()
   const box = (await first.locator('.ta-strip').boundingBox())!
   await page.mouse.click(box.x + (box.width * 1.5) / 12, box.y + box.height / 2)
   await expect(first).toHaveAttribute('data-place', 'hampi')

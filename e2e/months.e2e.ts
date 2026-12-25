@@ -7,8 +7,12 @@ const written = '/answer?id=ans_climbing'
 const search = `/answer?${new URLSearchParams({ q: 'model away' })}`
 const place = '/place/hampi?answer=ans_climbing&month=2'
 
+/** The stepper's month, or the pressed one above the home page's table. */
 const month = (page: Page) =>
-  page.locator('.ta-month output').filter({ visible: true }).first()
+  page
+    .locator('.ta-month output, .ta-months [aria-pressed="true"] .sr-only')
+    .filter({ visible: true })
+    .first()
 const year = (page: Page) => page.locator('.ta-strip, .ta-plot').first()
 const order = (page: Page) =>
   page
@@ -27,6 +31,7 @@ async function middleOf(page: Page, at: number) {
 const framed = (page: Page) =>
   page
     .locator('.ta-frame')
+    .filter({ visible: true })
     .first()
     .evaluate((frame) => {
       const track = frame.parentElement!.getBoundingClientRect()
@@ -114,8 +119,57 @@ test('a mouse follows the same rule, and may let go outside the year', async ({
   await expect(month(page)).toHaveText('April')
 })
 
+test('the home year has twelve buttons that finger, mouse and keyboard share @phone', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/')
+  const months = page.getByRole('toolbar', { name: 'Month' })
+  await expect(months.getByRole('button')).toHaveCount(12)
+  const choose = (name: string) =>
+    months.getByRole('button', { name, exact: true })
+  const heading = (name: string) =>
+    page.getByRole('heading', { name: `Warmest first in ${name}` })
+  const inOrder = async (at: number) => {
+    const highs = (
+      await page.locator('[data-place]').filter({ visible: true }).all()
+    ).map((row) => row.locator('.ta-cell b').nth(at).textContent())
+    const numbers = (await Promise.all(highs)).map(Number)
+    expect(numbers).toEqual(numbers.toSorted((a, b) => b - a))
+  }
+  await choose('July').click()
+  await expect(heading('July')).toBeVisible()
+  await expect(choose('July')).toHaveAttribute('aria-pressed', 'true')
+  await inOrder(6)
+  // the arrows only move, and go around the end
+  await page.keyboard.press('ArrowLeft')
+  await expect(choose('June')).toBeFocused()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowLeft')
+  await expect(choose('December')).toBeFocused()
+  await expect(heading('July')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(heading('December')).toBeVisible()
+  await inOrder(11)
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect(heading('January')).toBeVisible()
+
+  const rows = page.locator('[data-place]').filter({ visible: true })
+  const more = page.getByRole('button', { name: /^Show all \d+ places$/ })
+  if (!isPhone(testInfo)) {
+    await expect(more).toBeHidden()
+    await expect(rows).toHaveCount(await page.locator('[data-place]').count())
+    return
+  }
+  // from the warmest to the coldest, not the warmest six
+  await expect(rows).toHaveCount(6)
+  await more.click()
+  await expect(rows).toHaveCount(await page.locator('[data-place]').count())
+  await choose('August').click()
+  await inOrder(7)
+})
+
 for (const [name, path] of Object.entries({
-  home: '/',
   'search results': search,
   'a written answer': written,
   'a place': place,

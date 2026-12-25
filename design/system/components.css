@@ -368,19 +368,61 @@
   justify-content: space-between;
   gap: var(--ta-s-4) var(--ta-s-16);
 }
-.ta-year ol {
-  display: grid;
-  gap: var(--ta-s-8);
-  margin-top: var(--ta-s-16);
+/* a table of years: the months are named once, and the frame runs down the
+   chosen column behind the rows that change places */
+.ta-heat {
+  --name: 136px;
+  position: relative;
+  margin-top: var(--ta-s-8);
 }
-.ta-year li {
+.ta-months {
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin-left: calc(var(--name) + var(--ta-s-12));
+}
+.ta-months button {
+  min-height: 44px;
+  border-radius: var(--ta-r-mark);
+  font-size: var(--ta-t-tiny);
+  font-weight: var(--ta-w-strong);
+}
+.ta-months button:hover {
+  background: var(--ta-tint);
+}
+.ta-months button[aria-pressed='true'] {
+  background: var(--ta-ink);
+  color: var(--ta-on-ink);
+}
+.ta-heat ol {
+  display: grid;
+  gap: var(--ta-s-4);
+  padding-block: var(--ta-s-4);
+}
+.ta-heat li {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr);
   align-items: center;
   gap: var(--ta-s-12);
 }
-.ta-year .ta-frame {
-  inset-block: -2px;
+.ta-heat .ta-cell {
+  display: grid;
+  align-items: center;
+  height: 32px;
+  padding: 0;
+}
+.ta-heat li .ta-frame {
+  display: none;
+}
+.ta-heat-column {
+  position: absolute;
+  inset: 44px 0 0 calc(var(--name) + var(--ta-s-12));
+  pointer-events: none;
+}
+.ta-heat-column .ta-frame {
+  inset-block: -4px 0;
+}
+.ta-year-more {
+  display: none;
 }
 .ta-recent {
   margin-top: var(--ta-s-64);
@@ -1184,13 +1226,6 @@
     font-variant-numeric: proportional-nums;
     letter-spacing: -0.04em;
   }
-  .ta-year li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ta-s-4);
-  }
-  .ta-year ol {
-    gap: var(--ta-s-12);
-  }
   .ta-question,
   .ta-change {
     margin-top: var(--ta-s-8);
@@ -1445,6 +1480,49 @@
     grid-column: 1 / -1;
   }
 }
+/* the table of years: beside the names there is room for three letters, and
+   on a phone the names stand above their numbers */
+@media (min-width: 640px) {
+  .ta-months .ta-rest {
+    display: inline;
+  }
+  .ta .ta-heat .ta-cell[data-wide] b {
+    font-size: var(--ta-t-small);
+    letter-spacing: normal;
+  }
+}
+@media (max-width: 639px) {
+  .ta-months {
+    margin-left: 0;
+  }
+  .ta-heat ol {
+    gap: var(--ta-s-4);
+    padding-top: 0;
+  }
+  .ta-heat li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  /* the row above the numbers is all the link's */
+  .ta .ta-heat li > a {
+    display: flex;
+    align-items: flex-end;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 0 var(--ta-s-4);
+  }
+  .ta-heat li .ta-frame {
+    display: block;
+  }
+  .ta-heat-column,
+  .ta-heat ol[data-few] > li[data-more] {
+    display: none;
+  }
+  .ta-year-more {
+    display: block;
+    margin-top: var(--ta-s-8);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ta-frame,
   .ta .ta-claim {
@@ -1479,6 +1557,7 @@
     text-decoration: underline;
   }
   .ta .ta-phrase[aria-current],
+  .ta-months button[aria-pressed='true'],
   .ta-criteria button[aria-pressed='true'] {
     forced-color-adjust: none;
     background: Highlight;
