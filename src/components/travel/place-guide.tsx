@@ -11,12 +11,13 @@ import {
 } from 'react'
 
 import type { ApiPassage, ApiPlacePage } from '@/lib/api/travel-types'
-import { sectionLabel, shortName } from '@/lib/travel/format'
+import { climateSpot, sectionLabel, shortName } from '@/lib/travel/format'
 import { chaptersOf, type Found, type FoundPassage } from '@/lib/travel/found'
 import { drawTime, opening } from '@/lib/travel/passage'
 import { exampleQuestions } from '@/lib/travel/questions'
 
 import { AskBox } from './ask'
+import { ClimateSource } from './climate'
 import { Whereabouts } from './matches'
 import { YearStrip, type MonthControl } from './months'
 import { Foldable, PassageText } from './passage'
@@ -84,24 +85,28 @@ export function MoreFromGuide({
       <h2 className="ta-h">
         {found.length > 0 ? 'More from the guide' : 'What the guide says'}
       </h2>
-      <div className="ta-chapters">
-        {chapters.map(({ name, parts }) => (
-          <details key={name} open={chapters.length === 1}>
-            <summary>
-              <h3>{name}</h3>
-              <span aria-hidden="true">{opening(parts[0]!.passage.text)}</span>
-            </summary>
-            {parts.map(({ passage: { id, text }, heading }, at) => (
-              <div className="ta-passage" key={id}>
-                {heading && heading !== parts[at - 1]?.heading && (
-                  <h4>{heading}</h4>
-                )}
-                <PassageText text={text} />
-              </div>
-            ))}
-          </details>
-        ))}
-      </div>
+      {chapters.length > 0 && (
+        <div className="ta-chapters">
+          {chapters.map(({ name, parts }) => (
+            <details key={name} open={chapters.length === 1}>
+              <summary>
+                <h3>{name}</h3>
+                <span aria-hidden="true">
+                  {opening(parts[0]!.passage.text)}
+                </span>
+              </summary>
+              {parts.map(({ passage: { id, text }, heading }, at) => (
+                <div className="ta-passage" key={id}>
+                  {heading && heading !== parts[at - 1]?.heading && (
+                    <h4>{heading}</h4>
+                  )}
+                  <PassageText text={text} />
+                </div>
+              ))}
+            </details>
+          ))}
+        </div>
+      )}
       {children}
     </section>
   )
@@ -110,32 +115,41 @@ export function MoreFromGuide({
 /** The answer's other places, with the month that is being looked at. */
 export function AlsoFound({
   others,
+  credited,
   setMonth,
   href,
 }: Pick<MonthControl, 'setMonth'> & {
   others: Found['others']
+  /** The place's own chart shows where the weather comes from. */
+  credited: boolean
   href: (id: string) => string
 }) {
   if (others.length === 0) return null
+  const credit = others.find(({ climate }) => climate)?.climate
   return (
     <section className="ta-also">
       <h2 className="ta-h">Also found for your question</h2>
-      {others.some(({ climate }) => climate) && <p>Usual daytime high, °F</p>}
+      {credit && <p>Usual daytime high, °F</p>}
       <ul>
-        {others.map((place) => (
-          <li key={place.id}>
-            <h3>
-              <Link prefetch={false} href={href(place.id)}>
-                {shortName(place.name)}
-              </Link>
-            </h3>
-            <Whereabouts place={place} />
-            {place.climate && (
-              <YearStrip climate={place.climate} setMonth={setMonth} />
-            )}
-          </li>
-        ))}
+        {others.map((place) => {
+          const spot = climateSpot(place)
+          return (
+            <li key={place.id}>
+              <h3>
+                <Link prefetch={false} href={href(place.id)}>
+                  {shortName(place.name)}
+                </Link>
+              </h3>
+              <Whereabouts place={place} />
+              {spot && <p>Weather at {spot}</p>}
+              {place.climate && (
+                <YearStrip climate={place.climate} setMonth={setMonth} />
+              )}
+            </li>
+          )
+        })}
       </ul>
+      {!credited && credit && <ClimateSource climate={credit} />}
     </section>
   )
 }

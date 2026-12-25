@@ -1302,6 +1302,7 @@
 .ta-chapters h4 {
   font-weight: var(--ta-w-strong);
 }
+.ta-says > .ta-h + p:last-child,
 .ta-chapters + p {
   margin-top: var(--ta-s-16);
 }

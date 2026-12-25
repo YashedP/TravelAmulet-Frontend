@@ -55,7 +55,8 @@ export function useAsk({
     router.push(travelPaths.ask(text))
   }
   return {
-    empty,
+    // also when somebody else filled the box
+    empty: empty && !value.trim(),
     form: {
       onSubmit: (event: FormEvent) => {
         event.preventDefault()

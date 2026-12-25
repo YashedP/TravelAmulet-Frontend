@@ -1457,7 +1457,10 @@ test('a place leads with what was found for the question, and leads on @phone', 
   // an example fills the box and asks nothing
   const example = page.locator('.ta-fill button').first()
   const words = (await example.textContent())!
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(page.getByText('Write a question first.')).toBeVisible()
   await example.click()
+  await expect(page.getByText('Write a question first.')).toHaveCount(0)
   const box = page.getByLabel('Where do you want to go?')
   await expect(box).toHaveValue(words)
   await expect(box).toBeFocused()
@@ -1472,6 +1475,11 @@ test('a place page is whole without its answer, and without script', async ({
   await page.goto('/place/hampi?answer=ans_slow&month=2')
   await expect(page.locator('mark').first()).toBeVisible()
   await expect(page.locator('.ta-also')).toHaveCount(0)
+  // without a chart of its own, the other places' weather brings its source
+  await page.goto('/place/no-weather?answer=ans_searched')
+  await expect(
+    page.locator('.ta-also').getByRole('link', { name: 'Open-Meteo.com' }),
+  ).toBeVisible()
   await page.goto('/place/hampi?answer=ans_gone')
   await expect(
     page.getByRole('heading', { name: 'What the guide says' }),

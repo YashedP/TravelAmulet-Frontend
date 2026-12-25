@@ -116,7 +116,12 @@ export function PlacePage({
           Edited {formatDay(place.revised_at)}.
         </p>
       </MoreFromGuide>
-      <AlsoFound others={found.others} setMonth={choose} href={href} />
+      <AlsoFound
+        others={found.others}
+        credited={place.climate !== null}
+        setMonth={choose}
+        href={href}
+      />
       {place.climate && within}
       <AskWhereToGo />
     </MonthScope>
