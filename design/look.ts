@@ -78,6 +78,8 @@ const shots: Shot[] = [
     act: (page) => page.locator('.ta-claim').first().click(),
   },
   { name: 'writing', path: ask('still writing') },
+  { name: 'found', path: ask('found and waiting') },
+  { name: 'found-declined', path: ask('found and declined') },
   { name: 'model-fails', path: ask('model fails') },
   { name: 'cut-off', path: ask('breaks after places') },
   { name: 'cut-off-early', path: ask('breaks early') },

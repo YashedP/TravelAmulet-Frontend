@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { AnswerView } from '@/lib/api/travel'
 import { monthLabel } from '@/lib/travel/format'
@@ -11,9 +11,16 @@ import { CiteLink } from './cite-link'
 import { LeadRoom, Step } from './lead'
 import { Matches } from './matches'
 import { Notice } from './notice'
+import { useKeptPlaces } from './order'
 import { QuestionHead } from './question-head'
 import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
+
+const steps: Partial<Record<AnswerView['stage'], string>> = {
+  searching: 'Searching the travel guide',
+  checking: 'Found in the guide. Checking which of these fit your question.',
+  writing: 'Writing the answer',
+}
 
 /** An answer with places, whole or still arriving. */
 export function Answer({
@@ -36,6 +43,8 @@ export function Answer({
   const written = answer.mode === 'written' && !unsupported
   const ended = stage === 'done' || stage === 'cut-off'
   const asked = answer.month === null ? null : answer.month - 1
+  const page = useRef<HTMLDivElement>(null)
+  useKeptPlaces(page, { written, on: !!view.candidates })
   const [month, choose] = useState<number | null>(asked)
   useEffect(() => () => say(''), [say])
   const [need, setNeed] = useState<string | null>(null)
@@ -114,14 +123,11 @@ export function Answer({
         />
       )}
       {written && (
-        <LeadRoom whole={stage === 'done' || answer.claims.length > 0}>
-          {answer.lead.length === 0 && !ended && (
-            <Step>
-              {stage === 'searching'
-                ? 'Searching the travel guide'
-                : 'Writing the answer'}
-            </Step>
-          )}
+        <LeadRoom
+          whole={stage === 'done' || answer.claims.length > 0}
+          stay={!!view.candidates}
+        >
+          {answer.lead.length === 0 && !ended && <Step>{steps[stage]}</Step>}
           {answer.lead.map(({ index, text, cite }): ReactNode => {
             const passage = cite && answer.passages[cite.passage_id]
             if (!cite || !passage) return <span key={index}>{text}</span>
@@ -146,27 +152,30 @@ export function Answer({
           <SaveTrip answerId={stage === 'done' ? answer.id : undefined} />
         </div>
       )}
-      {written ? (
-        <AnswerTable
-          answer={answer}
-          done={stage === 'done'}
-          month={month}
-          setMonth={setMonth}
-          asked={asked}
-          need={need}
-          setNeed={setNeed}
-          open={source?.key ?? null}
-          onOpen={open}
-        />
-      ) : (
-        <Matches
-          answer={answer}
-          month={month}
-          setMonth={setMonth}
-          asked={asked}
-          again={again}
-        />
-      )}
+      <div ref={page}>
+        {written ? (
+          <AnswerTable
+            answer={answer}
+            candidates={view.candidates}
+            stage={stage}
+            month={month}
+            setMonth={setMonth}
+            asked={asked}
+            need={need}
+            setNeed={setNeed}
+            open={source?.key ?? null}
+            onOpen={open}
+          />
+        ) : (
+          <Matches
+            answer={answer}
+            month={month}
+            setMonth={setMonth}
+            asked={asked}
+            again={again}
+          />
+        )}
+      </div>
       {written && stage === 'done' && answer.not_checked && (
         <p className="ta-note">
           <span>

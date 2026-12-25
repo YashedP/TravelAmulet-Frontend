@@ -18,7 +18,7 @@ import { AdvisoryShort } from './advisory'
 import { climateMissing, ClimateSource, PlaceClimate } from './climate'
 import { MonthRow, MonthScope } from './months'
 import { Foldable, PassageLink, PassageText } from './passage'
-import { noInformation, plural } from './progress'
+import { noVerdict, plural, whyNothing } from './progress'
 
 /**
  * What search found, without the model: each place with the guide's sentence
@@ -54,7 +54,11 @@ export function Matches({
         {answer.places.map((entry) => {
           const { rank, place } = entry
           return (
-            <li key={place.id} data-dry={place.climate ? undefined : 'true'}>
+            <li
+              key={place.id}
+              data-place={place.id}
+              data-dry={place.climate ? undefined : 'true'}
+            >
               <div>
                 <h2>
                   {rank}{' '}
@@ -114,9 +118,8 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
   const { reason, resets_at: resets, places } = answer
   // a model wrote, but too little of it held to show any
   const unsupported = answer.outcome === 'no_information'
-  const why = unsupported
-    ? [noInformation, answer.not_checked]
-    : reason === 'daily_limit' || reason === 'visitor_limit'
+  const why =
+    reason === 'daily_limit' || reason === 'visitor_limit'
       ? [
           reason === 'daily_limit'
             ? 'Today’s limit for written answers is reached.'
@@ -125,18 +128,33 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
         ]
       : []
   const unchecked = unsupported ? null : answer.not_checked
+  const { length } = places
   return (
     <div className="ta-found">
-      <p>
-        {plural(places.length)} from the travel guide
-        {places.length > 1 ? (
-          <>
-            , <span className="whitespace-nowrap">closest match first.</span>
-          </>
-        ) : (
-          '.'
-        )}
-      </p>
+      {unsupported ? (
+        <>
+          <p>
+            {[noVerdict(answer), whyNothing(answer)].filter(Boolean).join(' ')}
+          </p>
+          <p>
+            {length === 1
+              ? 'This is the closest place'
+              : 'These are the closest places'}{' '}
+            that search found.
+          </p>
+        </>
+      ) : (
+        <p>
+          {plural(length)} from the travel guide
+          {length > 1 ? (
+            <>
+              , <span className="whitespace-nowrap">closest match first.</span>
+            </>
+          ) : (
+            '.'
+          )}
+        </p>
+      )}
       {why.length > 0 && <p>{why.filter(Boolean).join(' ')}</p>}
       <p>
         <b>Not checked:</b>{' '}
@@ -230,6 +248,34 @@ function Says({
           />
         </>
       )}
+    </>
+  )
+}
+
+/** The words alone, with their section, while the place is being checked. */
+export function Words({
+  entry: { matches },
+  passages,
+  note,
+}: {
+  entry: ApiRankedPlace
+  passages: ApiAnswer['passages']
+  /** Stands where the section does. */
+  note?: string
+}) {
+  const sentence = matchedSentence(matches, passages)
+  const best =
+    sentence?.passage ??
+    matches.flatMap(({ passage_id: key }) => passages[key] ?? [])[0]
+  if (!best) return note ? <p>{note}</p> : null
+  return (
+    <>
+      {sentence ? (
+        <Quote>{sentence.words}</Quote>
+      ) : (
+        <p className="ta-opening">{opening(best.text)}</p>
+      )}
+      <p className="ta-match-foot">{note ?? sectionLabel(best.section)}</p>
     </>
   )
 }

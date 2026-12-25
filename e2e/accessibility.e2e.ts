@@ -22,6 +22,7 @@ const pages = {
   'search only with climate': ask('daily limit'),
   'written answer': '/answer?id=ans_climbing',
   'being written': ask('still writing'),
+  'being checked': ask('found and waiting'),
   'nothing found': ask('nothing found'),
   place: '/place/hampi?answer=ans_climbing&month=2',
   changes: '/changes',

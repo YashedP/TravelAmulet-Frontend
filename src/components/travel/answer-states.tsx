@@ -81,7 +81,7 @@ export function AnswerLoading({
           <div inert aria-hidden="true">
             <AnswerTable
               answer={unknown}
-              done={false}
+              stage="searching"
               month={null}
               setMonth={nothing}
               asked={null}

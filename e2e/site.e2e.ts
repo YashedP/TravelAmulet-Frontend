@@ -442,6 +442,158 @@ test('nothing moves while a written answer arrives @phone', async ({
   expect(shift).toBeLessThan(0.02)
 })
 
+test.describe('places first, then the choice', () => {
+  /** Asks, and gives the reader some time before the choice comes. */
+  const start = async (page: Page, text: string) => {
+    await page.route(`${apiOrigin}/v1/answers`, (route) =>
+      route.continue({
+        headers: { ...route.request().headers(), 'x-choosing': '1200' },
+      }),
+    )
+    // every order the rows ever stood in
+    await page.addInitScript(() => {
+      const orders: string[] = []
+      Object.assign(window, { orders })
+      const look = () => {
+        const order = [
+          ...document.querySelectorAll<HTMLElement>('[data-place]'),
+        ]
+          .map((row) => row.dataset.place)
+          .join()
+        if (order && order !== orders.at(-1)) orders.push(order)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await page.goto(ask(text))
+    await expect(page.locator('[data-place]')).toHaveCount(5)
+  }
+  const orders = (page: Page) =>
+    page.evaluate(() => (window as unknown as { orders: string[] }).orders)
+  const names = (page: Page) => page.locator('[data-place] h2')
+  const status = (page: Page) => page.locator('p[role="status"]')
+  const button = (page: Page) =>
+    page.getByRole('button', { name: 'Show in order of fit' })
+  const searched = 'hampi,ton-sai,tenerife,rai-leh,waterval-boven'
+
+  test('the places stand there without ranks, and move once to the choice @phone', async ({
+    page,
+  }) => {
+    await start(page, 'found and ordered')
+    await expect(names(page)).toHaveText([
+      'Hampi',
+      'Ton Sai',
+      'Tenerife',
+      'Rai Leh',
+      'Waterval Boven',
+    ])
+    await expect(page.locator('.ta-quote')).not.toHaveCount(0)
+    await expect(status(page)).toHaveText('Found 5 places. Checking them.')
+    await expect(status(page)).toHaveText('The answer is ready, with 5 places.')
+    await expect(names(page)).toHaveText([
+      '1 Ton Sai',
+      '2 Rai Leh',
+      '3 Tenerife',
+      '4 Waterval Boven',
+      '5 Hampi',
+    ])
+    expect(await orders(page)).toHaveLength(2)
+    await expect(button(page)).toHaveCount(0)
+  })
+
+  test('what was not chosen is named below, and a new place comes in', async ({
+    page,
+  }) => {
+    await start(page, 'found and new')
+    await expect(status(page)).toHaveText('The answer is ready, with 4 places.')
+    await expect(names(page)).toHaveText([
+      '1 Ton Sai',
+      '2 Rai Leh',
+      '3 Tenerife',
+      '4 Waterval Boven',
+    ])
+    await expect(
+      page.getByText(/^Also found, .*Tromsø, Hampi, Kyoto$/),
+    ).toBeVisible()
+    expect(await orders(page)).toHaveLength(2)
+  })
+
+  for (const [how, act] of [
+    ['scrolled', (page: Page) => page.evaluate(() => scrollTo(0, 60))],
+    ['pressed', (page: Page) => page.getByText('Karnataka, India').click()],
+    [
+      'focused',
+      (page: Page) => page.getByRole('link', { name: 'Hampi' }).focus(),
+    ],
+  ] as const)
+    test(`the rows stay for a reader who has ${how} the list @phone`, async ({
+      page,
+    }) => {
+      await start(page, 'found and dropped')
+      await act(page)
+      await expect(status(page)).toHaveText(
+        'The answer is ready, with 3 places.',
+      )
+      await expect(names(page)).toHaveText([
+        'Hampi',
+        '1 Ton Sai',
+        'Tenerife',
+        '2 Rai Leh',
+        '3 Waterval Boven',
+      ])
+      await expect(page.getByText('No passage says that it fits.')).toHaveCount(
+        2,
+      )
+      expect(await orders(page)).toEqual([searched])
+      await button(page).click()
+      await expect(names(page)).toHaveText([
+        '1 Ton Sai',
+        '2 Rai Leh',
+        '3 Waterval Boven',
+      ])
+      await expect(button(page)).toHaveCount(0)
+      await expect(page.getByRole('table')).toBeFocused()
+      await expect(
+        page.getByText(/^Also found, .*Hampi, Tenerife$/),
+      ).toBeVisible()
+    })
+
+  test('the same order needs no button', async ({ page }) => {
+    await start(page, 'found and kept')
+    await page.getByRole('link', { name: 'Hampi' }).focus()
+    await expect(status(page)).toHaveText('The answer is ready, with 5 places.')
+    await expect(button(page)).toHaveCount(0)
+    expect(await orders(page)).toHaveLength(1)
+  })
+
+  test('when none of them answers it, the reason comes first and they stay @phone', async ({
+    page,
+  }) => {
+    await start(page, 'found and declined')
+    const first = page.locator('[data-place]').first()
+    await page.getByRole('link', { name: 'Hampi' }).focus()
+    const before = (await first.boundingBox())!.y
+    await expect(page.locator('.ta-found p').first()).toHaveText(
+      'I don’t have good information on that. None of these passages answers the question.',
+    )
+    await expect(
+      page.getByText('These are the closest places that search found.'),
+    ).toBeVisible()
+    await expect(names(page)).toHaveCount(5)
+    expect(Math.abs((await first.boundingBox())!.y - before)).toBeLessThan(2)
+    expect(await orders(page)).toHaveLength(1)
+  })
+
+  test('when the model fails, they stay as search results', async ({
+    page,
+  }) => {
+    await start(page, 'found and failed')
+    await expect(status(page)).toHaveText('Found 5 places.')
+    await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+    expect(await orders(page)).toEqual([searched])
+  })
+})
+
 test.describe('broken streams', () => {
   // the browser reports each broken stream itself
   test.use({ expected_http_errors: [`${apiOrigin}/v1/answers`] })
@@ -455,7 +607,11 @@ test.describe('broken streams', () => {
     page.on('request', (request) => {
       if (request.method() === 'POST') asked++
     })
-    for (const text of ['breaks after places', 'fails after places']) {
+    for (const text of [
+      'breaks after places',
+      'fails after places',
+      'found and broken',
+    ]) {
       asked = 0
       await page.goto(ask(text))
       await expect(

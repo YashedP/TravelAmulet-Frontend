@@ -66,14 +66,21 @@ marks the wrong words. A claim whose passage is missing is not shown.
 `POST /v1/answers` with `{"question": "…"}`, 1 to 400 characters, one line. The reply is a
 stream of server-sent events, read with `fetch`.
 
-| #   | Event    | How many                       | What the page does                             |
-| --- | -------- | ------------------------------ | ---------------------------------------------- |
-| 1   | `answer` | 1                              | Shows the question as the API has it           |
-| 2   | `places` | 1, or 0 when nothing was found | Shows places, climate, advisories and passages |
-| 3   | `lead`   | 0 or more                      | Adds a piece of the opening paragraph          |
-| 4   | `claim`  | 0 or more                      | Fills a cell of the table                      |
-| 5   | `done`   | 1, last                        | Offers to save, and says what was not checked  |
+| #   | Event        | How many                       | What the page does                             |
+| --- | ------------ | ------------------------------ | ---------------------------------------------- |
+| 1   | `answer`     | 1                              | Shows the question as the API has it           |
+| 2   | `candidates` | 0 or 1, only with a model      | Shows what search found, without ranks         |
+| 3   | `places`     | 1, or 0 when nothing was found | Shows places, climate, advisories and passages |
+| 4   | `lead`       | 0 or more                      | Adds a piece of the opening paragraph          |
+| 5   | `claim`      | 0 or more                      | Fills the table, one whole place at a time     |
+| 6   | `done`       | 1, last                        | Offers to save, and says what was not checked  |
 
+- `candidates` has the shape of `places`: up to five places of search, which the model has not judged
+  yet. `places` replaces them and is matched by the place's `id`, because it can hold a place that was
+  no candidate. The rows take the new order in one move, unless the reader has scrolled the page, or
+  pressed or focused anything in the list: then nothing moves before "Show in order of fit".
+- `done` with `no_information` and no `places` after `candidates`: none of them answers the question.
+  They stay as the closest places that search found, and reading the answer by its id gives the same.
 - `mode` may come before `done`: the model failed. Everything written goes, and the page
   becomes the search-only page.
 - `error` may replace any later event. With places, they stay, with a button to ask again.

@@ -703,6 +703,9 @@
   margin-top: var(--ta-s-16);
   font-size: var(--ta-t-small);
 }
+.ta-hint .ta-back {
+  min-height: var(--ta-target);
+}
 .ta-hint[data-idle] {
   visibility: hidden;
 }
@@ -741,6 +744,17 @@
 }
 .ta-table .ta-row > * {
   border-top: 1px solid var(--ta-rule);
+}
+/* a place that was not chosen, before the others close up */
+.ta-table [data-leaving] .ta-row {
+  animation: ta-fade 160ms ease-out reverse forwards;
+}
+/* rows that cross on their way to a new order */
+.ta-table[data-moving] .ta-row > * {
+  background: var(--ta-panel);
+}
+.ta-table:focus {
+  outline: none;
 }
 /* while an answer arrives its rows are as high as most of them end up, so
    filling one moves the next as little as can be */
@@ -1039,6 +1053,8 @@
   line-height: var(--ta-l-ui);
 }
 .ta-match-foot {
+  /* as high as its button, also where it has none yet */
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1442,7 +1458,11 @@
     background: var(--ta-tint);
     white-space: nowrap;
   }
-  .ta-criteria button[aria-pressed='true'] {
+  .ta-criteria button:disabled {
+    background: var(--ta-tint);
+    color: var(--ta-soft);
+  }
+  .ta-criteria button[aria-pressed='true']:enabled {
     background: var(--ta-ink);
     color: var(--ta-on-ink);
     font-weight: var(--ta-w-strong);
@@ -1797,6 +1817,7 @@
     transition: none;
   }
   .ta-draw,
+  .ta-table [data-leaving] .ta-row,
   .ta-source,
   .ta-veil {
     animation: none;
