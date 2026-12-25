@@ -212,17 +212,19 @@ export function Unanswered({
   )
 }
 
-/** A link to an answer that is gone, without the question to ask again. */
-export function AnswerExpired() {
+/**
+ * A link to an answer that is gone. Asking again costs whoever opened it, so
+ * its question waits in the box. A link without one has an empty box.
+ */
+export function AnswerExpired({ question }: { question?: string }) {
   return (
     <>
       <h1 className="ta-question">This answer is no longer kept</h1>
       <p className="ta-lead">
-        Answers are kept for three days. Ask the question again to get a fresh
-        one.
+        Answers are kept for three days. Ask again for a fresh one.
       </p>
       <div className="ta-lone">
-        <Ask />
+        <Ask start={question} />
       </div>
     </>
   )

@@ -11,7 +11,11 @@ import {
   type ReactNode,
 } from 'react'
 
+import type { ApiAnswer } from '@/lib/api/travel-types'
+import { formatAnswered } from '@/lib/travel/format'
+
 import { AskBox } from './ask'
+import { CopyButton, LinkField, useCopyLink } from './copy-link'
 
 /** From here on a question is set smaller, and folded after three lines. */
 const longFrom = 90
@@ -53,6 +57,8 @@ export function QuestionHead({
   widest,
   failed = false,
   again,
+  answer,
+  say = () => {},
 }: {
   question: string
   /** The question in pieces, when some of them are links. */
@@ -63,10 +69,15 @@ export function QuestionHead({
   failed?: boolean
   /** Asks the same words again; without it they keep the answer they have. */
   again?: () => void
+  /** The finished answer, whose link can be copied; null where it has none. */
+  answer?: ApiAnswer | null
+  /** Tells a screen reader that the link was copied. */
+  say?: (note: string) => void
 }) {
   const { draft, setDraft } = use(DraftContext)
   const opener = useRef<HTMLButtonElement>(null)
   const closed = useRef(false)
+  const link = useCopyLink(answer ?? undefined, say)
   const open = failed || draft !== null
   const close = () => {
     closed.current = true
@@ -99,14 +110,28 @@ export function QuestionHead({
       question={question}
       widest={widest}
       action={
-        <button
-          type="button"
-          className="ta-back"
-          ref={opener}
-          onClick={() => setDraft(question)}
-        >
-          Change question
-        </button>
+        <>
+          <button
+            type="button"
+            className="ta-back"
+            ref={opener}
+            onClick={() => setDraft(question)}
+          >
+            Change question
+          </button>
+          {answer !== null && <CopyButton {...link} />}
+        </>
+      }
+      note={
+        answer !== null && (
+          <>
+            {/* one line, whatever it says, so nothing below it moves */}
+            <span className="ta-age">
+              {link.until ?? (answer && formatAnswered(answer.created_at))}
+            </span>
+            {link.address && <LinkField address={link.address} />}
+          </>
+        )
       }
     >
       {children}
@@ -130,11 +155,14 @@ function Heading({
   question,
   widest,
   action,
+  note,
   children,
 }: {
   question: string
   widest?: string
   action: ReactNode
+  /** After the buttons: how old the answer is, or how long its link works. */
+  note: ReactNode
   children: ReactNode
 }) {
   const id = useId()
@@ -168,7 +196,7 @@ function Heading({
       >
         <span ref={words}>{children}</span>
       </h1>
-      <p className="ta-question-foot">
+      <div className="ta-question-foot">
         {action}
         {long && (cut || whole) && (
           <button
@@ -181,7 +209,8 @@ function Heading({
             {whole ? 'Show less' : 'Show the whole question'}
           </button>
         )}
-      </p>
+        {note}
+      </div>
     </>
   )
 }

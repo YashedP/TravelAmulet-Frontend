@@ -137,6 +137,7 @@ export function apiAnswer(answer: Answer): ApiAnswer {
     needs: answer.needs.map(({ id, label, kind }) => ({ id, label, kind })),
     created_at: '2026-12-23T14:00:00Z',
     cached: false,
+    expires_at: '2026-12-26T14:00:00Z',
     outcome: 'answered',
     places,
     passages: Object.fromEntries(
@@ -288,7 +289,8 @@ export function apiTrip(id: string): ApiTrip | undefined {
       id,
       name: null,
       saved_at: trip.savedAt,
-      answer: apiAnswer(answer),
+      // a trip does not expire
+      answer: { ...apiAnswer(answer), expires_at: undefined },
     }
   )
 }

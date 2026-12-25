@@ -11,7 +11,9 @@ import {
   advisoryLabel,
   climateLine,
   climateSpot,
+  formatAnswered,
   formatBytes,
+  formatKeptUntil,
   sectionLabel,
 } from './format'
 import {
@@ -226,4 +228,21 @@ test('a town is named only when it is not the place itself', () => {
   expect(climateSpot(place)).toBe('La Libertad')
   expect(climateSpot({ ...place, name: 'La Libertad' })).toBeUndefined()
   expect(climateSpot({ ...place, climate: null })).toBeUndefined()
+})
+
+test('an answer’s age and its link’s last day are said in the reader’s own time', () => {
+  // local times, so this holds in any time zone
+  const at = new Date(2026, 11, 24, 15, 42)
+  const plain = (text: string) => text.replaceAll('\u202f', ' ')
+  expect(
+    plain(formatAnswered(at.toISOString(), new Date(2026, 11, 24, 23, 0))),
+  ).toBe('Answered today at 3:42 PM')
+  expect(
+    plain(formatAnswered(at.toISOString(), new Date(2026, 11, 25, 0, 5))),
+  ).toBe('Answered December 24 at 3:42 PM')
+  expect(formatKeptUntil(new Date(2026, 11, 27, 15, 42).toISOString())).toBe(
+    'It works until December 27.',
+  )
+  // a stored answer from before the API said so
+  expect(formatKeptUntil(undefined)).toBe('It works for three days.')
 })

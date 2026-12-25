@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import type { AnswerView } from '@/lib/api/travel'
-import { formatLocalTime, monthLabel } from '@/lib/travel/format'
+import { monthLabel } from '@/lib/travel/format'
 
 import { AnswerTable } from './answer-table'
 import { AskSomethingElse } from './ask'
@@ -66,6 +66,9 @@ export function Answer({
         question={answer.question}
         failed={stage === 'cut-off'}
         again={again}
+        // a saved trip is no link that somebody else can open
+        answer={saved ? null : stage === 'done' ? answer : undefined}
+        say={say}
         widest={
           written && askedName && answer.phrases.length > 0
             ? answer.phrases
@@ -134,15 +137,9 @@ export function Answer({
           })}
         </p>
       )}
-      {stage !== 'writing' && ((written && !saved) || answer.cached) && (
+      {stage !== 'writing' && written && !saved && (
         <div className="ta-actions">
-          {written && !saved && <SaveTrip answerId={answer.id} />}
-          {answer.cached && (
-            <span>
-              Answered at {formatLocalTime(answer.created_at)}, for the same
-              question
-            </span>
-          )}
+          <SaveTrip answerId={answer.id} />
         </div>
       )}
       {written ? (

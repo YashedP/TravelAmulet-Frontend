@@ -173,7 +173,7 @@ The `places` event is shortened here. It is written out in the next example.
 ```text
 id: 1
 event: answer
-data: {"id":"ans_climbing","question":"Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone","mode":"written","reason":null,"resets_at":null,"month":2,"phrases":[{"text":"Somewhere ","need_id":null},{"text":"warm in February","need_id":"warm"},{"text":" with ","need_id":null},{"text":"good climbing","need_id":"climbing"},{"text":", ","need_id":null},{"text":"under $1,500 for a week","need_id":"budget"},{"text":", ","need_id":null},{"text":"safe to go alone","need_id":"alone"}],"needs":[{"id":"warm","label":"Warm in February","kind":"weather"},{"id":"climbing","label":"Good climbing","kind":"guide"},{"id":"budget","label":"Cost","kind":"guide"},{"id":"alone","label":"Going alone","kind":"safety"}],"created_at":"2026-12-23T14:00:00Z","cached":false}
+data: {"id":"ans_climbing","question":"Somewhere warm in February with good climbing, under $1,500 for a week, safe to go alone","mode":"written","reason":null,"resets_at":null,"month":2,"phrases":[{"text":"Somewhere ","need_id":null},{"text":"warm in February","need_id":"warm"},{"text":" with ","need_id":null},{"text":"good climbing","need_id":"climbing"},{"text":", ","need_id":null},{"text":"under $1,500 for a week","need_id":"budget"},{"text":", ","need_id":null},{"text":"safe to go alone","need_id":"alone"}],"needs":[{"id":"warm","label":"Warm in February","kind":"weather"},{"id":"climbing","label":"Good climbing","kind":"guide"},{"id":"budget","label":"Cost","kind":"guide"},{"id":"alone","label":"Going alone","kind":"safety"}],"created_at":"2026-12-23T14:00:00Z","cached":false,"expires_at":"2026-12-26T14:00:00Z"}
 
 id: 2
 event: places
@@ -310,8 +310,9 @@ data: {"outcome":"answered","not_checked":"Flight prices are not in these source
 
 `GET /v1/answers/{id}`: the whole answer as one object, for 72 hours, then `404
 answer_not_found`. Once an answer is finished its id joins the page's address
-(`/answer?q=…&id=…`), so reloads and shared links read it. When it is gone, the question in the
-address is asked again.
+(`/answer?q=…&id=…`), so reloads and shared links read it. `expires_at`, also in the `answer` event,
+says until when; "Copy link" repeats it. When the answer is gone, the question in the address waits
+in the box: it would cost whoever opened the link part of their allowance, so only Ask asks it.
 
 ### Complete example
 
@@ -383,6 +384,7 @@ address is asked again.
   ],
   "created_at": "2026-12-23T14:00:00Z",
   "cached": false,
+  "expires_at": "2026-12-26T14:00:00Z",
   "outcome": "answered",
   "places": [
     {
@@ -1500,6 +1502,7 @@ address is asked again.
   "needs": [],
   "created_at": "2026-12-23T14:00:00Z",
   "cached": false,
+  "expires_at": "2026-12-26T14:00:00Z",
   "outcome": "answered",
   "places": [
     {

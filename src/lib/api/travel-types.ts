@@ -104,6 +104,8 @@ export type ApiAnswerHead = {
   created_at: string
   /** The same question was answered before: its id and wording come back. */
   cached?: boolean
+  /** Until when it can be read by its id. A saved trip's answer has none. */
+  expires_at?: string
 }
 
 export type ApiRankedPlace = {

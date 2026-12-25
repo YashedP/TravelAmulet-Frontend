@@ -85,6 +85,17 @@ const shots: Shot[] = [
   { name: 'search-away', path: ask('search away') },
   { name: 'rate-limited', path: ask('far too many') },
   { name: 'expired', path: '/answer?id=ans_old' },
+  { name: 'expired-asked', path: `${ask('model away')}&id=ans_old` },
+  ...['search', 'written'].map(
+    (kind): Shot => ({
+      name: `copied-${kind}`,
+      path: kind === 'search' ? ask('model away') : '/answer?id=ans_climbing',
+      act: async (page) => {
+        const copy = page.getByRole('button', { name: 'Copy link' })
+        if (await copy.isVisible()) await copy.click()
+      },
+    }),
+  ),
   { name: 'place', path: '/place/tenerife' },
   {
     name: 'place-from-answer',
@@ -261,6 +272,7 @@ async function look(folder: string, some: string) {
         viewport: { width, height },
         isMobile: phone,
         hasTouch: phone,
+        permissions: ['clipboard-write'],
       })
       const { session = 'closed' } = shot
       await context.route('http://127.0.0.1:8090/v1/**', async (route) => {
