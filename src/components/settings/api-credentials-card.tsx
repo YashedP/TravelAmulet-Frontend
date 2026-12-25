@@ -404,7 +404,7 @@ function APIKeysErrorState({
   return (
     <Alert variant="destructive">
       <TriangleAlert aria-hidden="true" />
-      <AlertTitle>API keys could not load</AlertTitle>
+      <AlertTitle>API keys could not be loaded</AlertTitle>
       <AlertDescription>{problemMessage(error)}</AlertDescription>
       <Button
         type="button"
@@ -414,7 +414,7 @@ function APIKeysErrorState({
         onClick={onRetry}
       >
         <RotateCw aria-hidden="true" />
-        {isFetching ? 'Trying...' : 'Try again'}
+        {isFetching ? 'Trying' : 'Try again'}
       </Button>
     </Alert>
   )
@@ -637,7 +637,7 @@ function APIKeysTableSection({
             {total > keys.length
               ? `${start + 1}–${start + keys.length} of ${total.toLocaleString()}`
               : `${total.toLocaleString()} ${activeOnly ? 'active ' : ''}${total === 1 ? 'key' : 'keys'}`}
-            {isFetching ? ' · Updating...' : ''}
+            {isFetching ? ' · Updating' : ''}
           </span>
         )}
         <div className="acts">
@@ -1276,8 +1276,8 @@ function APIKeyFormDialog({
             >
               {pending
                 ? isCreate
-                  ? 'Creating...'
-                  : 'Saving...'
+                  ? 'Creating'
+                  : 'Saving'
                 : isCreate
                   ? 'Create API key'
                   : 'Save changes'}
@@ -1355,7 +1355,7 @@ function RevokeAPIKeyDialog({
                 }
               }}
             >
-              {mutation.isPending ? 'Revoking...' : 'Revoke key'}
+              {mutation.isPending ? 'Revoking' : 'Revoke key'}
             </Button>
           </AlertDialogFooter>
         </SettingsFloat>

@@ -534,7 +534,12 @@ test.describe('broken streams', () => {
       asked = 0
       await page.goto(ask(text))
       await expect(
-        page.getByText('The connection broke before the answer was finished.'),
+        // the connection is only named when it broke
+        page.getByText(
+          text === 'fails after places'
+            ? 'Something went wrong on our side before the answer was finished.'
+            : 'The connection broke before the answer was finished.',
+        ),
       ).toBeVisible()
       await expect(page.locator('.ta-matches > li')).toHaveCount(5)
       await page.waitForTimeout(300)
@@ -760,11 +765,83 @@ test('refusals each say what happened and what to do @phone', async ({
   await expect(
     page.getByText('Too many questions in a short time.'),
   ).toBeVisible()
-  const again = page.getByRole('button', { name: 'Ask again' })
+  const again = page.getByRole('button', { name: /^Ask again/ })
+  await expect(again).toHaveText('Ask again in 0:01')
+  await expect(again).toBeDisabled()
   // Retry-After was one second
   await expect(again).toBeEnabled({ timeout: 3000 })
+  await expect(again).toHaveText('Ask again')
   await again.click()
   await expect(page.getByText('Not checked:')).toBeVisible()
+})
+
+test('the wait after too many questions is counted, and read out once', async ({
+  page,
+  allowResponseStatuses,
+}) => {
+  allowResponseStatuses(429)
+  await page.clock.install()
+  await page.goto(ask('far too many'))
+  const again = page.getByRole('button', { name: /^Ask again/ })
+  await expect(again).toBeDisabled()
+  const [, minutes, seconds] =
+    (await again.innerText()).match(/in (\d+):(\d\d)$/) ?? []
+  const left = Number(minutes) * 60 + Number(seconds)
+  const alert = page.getByRole('alert').filter({ hasText: 'Too many' })
+  const said = await alert.innerText()
+  await page.clock.runFor((left - 2) * 1000)
+  await expect(again).toHaveText(/in 0:0[12]$/)
+  await expect(again).toBeDisabled()
+  // the count goes on outside what is read out
+  expect(await alert.innerText()).toBe(said)
+  await page.clock.runFor(3000)
+  await expect(again).toBeEnabled()
+  await expect(alert).toContainText('You can ask again now.')
+})
+
+test('a long search says so once, and a kept answer is not searched', async ({
+  page,
+}) => {
+  await page.clock.install()
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`${apiOrigin}/v1/answers`, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(ask('model away'))
+  const status = page.locator('p[role="status"]')
+  await expect(status).toHaveText('Searching the travel guide')
+  await page.clock.runFor(3500)
+  await expect(status).toHaveText(
+    'Still searching. This can take a few seconds.',
+  )
+  await page.clock.runFor(20_000)
+  await expect(status).toHaveText(
+    'Still searching. This can take a few seconds.',
+  )
+  // another question starts to wait from the beginning
+  await page.getByRole('button', { name: 'Change question' }).click()
+  await page.getByLabel('Your question').fill('one place')
+  await page.keyboard.press('Enter')
+  await expect(h1(page)).toHaveText('one place')
+  await expect(status).toHaveText('Searching the travel guide')
+  release()
+  await expect(page.locator('.ta-matches > li')).toHaveCount(1)
+  await page.route(`${apiOrigin}/v1/answers/*`, () => {})
+  await page.goto(kept('climbing'))
+  await expect(status).toHaveText('Loading the answer')
+})
+
+test('a corrected question is offered beside the places too', async ({
+  page,
+}) => {
+  await page.goto(ask('found and misspelled'))
+  await expect(page.locator('[data-place]')).toHaveCount(5)
+  await expect(page.getByText('Check the spelling.').last()).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: '“Climbing in Krabi”' }),
+  ).toBeVisible()
 })
 
 test('a question is changed in its place, and nothing is sent before Ask @phone', async ({
@@ -1517,9 +1594,9 @@ test('an advisory is short on a phone, and in full from level 3 on @phone', asyn
 test('a place without weather looks again when asked', async ({ page }) => {
   await page.goto('/place/no-weather')
   const status = page.locator('.ta-notice [role="status"]')
-  await expect(status).toHaveText(/^We asked for it just now/)
+  await expect(status).toHaveText(/^It usually comes within a minute/)
   await page.getByRole('button', { name: 'Look again' }).click()
-  await expect(status).toHaveText('Still nothing. Look again in a minute.')
+  await expect(status).toHaveText(/^Still nothing\./)
   await expect(page.getByRole('button', { name: 'Look again' })).toBeFocused()
   // once it has come, the chart takes the place and the focus of the button
   await page.goto(`/place/weather-${randomUUID()}`)

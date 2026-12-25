@@ -103,7 +103,7 @@ export function SessionsCard({
         <div className="sitems-note">
           <Alert variant="destructive">
             <TriangleAlert aria-hidden="true" />
-            <AlertTitle>Sessions could not load</AlertTitle>
+            <AlertTitle>Sessions could not be loaded</AlertTitle>
             <AlertDescription>
               {problemMessage(sessionsQuery.error)}
             </AlertDescription>
@@ -115,7 +115,7 @@ export function SessionsCard({
               onClick={() => void sessionsQuery.refetch()}
             >
               <RotateCw aria-hidden="true" />
-              {sessionsQuery.isFetching ? 'Trying...' : 'Try again'}
+              {sessionsQuery.isFetching ? 'Trying' : 'Try again'}
             </Button>
           </Alert>
         </div>
@@ -178,7 +178,7 @@ export function SessionsCard({
                   }
                 }}
               >
-                {deleteMutation.isPending ? 'Signing out...' : 'Sign out'}
+                {deleteMutation.isPending ? 'Signing out' : 'Sign out'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </SettingsFloat>

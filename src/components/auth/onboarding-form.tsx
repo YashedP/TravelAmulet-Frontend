@@ -148,9 +148,9 @@ export function OnboardingForm() {
           className="w-full"
         >
           {isSessionLoading && !hasCsrfToken
-            ? 'Preparing...'
+            ? 'Preparing'
             : onboardingMutation.isPending
-              ? 'Saving...'
+              ? 'Saving'
               : 'Continue'}
         </Button>
 

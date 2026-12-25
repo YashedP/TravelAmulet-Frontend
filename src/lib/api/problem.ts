@@ -63,7 +63,7 @@ export function problemMessage(error: unknown) {
     return error.message
   }
 
-  return 'Something went wrong. Please try again.'
+  return 'Something went wrong. Try again.'
 }
 
 export function problemFieldErrors(error: unknown) {

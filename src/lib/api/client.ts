@@ -322,7 +322,7 @@ async function fetchWithProblemFallback(
       title: 'Network error',
       status: 0,
       detail:
-        'The request could not be completed. Check your connection and try again.',
+        'We could not reach our server. Check your connection, then try again.',
       code: 'network_error',
     })
   }
@@ -350,7 +350,10 @@ function fallbackProblem(status: number, statusText: string): ProblemDetails {
     type: 'about:blank',
     title: statusText || 'Request failed',
     status,
-    detail: 'The request failed. Please try again.',
+    detail:
+      status >= 500
+        ? 'Something went wrong on our side. Try again.'
+        : 'Our server did not accept this. Try again later.',
     code: 'request_failed',
   }
 }
@@ -368,7 +371,7 @@ async function withCsrfHeader(
       type: 'about:blank',
       title: 'Missing CSRF token',
       status: 0,
-      detail: 'Refresh the page and try again.',
+      detail: 'Reload the page and try again.',
       code: 'missing_csrf_token',
     })
   }

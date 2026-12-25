@@ -27,9 +27,10 @@ import {
   AnswerRateLimited,
   AskFirst,
   QuestionRefused,
+  readingAnswer,
   Unanswered,
 } from './answer-states'
-import { progress } from './progress'
+import { progress, slowAfter } from './progress'
 import { QuestionScope } from './question-head'
 import { noteAsked, takeAsked } from './use-ask'
 
@@ -74,6 +75,20 @@ function useFocusOnQuestion(question: string | undefined, settled: boolean) {
   })
 }
 
+/** Whether the question being searched for takes longer than usual. */
+function useSlow(question: string | undefined) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (question === undefined) return
+    const timer = setTimeout(() => setSlow(true), slowAfter)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [question])
+  return slow
+}
+
 function useAnswer(say: (note: string) => void) {
   const params = useSearchParams()
   const question = paramText(params.get('q'))
@@ -98,6 +113,11 @@ function useAnswerOf(
     enabled: asking,
   })
   const { data: view, error, refetch } = asking ? asked : kept
+  const slow = useSlow(
+    asking && asked.isFetching && (!view || view.stage === 'searching')
+      ? question
+      : undefined,
+  )
   const client = useQueryClient()
   const router = useRouter()
   const again = () => {
@@ -158,9 +178,11 @@ function useAnswerOf(
     (view.stage === 'searching' && view.answer.mode === 'search_only')
   )
     return {
-      status: progress(view),
+      status: asking ? progress(view, slow) : readingAnswer,
       page: (
         <AnswerLoading
+          kept={!asking}
+          slow={slow}
           question={view?.answer.question ?? question}
           written={!view && siteConfig.writtenAnswers}
         />
@@ -175,14 +197,28 @@ function useAnswerOf(
       page: <Unanswered answer={view.answer} again={again} />,
     }
   return {
-    status: progress(view),
-    page: <Answer key={view.answer.id} view={view} again={again} say={say} />,
+    status: progress(view, slow),
+    page: (
+      <Answer
+        key={view.answer.id}
+        view={view}
+        slow={slow}
+        again={again}
+        say={say}
+      />
+    ),
   }
 }
 
 /** The page's shape while the page itself is on its way. The address knows the question already. */
 export function AnswerComing() {
-  return <AnswerLoading question={paramText(useSearchParams().get('q'))} />
+  const params = useSearchParams()
+  return (
+    <AnswerLoading
+      question={paramText(params.get('q'))}
+      kept={params.has('id')}
+    />
+  )
 }
 
 const quiet = (page: ReactNode) => ({ status: '', page })

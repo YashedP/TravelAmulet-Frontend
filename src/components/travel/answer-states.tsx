@@ -6,18 +6,21 @@ import { useEffect, useState } from 'react'
 import { siteConfig } from '@/config/site'
 import type { ApiAnswer } from '@/lib/api/travel-types'
 import { clearAnswerToSave, isAnswerToSave } from '@/lib/auth/routes'
-import { formatLocalTime, withWidest } from '@/lib/travel/format'
+import {
+  formatCountdown,
+  formatLocalTime,
+  withWidest,
+} from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
 import { AnswerTable, Wait } from './answer-table'
 import { Ask } from './ask'
 import { LeadRoom, Step } from './lead'
-import { PartOfSearch } from './matches'
+import { PartOfSearch, Suggestion } from './matches'
 import { Notice } from './notice'
-import { noVerdict, whyNothing } from './progress'
+import { noVerdict, searching, whyNothing } from './progress'
 import { QuestionHead } from './question-head'
 import { Questions } from './questions'
-import { noteAsked } from './use-ask'
 
 /** A table of nothing, as wide and as high as most answers are. */
 const unknown: ApiAnswer = {
@@ -43,6 +46,8 @@ const unknown: ApiAnswer = {
 }
 const nothing = () => {}
 
+export const readingAnswer = 'Loading the answer'
+
 /**
  * Before anything has come back: the shape of the page that will stand here,
  * without its words, so that nothing moves when they come. Only a written
@@ -51,11 +56,16 @@ const nothing = () => {}
 export function AnswerLoading({
   question,
   written = siteConfig.writtenAnswers,
+  kept = false,
+  slow = false,
 }: {
   question?: string
   written?: boolean
+  /** The answer is there already and is only read, so nothing is searched. */
+  kept?: boolean
+  slow?: boolean
 }) {
-  const step = <Step>Searching the travel guide</Step>
+  const step = <Step>{kept ? readingAnswer : searching(slow, written)}</Step>
   return (
     <>
       {question ? (
@@ -126,8 +136,19 @@ const failures: Record<string, { title: string; advice?: string }> = {
     title: 'The search took too long.',
     advice: 'Trying again usually works.',
   },
-  search_unavailable: { title: 'Search does not work right now.' },
-  internal_error: { title: 'Something went wrong on our side.' },
+  search_unavailable: {
+    title: 'Search does not work right now.',
+    advice: 'Try again in a minute.',
+  },
+  internal_error: {
+    title: 'Something went wrong on our side.',
+    advice: 'Trying again may work.',
+  },
+  // the request itself failed
+  network_error: {
+    title: 'We could not reach our server.',
+    advice: 'Check your connection, then try again.',
+  },
 }
 
 export function AnswerError({
@@ -200,10 +221,15 @@ export function AnswerRateLimited({
   // one question a minute comes back, so that is the wait when none is named
   const seconds = Number(retryAfter) > 0 ? Number(retryAfter) : 60
   const free = at + seconds * 1000
-  const [ready, setReady] = useState(false)
+  const [left, setLeft] = useState(seconds)
+  const ready = left === 0
   useEffect(() => {
-    const timer = setTimeout(() => setReady(true), free - Date.now())
-    return () => clearTimeout(timer)
+    // rounded up, so it never ends before the question is allowed
+    const count = () =>
+      setLeft(Math.max(0, Math.ceil((free - Date.now()) / 1000)))
+    count()
+    const timer = setInterval(count, 250)
+    return () => clearInterval(timer)
   }, [free])
   return (
     <>
@@ -218,13 +244,18 @@ export function AnswerRateLimited({
             disabled={!ready}
             onClick={retry}
           >
-            Ask again
+            {ready ? 'Ask again' : `Ask again in ${formatCountdown(left)}`}
           </button>
         }
       >
-        {ready
-          ? 'You can ask again now.'
-          : `You can ask again at ${formatLocalTime(free + 59_000)}. The place pages still work.`}
+        {/* the button counts every second, and this is read out twice at most */}
+        {ready ? (
+          'You can ask again now.'
+        ) : (
+          <span className="sr-only">
+            You can ask again at {formatLocalTime(free + 59_000)}.
+          </span>
+        )}
       </Notice>
     </>
   )
@@ -255,7 +286,6 @@ export function Unanswered({
   answer: ApiAnswer
   again: () => void
 }) {
-  const { suggested_question: suggestion } = answer
   const verdict = noVerdict(answer)
   return (
     <>
@@ -268,19 +298,7 @@ export function Unanswered({
           <PartOfSearch again={again} />
         </div>
       )}
-      {suggestion && (
-        <p className="ta-suggestion">
-          Did you mean{' '}
-          <Link
-            prefetch={false}
-            href={travelPaths.ask(suggestion)}
-            onNavigate={() => noteAsked(suggestion)}
-          >
-            “{suggestion}”
-          </Link>
-          ?
-        </p>
-      )}
+      <Suggestion answer={answer} />
       <div className="ta-lone">
         <Questions title="Questions the guide can answer" />
       </div>

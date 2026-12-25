@@ -158,9 +158,9 @@ export function PasswordLoginForm() {
           className="w-full"
         >
           {isSessionLoading && !hasCsrfToken
-            ? 'Preparing...'
+            ? 'Preparing'
             : mutation.isPending
-              ? 'Signing in...'
+              ? 'Signing in'
               : 'Sign in'}
         </Button>
 

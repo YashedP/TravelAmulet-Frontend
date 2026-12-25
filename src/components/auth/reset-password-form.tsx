@@ -145,9 +145,9 @@ export function ResetPasswordForm() {
           className="w-full"
         >
           {isSessionLoading && !hasCsrfToken
-            ? 'Preparing...'
+            ? 'Preparing'
             : mutation.isPending
-              ? 'Resetting...'
+              ? 'Resetting'
               : 'Reset password'}
         </Button>
 

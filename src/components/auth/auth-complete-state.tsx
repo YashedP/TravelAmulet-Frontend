@@ -60,7 +60,7 @@ export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
               onClick={() => void sessionQuery.refetch()}
             >
               <RotateCw aria-hidden="true" />
-              {sessionQuery.isFetching ? 'Trying...' : 'Try again'}
+              {sessionQuery.isFetching ? 'Trying' : 'Try again'}
             </Button>
             <Button asChild variant="ghost" size="sm">
               <SessionBoundaryLink href={frontendPaths.auth}>

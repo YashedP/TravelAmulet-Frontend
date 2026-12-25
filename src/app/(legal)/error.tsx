@@ -11,8 +11,8 @@ export default function MarketingError({ retry }: MarketingErrorProps) {
   return (
     <RouteError
       retry={retry}
-      title="This page could not load"
-      description="Refresh the page or try again in a moment."
+      title="This page could not be loaded"
+      description="Our server did not answer. It is usually back within a minute."
     />
   )
 }

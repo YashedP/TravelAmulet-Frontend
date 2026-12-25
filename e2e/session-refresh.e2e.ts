@@ -407,7 +407,7 @@ async function expiredSessionsTabRequests(page: Page) {
 function sessionsRetryButton(page: Page) {
   return page
     .getByRole('alert')
-    .filter({ hasText: 'Sessions could not load' })
+    .filter({ hasText: 'Sessions could not be loaded' })
     .getByRole('button', { name: 'Try again' })
 }
 

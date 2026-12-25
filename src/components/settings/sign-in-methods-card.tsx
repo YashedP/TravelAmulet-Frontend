@@ -140,10 +140,9 @@ export function SignInMethodsCard({
           <div className="sitems-note">
             <Alert variant="destructive">
               <TriangleAlert aria-hidden="true" />
-              <AlertTitle>Sign-in methods could not load</AlertTitle>
+              <AlertTitle>Sign-in methods could not be loaded</AlertTitle>
               <AlertDescription>
-                Refresh this section before changing password or connected
-                identity settings.
+                They have to be read before you can change them.
               </AlertDescription>
               <Button
                 type="button"
@@ -153,7 +152,7 @@ export function SignInMethodsCard({
                 onClick={() => void signInMethodsQuery.refetch()}
               >
                 <RotateCw aria-hidden="true" />
-                {signInMethodsQuery.isFetching ? 'Trying...' : 'Try again'}
+                {signInMethodsQuery.isFetching ? 'Trying' : 'Try again'}
               </Button>
             </Alert>
           </div>
@@ -306,7 +305,7 @@ function PasswordMethod({
                       }}
                     >
                       {removeMutation.isPending
-                        ? 'Removing...'
+                        ? 'Removing'
                         : 'Remove password'}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -505,7 +504,7 @@ function ChangePasswordForm({
             type="submit"
             disabled={!hasCsrfToken || changeMutation.isPending}
           >
-            {changeMutation.isPending ? 'Changing...' : 'Change password'}
+            {changeMutation.isPending ? 'Changing' : 'Change password'}
           </Button>
         </div>
       </FieldGroup>
@@ -618,7 +617,7 @@ function SetPasswordForm({
             </Button>
           </DialogClose>
           <Button type="submit" disabled={!hasCsrfToken || mutation.isPending}>
-            {mutation.isPending ? 'Setting...' : 'Set password'}
+            {mutation.isPending ? 'Setting' : 'Set password'}
           </Button>
         </div>
       </FieldGroup>
@@ -738,7 +737,7 @@ function OAuthMethod({
                   }}
                 >
                   {disconnectMutation.isPending
-                    ? 'Disconnecting...'
+                    ? 'Disconnecting'
                     : 'Disconnect'}
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -757,7 +756,7 @@ function OAuthMethod({
               : requestRecentAuth(() => connectMutation.mutate())
           }
         >
-          {connectMutation.isPending ? 'Connecting...' : 'Connect'}
+          {connectMutation.isPending ? 'Connecting' : 'Connect'}
         </Button>
       )}
     </Setting>

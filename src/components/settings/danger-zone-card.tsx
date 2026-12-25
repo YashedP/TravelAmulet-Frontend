@@ -185,7 +185,7 @@ function DeleteAccountAction({
         onConfirm(value)
       }}
     >
-      {pending ? 'Deleting...' : 'Yes, delete my account'}
+      {pending ? 'Deleting' : 'Yes, delete my account'}
     </AlertDialogAction>
   )
 }

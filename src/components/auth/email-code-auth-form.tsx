@@ -200,9 +200,9 @@ export function EmailCodeAuthForm({
           status={startMutation.isPending ? 'pending' : 'idle'}
         >
           {isSessionLoading && !hasCsrfToken
-            ? 'Preparing...'
+            ? 'Preparing'
             : startMutation.isPending
-              ? 'Sending...'
+              ? 'Sending'
               : 'Continue with Email'}
         </Button>
 

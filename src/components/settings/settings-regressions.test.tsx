@@ -142,7 +142,7 @@ test.each([true, false])(
     expect(screen.getByRole('dialog')).toBe(dialog)
     await user.click(
       within(dialog).getByRole('button', {
-        name: enabled ? 'Changing...' : 'Setting...',
+        name: enabled ? 'Changing' : 'Setting',
       }),
     )
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -275,7 +275,7 @@ test('a failed background session re-read keeps Settings on screen', async () =>
   })
 
   expect(client.getQueryState(sessionQueryKey)?.status).toBe('error')
-  expect(screen.queryByText('Settings could not load')).toBeNull()
+  expect(screen.queryByText('Settings could not be loaded')).toBeNull()
   expect(document.getElementById('methods')).not.toBeNull()
 })
 

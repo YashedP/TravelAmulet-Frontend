@@ -16,6 +16,7 @@ import {
   settingsTabUrl,
   type SettingsTab,
 } from './settings-navigation'
+import { authErrorSentence } from '@/lib/auth/outcomes'
 import { signInMethodsQueryOptions } from '@/lib/api/account'
 import {
   useBrowserSessionCsrf,
@@ -150,8 +151,8 @@ export function SettingsView() {
           <EmptyState
             role="alert"
             icon={<TriangleAlert />}
-            title="Settings could not load"
-            description="Refresh the page and sign in again if the problem continues."
+            title="Settings could not be loaded"
+            description="Reload the page. If that does not help, sign in again."
           />
         </div>
       </AppPage>
@@ -251,27 +252,24 @@ function cleanRecentAuthParams(
   return queryString ? `${pathname}?${queryString}` : pathname
 }
 
+/** Google or GitHub was asked to confirm who this is, and that failed. */
 function recentAuthErrorMessage(code: string) {
   switch (code) {
     case 'email_not_verified':
-      return 'Your provider email must be verified before you can continue. Verify it with your provider, then try again.'
     case 'oauth_state_invalid':
-      return 'Provider confirmation expired. Start again from this device.'
-    case 'oauth_exchange_failed':
-      return 'Provider confirmation failed. Try again.'
-    case 'oauth_identity_unavailable':
-      return 'We could not read the required account information from your provider. Try again.'
-    case 'oauth_identity_not_linked':
-      return 'That provider account is not connected to this account.'
-    case 'oauth_identity_already_linked':
-      return 'That provider account is already linked elsewhere.'
-    case 'oauth_provider_already_connected':
-      return 'That provider is already connected.'
     case 'recent_auth_required':
-      return 'Confirm your identity before continuing.'
+      return authErrorSentence(code)
+    case 'oauth_identity_unavailable':
+    case 'oauth_exchange_failed':
     case 'oauth_failed':
-      return 'Provider confirmation failed. Try again.'
+      return 'Google or GitHub did not confirm that it is you. Try again.'
+    case 'oauth_identity_not_linked':
+      return 'That Google or GitHub account is not connected to this account.'
+    case 'oauth_identity_already_linked':
+      return 'That Google or GitHub account belongs to another account here.'
+    case 'oauth_provider_already_connected':
+      return 'You have another Google or GitHub account connected already.'
     default:
-      return 'Identity confirmation failed. Try again.'
+      return 'We could not confirm that it is you. Try again.'
   }
 }

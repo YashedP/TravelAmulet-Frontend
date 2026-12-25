@@ -75,7 +75,7 @@ export function RecentAuthCompleteState({
         <Mail aria-hidden="true" />
         <AlertTitle>Finishing identity confirmation</AlertTitle>
         <AlertDescription>
-          Checking your session and returning you to the right place...
+          Checking your session and returning you to the right place.
         </AlertDescription>
       </Alert>
       <div aria-label="Finishing identity confirmation" className="bars">
@@ -99,7 +99,7 @@ function RecentAuthCompleteError({
   return (
     <Alert variant="destructive">
       <TriangleAlert aria-hidden="true" />
-      <AlertTitle>Identity confirmation could not finish</AlertTitle>
+      <AlertTitle>We could not confirm that it is you</AlertTitle>
       <AlertDescription>
         <p>{description}</p>
         <div className="acts">
@@ -111,7 +111,7 @@ function RecentAuthCompleteError({
             onClick={onRetry}
           >
             <RotateCw aria-hidden="true" />
-            {retrying ? 'Trying...' : 'Try again'}
+            {retrying ? 'Trying' : 'Try again'}
           </Button>
           <Button asChild variant="ghost" size="sm">
             <SessionBoundaryLink href={frontendPaths.appSettings}>

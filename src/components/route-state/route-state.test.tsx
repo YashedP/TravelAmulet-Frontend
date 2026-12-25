@@ -100,10 +100,10 @@ describe('route errors', () => {
     const retry = mock()
     at('/', <RouteError retry={retry} />)
     expect(screen.getByRole('alert').textContent).toContain(
-      'Something went wrong',
+      'This page could not be loaded',
     )
     expect(
-      screen.getByText('The page could not be loaded. Please try again.'),
+      screen.getByText('Something went wrong on our side. Try again.'),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalledTimes(1)
@@ -116,13 +116,13 @@ describe('route errors', () => {
   test.each([
     [
       RootError,
-      'Something went wrong',
-      'The page could not be loaded. Please try again.',
+      'This page could not be loaded',
+      'Something went wrong on our side. Try again.',
     ],
     [
       MarketingError,
-      'This page could not load',
-      'Refresh the page or try again in a moment.',
+      'This page could not be loaded',
+      'Our server did not answer. It is usually back within a minute.',
     ],
     [
       AuthError,

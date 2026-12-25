@@ -106,7 +106,10 @@ function fallbackProblem(response: Response): ProblemDetails {
     type: 'about:blank',
     title: response.statusText || 'Request failed',
     status: response.status,
-    detail: 'The request failed. Please try again.',
+    detail:
+      response.status >= 500
+        ? 'Something went wrong on our side. Try again.'
+        : 'Our server did not accept this. Try again later.',
     code: 'request_failed',
   }
 }

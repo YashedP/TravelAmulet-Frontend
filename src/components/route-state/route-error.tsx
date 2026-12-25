@@ -12,8 +12,8 @@ type RouteErrorProps = {
 
 export function RouteError({
   retry,
-  title = 'Something went wrong',
-  description = 'The page could not be loaded. Please try again.',
+  title = 'This page could not be loaded',
+  description = 'Something went wrong on our side. Try again.',
   surface,
 }: RouteErrorProps) {
   const error = (

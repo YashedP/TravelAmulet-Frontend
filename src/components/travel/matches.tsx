@@ -19,6 +19,7 @@ import { climateMissing, ClimateSource, PlaceClimate } from './climate'
 import { MonthRow, MonthScope } from './months'
 import { Foldable, PassageLink, PassageText } from './passage'
 import { noVerdict, plural, whyNothing } from './progress'
+import { noteAsked } from './use-ask'
 
 /**
  * What search found, without the model: each place with the guide's sentence
@@ -146,6 +147,7 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
               : 'These are the closest places'}{' '}
             that search found.
           </p>
+          <Suggestion answer={answer} />
         </>
       ) : (
         <p>
@@ -173,6 +175,29 @@ function Found({ answer, again }: { answer: ApiAnswer; again?: () => void }) {
 }
 const credited = (places: readonly ApiRankedPlace[]) =>
   places.some(({ place }) => place.climate)
+
+/** The same question with one misspelled name corrected. It is only offered. */
+export function Suggestion({
+  answer: { suggested_question: suggestion },
+}: {
+  answer: ApiAnswer
+}) {
+  return (
+    suggestion && (
+      <p className="ta-suggestion">
+        Did you mean{' '}
+        <Link
+          prefetch={false}
+          href={travelPaths.ask(suggestion)}
+          onNavigate={() => noteAsked(suggestion)}
+        >
+          “{suggestion}”
+        </Link>
+        ?
+      </p>
+    )
+  )
+}
 
 /** One of the two searches was too slow, so there may be more to find. */
 export function PartOfSearch({ again }: { again: () => void }) {

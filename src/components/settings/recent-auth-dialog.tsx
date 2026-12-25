@@ -475,7 +475,7 @@ function RecentAuthMethods({
           onClick={onEmailCode}
         >
           <Mail aria-hidden="true" />
-          {emailCodePending ? 'Sending...' : 'Continue with Email'}
+          {emailCodePending ? 'Sending' : 'Continue with Email'}
         </Button>
       )}
 
@@ -492,7 +492,7 @@ function RecentAuthMethods({
           >
             <Icon aria-hidden="true" />
             {oauthPendingProvider === identity.provider
-              ? 'Redirecting...'
+              ? 'Redirecting'
               : `Continue with ${providerLabel(identity.provider)}`}
           </Button>
         )
@@ -581,7 +581,7 @@ function PasswordRecentAuthForm({
           )}
           <Button type="submit" disabled={!hasCsrfToken || pending}>
             <KeyRound aria-hidden="true" />
-            {pending ? 'Confirming...' : 'Confirm'}
+            {pending ? 'Confirming' : 'Confirm'}
           </Button>
         </div>
       </div>
@@ -601,7 +601,7 @@ function RecentAuthLoadError({
   return (
     <Alert variant="destructive">
       <TriangleAlert aria-hidden="true" />
-      <AlertTitle>Sign-in methods could not load</AlertTitle>
+      <AlertTitle>Sign-in methods could not be loaded</AlertTitle>
       <AlertDescription>{formActionErrorMessage(error)}</AlertDescription>
       <Button
         type="button"
@@ -611,7 +611,7 @@ function RecentAuthLoadError({
         onClick={onRetry}
       >
         <RotateCw aria-hidden="true" />
-        {isFetching ? 'Trying...' : 'Try again'}
+        {isFetching ? 'Trying' : 'Try again'}
       </Button>
     </Alert>
   )

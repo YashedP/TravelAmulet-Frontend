@@ -52,8 +52,8 @@ export function LegalError({ retry }: { retry: () => void }) {
       <div className="blk">
         <EmptyState
           icon={<TriangleAlert aria-hidden="true" />}
-          title="This page could not load"
-          description="Refresh the page or try again in a moment."
+          title="This page could not be loaded"
+          description="Our server did not answer. It is usually back within a minute."
         >
           <Button onClick={retry}>Try again</Button>
         </EmptyState>
@@ -73,13 +73,13 @@ export function LegalNotFound() {
               <span className="small">404</span>
             </>
           }
-          title="Page Not Found"
+          title="Page not found"
           description="The page you are looking for does not exist."
         >
           <Button asChild>
             <Link href="/">
               <ArrowLeft aria-hidden="true" />
-              Back to Home
+              Back to the question box
             </Link>
           </Button>
         </EmptyState>

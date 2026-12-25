@@ -32,6 +32,8 @@ export type AnswerView = {
   stage: 'searching' | 'checking' | 'writing' | 'done' | 'cut-off'
   /** What stood on the page before the choice came. Many answers have none. */
   candidates?: ApiRankedPlace[]
+  /** The API ended a `cut-off` answer itself, so no connection broke. */
+  failed?: boolean
 }
 
 const withoutText = { lead: [], claims: [], needs: [], phrases: [] }
@@ -159,6 +161,7 @@ async function askQuestion(
   return {
     ...view,
     stage: 'cut-off',
+    failed: failure !== undefined,
     answer: { ...view.answer, mode: 'search_only', ...withoutText },
   }
 }

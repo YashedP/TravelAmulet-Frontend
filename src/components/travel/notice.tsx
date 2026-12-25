@@ -14,8 +14,9 @@ export function Notice({
   alert?: boolean
 }) {
   return (
-    <div className="ta-notice" role={alert ? 'alert' : undefined}>
-      <p>
+    <div className="ta-notice">
+      {/* without the button, whose words may change */}
+      <p role={alert ? 'alert' : undefined}>
         <b>{title}</b> {children}
       </p>
       {action}

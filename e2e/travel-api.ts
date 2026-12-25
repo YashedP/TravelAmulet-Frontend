@@ -346,6 +346,23 @@ const scenarios: Record<string, () => Step[]> = {
       decline_reason: 'not_in_guide',
     }),
   ],
+  'still searching': () => [
+    ...apiEvents(apiSearchOnly(sample('climbing'), 'model_unavailable')).slice(
+      0,
+      1,
+    ),
+    'hold',
+  ],
+  'found and misspelled': () => [
+    ...chosen('ans_misspelled', searchOrder).slice(0, 2),
+    ending({
+      outcome: 'no_information',
+      not_checked:
+        'We could not match a place name in your question. Check the spelling.',
+      decline_reason: 'unknown_place',
+      suggested_question: 'Climbing in Krabi',
+    }),
+  ],
   'found and failed': () => [
     ...chosen('ans_failing', searchOrder, searchOrder).slice(0, 3),
     failed,
