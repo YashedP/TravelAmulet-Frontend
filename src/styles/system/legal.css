@@ -10,7 +10,7 @@
   }
   .lnav {
     position: sticky;
-    top: calc(var(--pnav) + 22px);
+    top: 78px;
     display: grid;
     gap: 2px;
   }

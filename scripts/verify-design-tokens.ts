@@ -62,8 +62,12 @@ if (import.meta.main) {
       .filter((name) => name.endsWith('.css'))
       .map((name) => `${shared}/${name}`),
   ]
-  // docs, sign-in and the shared parts still have the boilerplate's own spaces
-  const spaced = ['design/system/components.css', `${shared}/settings.css`]
+  // sign-in, the policies and the shared parts still have the boilerplate's own spaces
+  const spaced = [
+    'design/system/components.css',
+    `${shared}/docs.css`,
+    `${shared}/settings.css`,
+  ]
   let count = 0
   for (const file of files)
     for (const { line, text, use } of rawValues(

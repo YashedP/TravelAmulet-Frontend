@@ -1128,7 +1128,9 @@
     font-size: var(--ta-t-tiny);
     /* as tall as the larger ones beside it */
     line-height: calc(var(--ta-t-small) * var(--ta-l-head));
-    letter-spacing: -0.02em;
+    /* a narrow 1 leaves room between 103 and 105 */
+    font-variant-numeric: proportional-nums;
+    letter-spacing: -0.04em;
   }
   .ta-year li {
     grid-template-columns: minmax(0, 1fr);

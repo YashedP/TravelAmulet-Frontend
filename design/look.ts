@@ -73,7 +73,9 @@ const shots: Shot[] = [
   { name: 'how', path: '/how-it-works' },
   { name: 'credits', path: '/credits' },
   { name: 'docs', path: '/docs', group: 'content' },
+  { name: 'docs-second', path: '/docs/getting-started', group: 'content' },
   { name: 'docs-unknown', path: '/docs/nowhere', group: 'content' },
+  { name: 'docs-error', path: '/docs/e2e-retry/look', group: 'content' },
   { name: 'legal', path: '/legal/privacy', group: 'content' },
   { name: 'sign-in-closed', path: '/auth', group: 'account' },
   { name: 'sign-in', path: '/auth', group: 'account', session: 'open' },
@@ -219,6 +221,10 @@ else await look(first, second)
 async function look(folder: string, part: string) {
   mkdirSync(folder, { recursive: true })
   const found: Record<string, Look> = {}
+  // this one page of the docs fails
+  await fetch('http://127.0.0.1:8090/__e2e/content-failures/look', {
+    method: 'PUT',
+  })
   const browser = await chromium.launch()
   for (const [width, height] of widths)
     for (const shot of shots.filter(({ name }) => name.includes(part))) {

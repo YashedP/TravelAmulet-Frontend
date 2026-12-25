@@ -224,7 +224,7 @@ test.describe('documentation', () => {
     await expect(copy).toHaveText('Copy', { timeout: 3000 })
 
     if (isPhone(testInfo)) return
-    const toc = page.getByRole('navigation', { name: 'Table of contents' })
+    const toc = page.getByRole('navigation', { name: 'On this page' })
     await expect(toc.getByText('On this page')).toBeVisible()
     const current = toc.locator('a[aria-current="location"]')
     await expect(current).toHaveText('Create a key')
@@ -243,10 +243,7 @@ async function scrollYourself(page: Page, to: 'top' | 'end') {
     window.dispatchEvent(
       new WheelEvent('wheel', { deltaY: to === 'end' ? 100 : -100 }),
     )
-    const pane = document.querySelector<HTMLElement>(
-      '.app-viewport > .app > .main, .docs-pane',
-    )
-    const scroller = pane ?? document.documentElement
+    const scroller = document.documentElement
     scroller.scrollTo({
       top: to === 'end' ? scroller.scrollHeight : 0,
       behavior: 'instant',
@@ -256,7 +253,7 @@ async function scrollYourself(page: Page, to: 'top' | 'end') {
 
 test('reads docs and legal pages without sideways scrolling @phone', async ({
   page,
-}, testInfo) => {
+}) => {
   for (const [path, title] of [
     ['/docs/introduction', 'Introduction'],
     ['/docs/getting-started', 'Getting Started'],
@@ -272,24 +269,10 @@ test('reads docs and legal pages without sideways scrolling @phone', async ({
     await page.waitForLoadState('networkidle')
   }
   await page.goto('/docs/introduction')
-  if (isPhone(testInfo)) {
-    await page
-      .getByRole('button', { name: 'Browse documentation pages' })
-      .click()
-    const drawer = page.getByRole('dialog', {
-      name: 'Documentation navigation',
-    })
-    await expect(drawer).toBeVisible()
-    await drawer
-      .getByRole('link', { name: 'Getting Started', exact: true })
-      .click()
-    await expect(drawer).toBeHidden()
-  } else {
-    await page
-      .getByRole('link', { name: 'Getting Started', exact: true })
-      .first()
-      .click()
-  }
+  await page
+    .getByRole('navigation', { name: 'Docs pages' })
+    .getByRole('link', { name: 'Getting Started', exact: true })
+    .click()
   await expect(page).toHaveURL(/\/docs\/getting-started$/)
   await expect(
     page.getByRole('heading', { level: 1, name: 'Getting Started' }),

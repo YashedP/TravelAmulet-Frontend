@@ -31,7 +31,7 @@ Panel sheet headers and footers, muted table cells, error descriptions, and comp
 `bun run lint` also runs `scripts/verify-design-tokens.ts` over `design/system/components.css` and `src/styles/system/`.
 It fails on a text size, weight, corner or hex colour that is written out instead of taken from `design/system/tokens.css`.
 Choose the token by its role. A new token is a design decision: the scale has eight sizes, three weights, three corners and eight spaces on purpose.
-In `components.css` and `settings.css` it also fails on a margin, padding or gap of 4 px or more that is not a `--ta-s-…` token. Under 4 px is drawing, not space.
+In `components.css`, `docs.css` and `settings.css` it also fails on a margin, padding or gap of 4 px or more that is not a `--ta-s-…` token. Under 4 px is drawing, not space.
 
 `bun design/look.ts` takes pictures of every page and state at three widths and lists the sizes, weights, corners, spaces, longest line and small controls that were really drawn; `compare` puts two runs side by side.
 
