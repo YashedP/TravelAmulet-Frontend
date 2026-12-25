@@ -2,15 +2,9 @@
 
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-  type ReactNode,
-} from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 
-import type { ApiCite, ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
+import type { ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
 import {
   climateFacts,
   climateLine,
@@ -19,11 +13,10 @@ import {
   formatDay,
   monthLabel,
   monthNames,
-  sectionLabel,
   shortName,
   stepsAbove,
 } from '@/lib/travel/format'
-import { quoteRange } from '@/lib/travel/passage'
+import type { Found } from '@/lib/travel/found'
 import { paramMonth, travelPaths } from '@/lib/travel/routes'
 
 import { AdvisoryLine } from './advisory'
@@ -37,16 +30,25 @@ import {
   type MonthControl,
 } from './months'
 import { Notice } from './notice'
-import { Foldable, PassageText } from './passage'
+import {
+  AlsoFound,
+  AskWhereToGo,
+  FoundPassages,
+  MoreFromGuide,
+  PlacesInside,
+} from './place-guide'
 
 const plot = { top: 26, bottom: 144 }
 
 export function PlacePage({
-  page: { place, breadcrumb, passages, cites, question },
+  page: { place, breadcrumb, passages, question, inside },
+  found,
   sentence,
   answerId,
 }: {
   page: ApiPlacePage
+  /** What the answer they came from says about this place. */
+  found: Found
   /** What the place is, in the guide's own first sentence. */
   sentence?: string
   /** The answer the visitor came from. */
@@ -63,13 +65,19 @@ export function PlacePage({
     month: at === null ? null : at + 1,
   })
   const name = shortName(place.name)
-  const marked = (id: string, text: string) =>
-    cites.filter(
-      (cite: ApiCite) => cite.passage_id === id && quoteRange(text, cite),
+  const href = (id: string) => travelPaths.place(id, from(month))
+  const choose = (chosen: number) => {
+    setMonth(chosen)
+    window.history.replaceState(
+      null,
+      '',
+      travelPaths.place(place.id, from(chosen)),
     )
-  const anyMarked = passages.some(({ id, text }) => marked(id, text).length)
+  }
+  const within = <PlacesInside name={name} inside={inside} href={href} />
   return (
-    <>
+    // one month for the place and for those it is compared with
+    <MonthScope month={month}>
       {question && answerId && (
         <p className="ta-way-back">
           <Link prefetch={false} href={travelPaths.answer(answerId, question)}>
@@ -80,7 +88,7 @@ export function PlacePage({
       <Above
         steps={stepsAbove(breadcrumb)}
         country={place.country}
-        href={(id) => travelPaths.place(id, from(month))}
+        href={href}
       />
       <h1 className="ta-question">{name}</h1>
       {sentence && <p className="ta-sub">{sentence}</p>}
@@ -90,14 +98,7 @@ export function PlacePage({
           climate={place.climate}
           spot={climateSpot(place)}
           month={month}
-          setMonth={(chosen) => {
-            setMonth(chosen)
-            window.history.replaceState(
-              null,
-              '',
-              travelPaths.place(place.id, from(chosen)),
-            )
-          }}
+          setMonth={choose}
           arrived={looked}
         />
       ) : place.climate_status === 'no_location' ? (
@@ -107,39 +108,23 @@ export function PlacePage({
       ) : (
         <NoWeatherYet onLook={() => setLooked(true)} />
       )}
-      <section className="ta-says">
-        <h2 className="ta-h">What the guide says</h2>
-        {question && anyMarked && (
-          <p>The marked words are the source for {question}</p>
-        )}
-        <dl>
-          {passages.map(({ id, section, text }) => {
-            const own = marked(id, text)
-            const title = sectionLabel(section)
-            return (
-              <div key={id}>
-                <dt>{title}</dt>
-                <dd>
-                  <Foldable text={text} name={title} open={own.length > 0}>
-                    <PassageText
-                      text={text}
-                      cites={own}
-                      mark={(words, key) => (
-                        <DrawnMark key={key}>{words}</DrawnMark>
-                      )}
-                    />
-                  </Foldable>
-                </dd>
-              </div>
-            )
-          })}
-        </dl>
+      {!place.climate && within}
+      <FoundPassages passages={found.passages} />
+      <MoreFromGuide passages={passages} found={found.passages}>
         <p>
           <a href={place.article_url}>Read all of {name} on Wikivoyage</a>.
           Edited {formatDay(place.revised_at)}.
         </p>
-      </section>
-    </>
+      </MoreFromGuide>
+      <AlsoFound
+        others={found.others}
+        credited={place.climate !== null}
+        setMonth={choose}
+        href={href}
+      />
+      {place.climate && within}
+      <AskWhereToGo />
+    </MonthScope>
   )
 }
 
@@ -212,30 +197,6 @@ function NoWeatherYet({ onLook }: { onLook: () => void }) {
   )
 }
 
-/** Draws its marker once, when the words first come into view. */
-function DrawnMark({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const mark = ref.current
-    if (!mark) return
-    const seen = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        mark.classList.add('ta-draw')
-        seen.disconnect()
-      },
-      { threshold: 0.4 },
-    )
-    seen.observe(mark)
-    return () => seen.disconnect()
-  }, [])
-  return (
-    <mark className="ta-mark" ref={ref}>
-      {children}
-    </mark>
-  )
-}
-
 function ClimateChart({
   climate,
   spot,
@@ -277,7 +238,7 @@ function ClimateChart({
         )}
         <MonthStepper month={month} setMonth={setMonth} />
       </figcaption>
-      <MonthScope month={month} className="ta-plot-row">
+      <div className="ta-plot-row">
         <MonthTrack className="ta-plot" setMonth={setMonth}>
           {climate.months.map((weather, at) => {
             const high = highs[at]!
@@ -313,7 +274,7 @@ function ClimateChart({
         <span className="ta-wet" aria-hidden="true">
           wet days
         </span>
-      </MonthScope>
+      </div>
       {/* below the year, so that its length moves nothing that is pressed */}
       <p className="ta-chart-month">
         <b>{monthLabel(month)}:</b> {climateLine(climate, month)}

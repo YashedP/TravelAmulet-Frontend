@@ -277,6 +277,7 @@ export function apiPlacePage(slug: string, from?: Answer): ApiPlacePage {
       .map((claim) => claim.cite)
       .filter((cite) => passages.includes(cite.passage_id)),
     question: full?.question ?? null,
+    inside: [],
   }
 }
 

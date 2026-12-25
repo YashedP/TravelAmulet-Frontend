@@ -385,6 +385,17 @@ const keptScenarios = new Map(
   }),
 )
 
+/** Finished answers with an address of their own, for the pages they lead to. */
+const searched: ApiAnswer = {
+  ...apiSearchOnly(sample('climbing'), 'model_unavailable'),
+  id: 'ans_searched',
+}
+/** The API needs seconds for this one, longer than a place page waits. */
+const slowAnswer: ApiAnswer = {
+  ...apiAnswer(sample('climbing')),
+  id: 'ans_slow',
+}
+
 const problem = (
   response: ServerResponse,
   status: number,
@@ -517,6 +528,7 @@ function read(url: URL): unknown {
   if (kind === 'answers' && id === 'example') return example()
   if (kind === 'answers')
     return (
+      [searched, slowAnswer].find((answer) => answer.id === id) ??
       allAnswers.map(apiAnswer).find((answer) => answer.id === id) ??
       keptScenarios.get(id ?? '')
     )
@@ -539,6 +551,10 @@ function read(url: URL): unknown {
         advisory: null,
         advisory_status: 'no_country',
       },
+      inside: [
+        { id: 'tromso', name: 'Tromsø' },
+        { id: 'hampi', name: 'Scandinavia/Hampi' },
+      ],
     }
   }
   if (id === 'below-another') {
@@ -589,6 +605,10 @@ function read(url: URL): unknown {
   }
   if (!findPlace(id)) return undefined
   const from = url.searchParams.get('answer')
+  // the page's own cites come only from what a model wrote
+  if (from === searched.id)
+    return { ...apiPlacePage(id), question: searched.question }
+  if (from === slowAnswer.id) return apiPlacePage(id, sample('climbing'))
   return apiPlacePage(
     id,
     allAnswers.find((answer) => `ans_${answer.id}` === from),
@@ -616,11 +636,14 @@ export function travelApi(
   } else if (request.method === 'POST') void ask(request, response)
   else {
     const body = read(url)
-    if (body === undefined) problem(response, 404, 'not_found')
-    else {
+    const send = () => {
+      if (body === undefined) return problem(response, 404, 'not_found')
       response.writeHead(200, { 'content-type': 'application/json' })
       response.end(JSON.stringify(body))
     }
+    if (url.pathname.endsWith(`/answers/${slowAnswer.id}`))
+      setTimeout(send, 3000)
+    else send()
   }
   return true
 }

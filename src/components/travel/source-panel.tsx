@@ -12,6 +12,7 @@ import {
 import type { ApiCite, ApiPassage } from '@/lib/api/travel-types'
 import { useNarrow } from '@/lib/use-narrow'
 import { sectionLabel } from '@/lib/travel/format'
+import { drawTime } from '@/lib/travel/passage'
 
 import { PassageLink, PassageText } from './passage'
 
@@ -28,10 +29,6 @@ export type OpenSource = {
   /** The sentence stands in the year's column, where the panel opens. */
   inYear?: boolean
 }
-
-/** The marker crosses the words as a hand would: longer for more of them. */
-const drawTime = (words: string) =>
-  Math.min(700, Math.max(280, words.length * 12))
 
 /**
  * The source of the pressed sentence, opened at its paragraph with the exact

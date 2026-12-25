@@ -222,6 +222,8 @@ export type ApiPlacePage = {
   /** From the continent to the place itself. A step without a page has no id. */
   breadcrumb: { id: string | null; name: string }[]
   passages: ApiPassage[]
+  /** Up to six places directly below this one. Missing from an older API. */
+  inside?: { id: string; name: string }[]
   /** The cites of the answer the visitor came from, in these passages. */
   cites: ApiCite[]
   question: string | null

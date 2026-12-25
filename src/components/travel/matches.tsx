@@ -106,7 +106,11 @@ export function Matches({
 }
 
 /** `South Pacific Costa Rica, Costa Rica`, without the place's own name. */
-export function Whereabouts({ place }: { place: ApiPlace }) {
+export function Whereabouts({
+  place,
+}: {
+  place: Pick<ApiPlace, 'name' | 'region' | 'country'>
+}) {
   const parts = [place.region, place.country].filter(
     (part) => part && part !== place.name,
   )

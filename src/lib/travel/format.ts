@@ -180,6 +180,9 @@ export function stepsAbove(breadcrumb: readonly Step[]) {
 }
 
 /** The town whose weather stands for a larger place, when it is another one. */
-export function climateSpot({ name, climate }: ApiPlace) {
+export function climateSpot({
+  name,
+  climate,
+}: Pick<ApiPlace, 'name' | 'climate'>) {
   return climate?.at && climate.at !== name ? climate.at : undefined
 }
