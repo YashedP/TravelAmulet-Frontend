@@ -21,7 +21,7 @@ export async function generateMetadata({
   const docs = await getDocsPageOrNotFound(docsPath)
 
   return buildPageMetadata({
-    title: `${docs.page.title} - Documentation`,
+    title: `${docs.page.title} - Docs`,
     description: docs.page.description || siteConfig.description,
     path: docsPath ? frontendPaths.docsPage(docsPath) : frontendPaths.docs,
   })

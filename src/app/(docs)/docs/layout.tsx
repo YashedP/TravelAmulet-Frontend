@@ -1,40 +1,30 @@
 import { Suspense, type ReactNode } from 'react'
-import { DocsLoading } from '@/components/content/docs-page-states'
-import { DocsFrame } from '@/components/content/docs-frame'
-import { serverConfig } from '@/config/server'
-import { siteConfig } from '@/config/site'
+
+import { DocsLoading } from '@/components/content/docs-loading'
+import { DocsNavigation } from '@/components/content/docs-navigation'
+import { Shell } from '@/components/travel/shell'
 import { getDocsPage } from '@/lib/api/content'
 
 async function DocsLayoutContent({ children }: { children: ReactNode }) {
-  // Navigation is shared across articles. A failed tree request must still let
-  // the article's error boundary offer its retry action.
+  // The list is shared by every page. Without it the page still loads, or
+  // offers its own retry.
   const docs = await getDocsPage().catch(() => null)
   return (
-    <DocsFrame
-      tree={docs?.tree}
-      defaultPath={docs?.page.slug}
-      appName={siteConfig.name}
-      apiDocsUrl={new URL('/docs/api/', serverConfig.apiOrigin).toString()}
-    >
-      {children}
-    </DocsFrame>
+    <>
+      {docs && <DocsNavigation tree={docs.tree} defaultPath={docs.page.slug} />}
+      <div className="ta-docs-body">{children}</div>
+    </>
   )
 }
 
 export default function DocsLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <DocsFrame
-          appName={siteConfig.name}
-          apiDocsUrl={new URL('/docs/api/', serverConfig.apiOrigin).toString()}
-          loading
-        >
-          <DocsLoading />
-        </DocsFrame>
-      }
-    >
-      <DocsLayoutContent>{children}</DocsLayoutContent>
-    </Suspense>
+    <Shell>
+      <div className="ta-docs">
+        <Suspense fallback={<DocsLoading />}>
+          <DocsLayoutContent>{children}</DocsLayoutContent>
+        </Suspense>
+      </div>
+    </Shell>
   )
 }

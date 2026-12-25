@@ -18,7 +18,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 
 - `src/app/(site)/`: home, `/answer`, `/place/[slug]`, `/changes`, `/how-it-works`, `/credits`. Open to everyone.
 - `src/app/(app)/app/`: `/app/trips`, `/app/trips/[id]` and `/app/settings` (titled Account), behind the session boundary.
-- `src/app/(auth)`, `(docs)`, `(legal)`: from the shared boilerplate. `/healthz` answers without asking the API.
+- `src/app/(auth)`, `(legal)`: from the shared boilerplate. `(docs)` stands in the site's own frame; its list of pages appears only when there is more than one. `/healthz` answers without asking the API.
 - The words of `/docs` and `/legal` are Markdown in the backend repository, under `content/`.
 - `src/components/travel/`: the product's components. `Shell` is the one frame around every page.
 - `src/lib/travel/`: routes, formatting, passages. `src/lib/api/travel.ts`: asking, saved trips.

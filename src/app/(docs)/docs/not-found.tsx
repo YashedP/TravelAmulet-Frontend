@@ -1,1 +1,1 @@
-export { DocsNotFound as default } from '@/components/content/docs-page-states'
+export { MissingPage as default } from '@/components/travel/answer-states'

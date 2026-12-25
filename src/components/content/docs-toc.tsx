@@ -14,27 +14,20 @@ export function DocsToc({ headings }: { headings: DocHeading[] }) {
     const elements = headings
       .map((h) => document.getElementById(h.id))
       .filter((el): el is HTMLElement => Boolean(el))
-    // the docs pane scrolls, not the window
-    const pane = elements[0]?.closest<HTMLElement>('.docs-pane')
     const follow = () => {
       if (chosen.current || !elements.length) return
-      const top = pane?.getBoundingClientRect().top ?? 0
-      const height = pane?.clientHeight ?? innerHeight
-      const scrolled = pane?.scrollTop ?? scrollY
-      const room =
-        (pane?.scrollHeight ?? document.documentElement.scrollHeight) - height
-      const at = room > 0 ? Math.min(1, scrolled / room) : 0
-      const line = top + 96 + at * (height - 96)
+      const room = document.documentElement.scrollHeight - innerHeight
+      const at = room > 0 ? Math.min(1, scrollY / room) : 0
+      const line = 96 + at * (innerHeight - 96)
       let next = elements[0].id
       for (const element of elements)
         if (element.getBoundingClientRect().top <= line) next = element.id
       setActiveId(next)
     }
-    const scroller: HTMLElement | Window = pane ?? window
     const release = (event: Event) => {
       if (
         event.type === 'pointerdown' &&
-        (event.target as Element).closest('.toc')
+        (event.target as Element).closest('.ta-docs-toc')
       )
         return
       if (
@@ -56,20 +49,20 @@ export function DocsToc({ headings }: { headings: DocHeading[] }) {
     inputs.forEach((type) =>
       window.addEventListener(type, release, { passive: true }),
     )
-    scroller.addEventListener('scroll', follow, { passive: true })
+    window.addEventListener('scroll', follow, { passive: true })
     window.addEventListener('resize', follow)
     follow()
     return () => {
       inputs.forEach((type) => window.removeEventListener(type, release))
-      scroller.removeEventListener('scroll', follow)
+      window.removeEventListener('scroll', follow)
       window.removeEventListener('resize', follow)
     }
   }, [headings])
 
   if (!headings.length) return null
   return (
-    <nav className="toc" aria-label="Table of contents">
-      <p className="small">On this page</p>
+    <nav className="ta-docs-toc" aria-labelledby="on-this-page">
+      <p id="on-this-page">On this page</p>
       {headings.map((heading) => (
         <TocLink
           key={heading.id}
@@ -105,7 +98,7 @@ function TocLink({
   return (
     <a
       href={`#${heading.id}`}
-      className={heading.level === 3 ? 'sub' : undefined}
+      className={heading.level === 3 ? 'ta-docs-sub' : undefined}
       aria-current={current ? 'location' : undefined}
       draggable={false}
       {...onPress(onOpen)}

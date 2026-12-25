@@ -31,11 +31,13 @@ test('retries a failed documentation request and renders the recovered page', as
       }),
     ).toBeVisible()
     await page
-      .getByRole('navigation', { name: 'Documentation pagination' })
+      .getByRole('navigation', { name: 'Previous and next page' })
       .getByRole('link', { name: 'Next Getting Started', exact: true })
       .click()
     const retry = page.getByRole('button', { name: 'Try again', exact: true })
-    await expect(retry).toBeVisible()
+    // one button, and the site's own words
+    await expect(retry).toHaveCount(1)
+    await expect(page.getByText('Our server did not answer.')).toBeVisible()
     await expect(
       page.getByRole('heading', {
         level: 1,

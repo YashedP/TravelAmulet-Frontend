@@ -1,95 +1,48 @@
+import type { Page } from '@playwright/test'
+
 import { test, expect } from './authenticated-app.fixture'
 import { isPhone } from './helpers'
 
-test('documentation keeps its navigation while switching articles and follows the viewport through the footer', async ({
-  page,
-}, testInfo) => {
-  test.skip(isPhone(testInfo), 'Uses the desktop sidebar')
-  await page.goto('/docs')
-  await expect(
-    page
-      .locator('.dwin > .side')
-      .getByRole('link', { name: 'Introduction', exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('.dhead h1')).toBeVisible()
-  const sidebar = await page.locator('.dwin > .side').elementHandle()
-  await page
-    .locator('.dwin > .side')
-    .getByRole('link', { name: 'Getting Started', exact: true })
-    .click()
-  await expect(page.locator('.dhead h1')).toHaveText('Getting Started')
-  expect(await sidebar!.evaluate((element) => element.isConnected)).toBe(true)
-  await expect(
-    page
-      .locator('.dwin > .side')
-      .getByRole('link', { name: 'Getting Started', exact: true }),
-  ).toHaveAttribute('aria-current', 'page')
-  // the frame stays still: only the pane holding the article scrolls, and the
-  // footer waits under the page until the page's end lifts off it
-  const bar = await page.getByRole('banner').boundingBox()
-  const sideBefore = await page.locator('.dwin > .side').boundingBox()
-  const pane = page.locator('.docs-pane')
-  const footer = page.locator('.docs-foot')
-  const footerShows = () =>
-    footer.evaluate((element) => {
-      const box = element.getBoundingClientRect()
-      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + 24)
-      return element.contains(hit)
-    })
-  expect(await footerShows()).toBe(false)
-  const footBefore = await footer.boundingBox()
-  await pane.evaluate((element) => {
-    element.scrollTop = element.scrollHeight
-  })
-  await expect
-    .poll(() => pane.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  expect(await page.getByRole('banner').boundingBox()).toEqual(bar)
-  expect(await page.locator('.dwin > .side').boundingBox()).toEqual(sideBefore)
-  // the list's foot stays at the foot of the window, and the footer sits beside the list
-  const support = page
-    .locator('.dwin > .side')
-    .getByRole('link', { name: 'Report a problem', exact: true })
-  await expect(support).toBeInViewport()
-  const supportBox = await support.boundingBox()
-  expect(supportBox!.y + supportBox!.height).toBeGreaterThan(
-    (page.viewportSize()?.height ?? 0) - 40,
-  )
-  await expect.poll(footerShows).toBe(true)
-  expect(await footer.boundingBox()).toEqual(footBefore)
-  expect(footBefore!.x).toBeGreaterThanOrEqual(
-    sideBefore!.x + sideBefore!.width,
-  )
-  expect(footBefore!.y + footBefore!.height).toBeCloseTo(
-    page.viewportSize()?.height ?? 0,
-    0,
-  )
-  // a wheel turn over the still footer scrolls the page back up
-  const end = await pane.evaluate((element) => element.scrollTop)
-  await page.mouse.move(
-    footBefore!.x + footBefore!.width / 2,
-    footBefore!.y + footBefore!.height / 2,
-  )
-  await page.mouse.wheel(0, -300)
-  await expect
-    .poll(() => pane.evaluate((element) => element.scrollTop))
-    .toBeLessThan(end)
-  expect(await footer.boundingBox()).toEqual(footBefore)
-})
+const docsPages = (page: Page) =>
+  page.getByRole('navigation', { name: 'Docs pages' })
 
-test('the documentation navbar offers saved trips to someone signed in', async ({
+test('the docs keep their list while switching pages, in the frame of the site @phone', async ({
   page,
 }) => {
-  await page.goto('/docs/getting-started')
-  await expect(page.locator('.dhead h1')).toHaveText('Getting Started')
-  const banner = page.getByRole('banner')
+  await page.goto('/docs')
+  const link = (name: string) =>
+    docsPages(page).getByRole('link', { name, exact: true })
+  await expect(link('Introduction')).toHaveAttribute('aria-current', 'page')
+  const list = await docsPages(page).elementHandle()
+  await link('Getting Started').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Getting Started',
+  )
+  expect(await list!.evaluate((element) => element.isConnected)).toBe(true)
+  await expect(link('Getting Started')).toHaveAttribute('aria-current', 'page')
+  // the same links as on every other page, and the page itself scrolls
+  const frame = async () => [
+    await page.getByRole('banner').getByRole('link').allInnerTexts(),
+    await page.getByRole('contentinfo').getByRole('link').allInnerTexts(),
+  ]
+  const docs = await frame()
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await page.goto('/how-it-works')
   await expect(
-    banner.getByRole('link', { name: 'Saved trips', exact: true }),
+    page.getByRole('banner').getByRole('link', { name: 'Saved trips' }),
   ).toBeVisible()
-  await expect(
-    banner.getByRole('link', { name: 'Sign in', exact: true }),
-  ).toHaveCount(0)
+  expect(await frame()).toEqual(docs)
+})
+
+test('a link to a heading of the docs lands with the heading in view @phone', async ({
+  page,
+}) => {
+  for (const id of ['send-a-request', 'next-steps']) {
+    await page.goto('about:blank')
+    await page.goto(`/docs/getting-started#${id}`)
+    await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('legal navigation stays mounted while its article changes', async ({
@@ -131,22 +84,11 @@ test('entering documentation from a scrolled public page starts at the article a
     .getByRole('link', { name: 'Docs', exact: true })
   await link.scrollIntoViewIfNeeded()
   await link.click()
-  await expect(page.locator('.dhead h1')).toBeVisible()
-  await expect
-    .poll(() => page.locator('.docs-pane').evaluate((pane) => pane.scrollTop))
-    .toBe(0)
-  // the footer is out of sight: below the window, or still under the page
-  const footer = page.getByRole('contentinfo')
-  await expect
-    .poll(() =>
-      footer.evaluate((element) => {
-        const box = element.getBoundingClientRect()
-        if (box.y >= innerHeight - 1) return true
-        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + 24)
-        return !element.contains(hit)
-      }),
-    )
-    .toBe(true)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Introduction',
+  )
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.getByRole('contentinfo')).not.toBeInViewport()
 })
 
 test('missing legal and documentation articles keep their navigation beside the error', async ({
@@ -167,11 +109,9 @@ test('missing legal and documentation articles keep their navigation beside the 
   await page.waitForLoadState('networkidle')
   await page.goto('/docs/missing-mechanical-test')
   await expect(
-    page.getByRole('heading', { name: 'Page Not Found' }),
+    page.getByRole('heading', { name: 'Page not found' }),
   ).toBeVisible()
   await expect(
-    page
-      .locator('.dwin > .side')
-      .getByRole('link', { name: 'Getting Started', exact: true }),
+    docsPages(page).getByRole('link', { name: 'Getting Started', exact: true }),
   ).toBeVisible()
 })

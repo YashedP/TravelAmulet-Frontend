@@ -31,10 +31,11 @@ export function ProseContent({
       return wrapper
     }
     root.querySelectorAll('table').forEach((table) => wrap(table, 'tablewrap'))
-    const blocks = Array.from(root.querySelectorAll('pre')).map((pre) => ({
-      wrapper: wrap(pre, 'codeblock'),
-      pre,
-    }))
+    const blocks = Array.from(root.querySelectorAll('pre')).map((pre) => {
+      // long lines scroll sideways, for the keyboard too
+      pre.tabIndex = 0
+      return { wrapper: wrap(pre, 'codeblock'), pre }
+    })
     setTargets(blocks)
     return () =>
       wrapped.forEach(({ wrapper, element }) => {

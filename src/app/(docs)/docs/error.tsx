@@ -1,5 +1,7 @@
 'use client'
-import { DocsError } from '@/components/content/docs-page-states'
-export default function Error({ retry }: { retry: () => void }) {
-  return <DocsError retry={retry} />
+
+import { PageError } from '@/components/travel/answer-states'
+
+export default function DocsError({ retry }: { retry: () => void }) {
+  return <PageError retry={retry} />
 }

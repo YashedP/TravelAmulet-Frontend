@@ -28,6 +28,7 @@ const pages = {
   'how it works': '/how-it-works',
   credits: '/credits',
   policy: '/legal/privacy',
+  docs: '/docs/getting-started',
   'sign-in': '/auth',
 }
 

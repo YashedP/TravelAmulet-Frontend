@@ -1,1 +1,1 @@
-export { DocsLoading as default } from '@/components/content/docs-page-states'
+export { DocsLoading as default } from '@/components/content/docs-loading'

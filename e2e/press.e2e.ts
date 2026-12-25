@@ -52,22 +52,20 @@ test('a page of the docs, a heading and a policy open on the press', async ({
 }, testInfo) => {
   test.skip(isPhone(testInfo), 'A press is a mouse’s')
   await page.goto('/docs')
-  const side = page.locator('.dwin > .side')
+  const side = page.getByRole('navigation', { name: 'Docs pages' })
   const article = side.getByRole('link', { name: 'Getting Started' })
   await pressOn(page, article)
   await expect(article).toHaveAttribute('aria-current', 'page')
   await expect(page).toHaveURL(/\/docs\/getting-started$/)
   await page.mouse.up()
   const heading = page
-    .getByRole('navigation', { name: 'Table of contents' })
+    .getByRole('navigation', { name: 'On this page' })
     .getByRole('link', { name: 'Send a request' })
   await pressOn(page, heading)
   await expect(heading).toHaveAttribute('aria-current', 'location')
   await expect(page).toHaveURL(/#send-a-request$/)
   await page.mouse.up()
-  await pressOn(page, side.getByRole('link', { name: 'Privacy Policy' }))
-  await expect(page).toHaveURL(/\/legal\/privacy$/)
-  await page.mouse.up()
+  await page.goto('/legal/privacy')
   const policy = page
     .getByRole('navigation', { name: 'Legal pages' })
     .getByRole('link', { name: 'Cookie Policy' })
@@ -87,46 +85,6 @@ test('a tap on a policy opens it @phone', async ({ page }, testInfo) => {
   await expect(page).toHaveURL(/\/legal\/privacy$/)
 })
 
-/**
- * The room a pane keeps beside its page, and a plain box's scrollbar to compare
- * it with: macOS draws scrollbars over the page when no mouse is connected, and
- * then they take no room.
- */
-const scrollbarRoom = (pane: Locator) =>
-  pane.evaluate((element: HTMLElement) => {
-    const box = document.createElement('div')
-    box.style.cssText =
-      'position:fixed;width:100px;height:50px;overflow-y:scroll'
-    document.body.append(box)
-    const plain = box.offsetWidth - box.clientWidth
-    box.remove()
-    return {
-      plain,
-      pane: element.offsetWidth - element.clientWidth,
-      gutter: getComputedStyle(element).scrollbarGutter,
-      window: getComputedStyle(document.documentElement).scrollbarGutter,
-      scrolls: element.scrollHeight > element.clientHeight,
-      end: element.getBoundingClientRect().right,
-    }
-  })
-
-test('the docs keep the scrollbar’s room in their pane', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    isPhone(testInfo),
-    'A phone’s window is narrower than the one measured',
-  )
-  await page.goto('/docs')
-  await expect(page.locator('.dhead h1')).toBeVisible()
-  const room = await scrollbarRoom(page.locator('.docs-pane'))
-  // On Linux a headless browser hides the scrollbar and still keeps its room.
-  expect(room.pane).toBeGreaterThanOrEqual(room.plain)
-  expect(room.gutter).toBe('stable')
-  expect(room.window).toBe('auto')
-  expect(room.end).toBe(1440)
-})
-
 test('a double click opens a section or a heading once', async ({
   page,
 }, testInfo) => {
@@ -143,7 +101,7 @@ test('a double click opens a section or a heading once', async ({
   await page.goBack()
   await expect(page.locator('#profile')).toBeVisible()
   await page.goto('/docs/getting-started')
-  const contents = page.getByRole('navigation', { name: 'Table of contents' })
+  const contents = page.getByRole('navigation', { name: 'On this page' })
   const opened = await steps()
   await contents.getByRole('link', { name: 'Send a request' }).dblclick()
   await expect(page).toHaveURL(/#send-a-request$/)
