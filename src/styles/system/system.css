@@ -50,7 +50,7 @@
     --r: var(--ta-r-control);
     --r-block: var(--ta-r-panel);
     --r-float: var(--ta-r-panel);
-    --h: 40px;
+    --h: 44px;
     --row: 44px;
     --gap: 20px;
     /* type: Inter throughout. Three roles share it: the page title, a section's title, and a leading figure. */
@@ -464,8 +464,8 @@
   /* the small button is the regular one a step down in every measure, not just in height: a tighter corner to suit
      26px, smaller icons, a closer gap. With the regular button's 8px corner it read as a pill. */
   .btn-sm {
-    height: 26px;
-    padding: 0 10px;
+    height: var(--ta-target);
+    padding: 0 12px;
     gap: 6px;
     border-radius: var(--ta-r-mark);
     font-size: var(--ta-t-small);
