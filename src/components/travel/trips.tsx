@@ -24,6 +24,7 @@ import { travelPaths } from '@/lib/travel/routes'
 import { Answer } from './answer'
 import { heat } from './heat'
 import { Notice } from './notice'
+import { QuestionScope } from './question-head'
 
 const nameMaxLength = 120
 
@@ -328,7 +329,9 @@ export function TripPage({ id }: { id: string }) {
       <p className="sr-only" role="status">
         {note}
       </p>
-      <Answer view={{ stage: 'done', answer }} say={say} saved />
+      <QuestionScope of={answer.id}>
+        <Answer view={{ stage: 'done', answer }} say={say} saved />
+      </QuestionScope>
     </>
   )
 }

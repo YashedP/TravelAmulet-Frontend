@@ -125,6 +125,7 @@ export type ApiDeclineReason =
   | 'not_travel'
   | 'impossible'
   | 'unknown_place'
+  | 'too_vague'
   | 'limits_not_met'
   | 'not_in_guide'
   | 'not_supported'
@@ -140,6 +141,8 @@ export type ApiAnswerEnd = {
   not_checked: string | null
   /** Missing in answers and trips from before 24 December 2026. */
   decline_reason?: ApiDeclineReason | null
+  /** The question with one misspelled place name corrected. Never asked by itself. */
+  suggested_question?: string | null
 }
 
 /** The whole answer in one piece: `GET /v1/answers/{id}`, and in a trip. */

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import {
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -25,17 +26,36 @@ export function takeAsked(question: string | undefined) {
 }
 
 /** The question box: Enter asks, Shift+Enter starts a new line. */
-export function useAsk(start = '') {
+export function useAsk({
+  value,
+  onChange,
+  same,
+  onSame,
+}: {
+  value: string
+  onChange: (question: string) => void
+  /** The question this page is about. */
+  same?: string
+  /** Instead of asking the same words once more. */
+  onSame?: () => void
+}) {
   const router = useRouter()
-  const [question, setQuestion] = useState(start)
+  const box = useRef<HTMLTextAreaElement>(null)
+  const [empty, setEmpty] = useState(false)
   const ask = () => {
     // new lines are for reading while typing; the API takes one line
-    const text = question.replace(/\s+/g, ' ').trim()
-    if (!text) return
+    const text = value.replace(/\s+/g, ' ').trim()
+    if (!text) {
+      setEmpty(true)
+      box.current?.focus()
+      return
+    }
+    if (onSame && text === same) return onSame()
     noteAsked(text)
     router.push(travelPaths.ask(text))
   }
   return {
+    empty,
     form: {
       onSubmit: (event: FormEvent) => {
         event.preventDefault()
@@ -43,9 +63,12 @@ export function useAsk(start = '') {
       },
     },
     field: {
-      value: question,
-      onChange: (event: ChangeEvent<HTMLTextAreaElement>) =>
-        setQuestion(event.target.value),
+      ref: box,
+      value,
+      onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {
+        setEmpty(false)
+        onChange(event.target.value)
+      },
       onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => {
         if (
           event.key === 'Enter' &&

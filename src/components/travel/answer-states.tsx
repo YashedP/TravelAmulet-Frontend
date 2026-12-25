@@ -9,15 +9,17 @@ import { travelPaths } from '@/lib/travel/routes'
 
 import { Ask } from './ask'
 import { Notice } from './notice'
-import { noInformation, whyNothing } from './progress'
+import { noVerdict, whyNothing } from './progress'
+import { QuestionHead } from './question-head'
 import { Questions } from './questions'
+import { noteAsked } from './use-ask'
 
 /** Before anything has come back: the page's own shape, without words. */
 export function AnswerLoading({ question }: { question?: string }) {
   return (
     <>
       {question ? (
-        <h1 className="ta-question">{question}</h1>
+        <QuestionHead question={question} />
       ) : (
         <div className="ta-wait ta-wait-title" aria-hidden="true" />
       )}
@@ -65,7 +67,11 @@ export function AnswerError({
   }
   return (
     <>
-      <h1 className="ta-question">{question ?? 'Something went wrong'}</h1>
+      {question ? (
+        <QuestionHead question={question} failed again={retry} />
+      ) : (
+        <h1 className="ta-question">Something went wrong</h1>
+      )}
       <Notice
         alert
         title={title}
@@ -75,7 +81,7 @@ export function AnswerError({
           </button>
         }
       >
-        {advice ?? (question && 'Your question is still here.')}
+        {advice}
       </Notice>
     </>
   )
@@ -124,7 +130,7 @@ export function AnswerRateLimited({
   }, [free])
   return (
     <>
-      <h1 className="ta-question">{question}</h1>
+      <QuestionHead question={question} failed again={retry} />
       <Notice
         alert
         title="Too many questions in a short time."
@@ -159,21 +165,35 @@ export function QuestionRefused({
     <>
       <h1 className="ta-question">Change your question</h1>
       <div className="ta-lone">
-        <Ask placeholder="" start={question} error={message} />
+        <Ask start={question} error={message} />
       </div>
     </>
   )
 }
 
 export function Unanswered({ answer }: { answer: ApiAnswer }) {
+  const { suggested_question: suggestion } = answer
+  const verdict = noVerdict(answer)
   return (
     <>
-      <h1 className="ta-question">{answer.question}</h1>
+      <QuestionHead question={answer.question} failed />
       <p className="ta-lead">
-        <b>{noInformation}</b> {whyNothing(answer)}
+        {verdict && <b>{verdict}</b>} {whyNothing(answer)}
       </p>
+      {suggestion && (
+        <p className="ta-suggestion">
+          Did you mean{' '}
+          <Link
+            prefetch={false}
+            href={travelPaths.ask(suggestion)}
+            onNavigate={() => noteAsked(suggestion)}
+          >
+            “{suggestion}”
+          </Link>
+          ?
+        </p>
+      )}
       <div className="ta-lone">
-        <Ask placeholder="Ask about another place" />
         <Questions title="Questions the guide can answer" />
       </div>
     </>
@@ -190,7 +210,7 @@ export function AnswerExpired() {
         one.
       </p>
       <div className="ta-lone">
-        <Ask placeholder="Ask your question" />
+        <Ask />
       </div>
     </>
   )
@@ -201,7 +221,7 @@ export function AskFirst() {
     <>
       <h1 className="ta-question">Ask a question first</h1>
       <div className="ta-lone">
-        <Ask placeholder="Where do you want to go?" />
+        <Ask />
         <Questions title="Try one of these" />
       </div>
     </>
@@ -214,7 +234,7 @@ export function MissingPlace() {
       <h1 className="ta-question">We have no page for this place</h1>
       <p className="ta-lead">Ask where to go instead.</p>
       <div className="ta-lone">
-        <Ask placeholder="Where do you want to go?" />
+        <Ask />
       </div>
     </>
   )

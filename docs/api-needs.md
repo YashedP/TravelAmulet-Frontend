@@ -130,7 +130,11 @@ The daily limits give the same page. It is not an error.
 | `no_information` | None   | "I don’t have good information on that", and `not_checked` says why                                                                    |
 | `no_information` | 1 to 5 | The same sentence as a notice over the matches. The model wrote, and too little of it held (`not_supported`). There is nothing to save |
 
-- `decline_reason` is the same reason as a category. The page shows the sentence and does not need it.
+- `decline_reason` is the same reason as a category. With `unknown_place` and `too_vague` the
+  sentence stands alone, without "I don’t have good information on that": the question needs another
+  word, and the guide was not found wanting.
+- `suggested_question` comes with some `unknown_place`: the question with one name corrected. It is a
+  link ("Did you mean …?") and is never asked by itself. Missing means `null`.
 - **A place without a claim** in a written answer leaves the table when `done` arrives and is named
   below it. The page finds it by comparing `places` with `claims`, so it also works for saved trips.
 - Answers and trips from before 24 December 2026 have no `decline_reason`, and no sentence with

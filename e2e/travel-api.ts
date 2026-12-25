@@ -30,7 +30,23 @@ const named = (answer: ApiAnswer, question: string, id: string) => ({
   question,
 })
 
+/** A real question of 300 letters, as somebody asked it. */
+export const longQuestion =
+  'My partner and I are vegetarian and want about ten days in late October in southern Europe, still warm enough to swim, getting around by train and bus without renting a car, with old towns and good museums for rainy days, not too crowded, with easy day hikes, and ideally a direct train from a large airport'
+
 type Step = ApiAnswerEvent | 'break' | 'hold'
+
+/** No places, and the API's sentence for it. */
+const declined = (question: string, more: Partial<ApiAnswer>) => () =>
+  apiEvents({
+    ...apiSearchOnly(sample('aurora'), 'model_unavailable'),
+    id: 'ans_declined',
+    question,
+    outcome: 'no_information',
+    places: [],
+    passages: {},
+    ...more,
+  })
 
 const tooSlow = (): Step => ({
   event: 'error',
@@ -73,19 +89,32 @@ const scenarios: Record<string, () => Step[]> = {
       question: 'nothing found',
       outcome: 'no_information',
     }),
-  // the sentence that the API sends, without a model
-  'free table tonight': () =>
-    apiEvents({
-      ...apiSearchOnly(sample('aurora'), 'model_unavailable'),
-      id: 'ans_live',
-      question: 'free table tonight',
-      outcome: 'no_information',
-      not_checked:
-        'This needs information from today, such as prices, free places, or waiting times. A travel guide does not have it.',
-      decline_reason: 'live_information',
-      places: [],
-      passages: {},
-    }),
+  // the sentences that the API sends, without a model
+  'free table tonight': declined('free table tonight', {
+    not_checked:
+      'This needs information from today, such as prices, free places, or waiting times. A travel guide does not have it.',
+    decline_reason: 'live_information',
+  }),
+  'Surfing in Portgual': declined('Surfing in Portgual', {
+    not_checked:
+      'We could not match a place name in your question. Check the spelling.',
+    decline_reason: 'unknown_place',
+    suggested_question: 'Surfing in Portugal',
+  }),
+  'somewhere nice': declined('somewhere nice', {
+    not_checked:
+      'That fits almost anywhere. Add a month, an activity or a region.',
+    decline_reason: 'too_vague',
+    suggested_question: null,
+  }),
+  [longQuestion]: () =>
+    apiEvents(
+      named(
+        apiSearchOnly(sample('climbing'), 'model_unavailable'),
+        longQuestion,
+        'ans_long',
+      ),
+    ),
   // the model wrote, and too little of it held
   'too little held': () => {
     const events = apiEvents(
@@ -228,6 +257,13 @@ async function ask(request: IncomingMessage, response: ServerResponse) {
     })
   if (question === 'search away')
     return problem(response, 503, 'search_unavailable')
+  if (question === 'far too many')
+    return problem(response, 429, 'rate_limited', {
+      headers: {
+        'retry-after': '240',
+        'access-control-expose-headers': 'Retry-After',
+      },
+    })
   // the wait is over after a second, and then it is answered
   if (question.startsWith('too many')) {
     const seen = tooMany.has(question)

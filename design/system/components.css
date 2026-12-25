@@ -300,11 +300,18 @@
   color: var(--ta-soft);
   opacity: 1;
 }
+.ta-ask-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ta-ask-foot .ta-button {
+  margin-left: auto;
+}
 .ta-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  justify-self: end;
   min-height: 46px;
   padding: 0 var(--ta-s-24);
   border-radius: var(--ta-r-control);
@@ -426,6 +433,50 @@
 .ta-question[data-widest] > span,
 .ta-question[data-widest]::after {
   grid-area: 1 / 1;
+}
+/* a long one is smaller, and three lines of it are enough to know it again */
+.ta-question[data-long] {
+  font-size: var(--ta-t-long);
+  line-height: var(--ta-l-head);
+  letter-spacing: -0.02em;
+}
+.ta-question[data-folded] {
+  max-height: 3lh;
+  overflow: hidden;
+}
+.ta-question[data-folded] > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ta-question-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ta-s-24);
+  margin-top: var(--ta-s-4);
+}
+.ta .ta-question-foot .ta-back {
+  margin: 0;
+}
+/* the box that opens in the question's place */
+.ta-change {
+  max-width: var(--ta-most);
+  margin-top: var(--ta-s-16);
+}
+.ta-change .ta-ask {
+  margin-top: 0;
+}
+.ta-suggestion {
+  margin-top: var(--ta-s-8);
+  font-size: var(--ta-t-lead);
+}
+.ta-else {
+  max-width: 640px;
+  margin-top: var(--ta-s-64);
+}
+.ta-else .ta-ask {
+  margin-top: var(--ta-s-16);
 }
 .ta .ta-phrase {
   text-decoration-thickness: 3px;
@@ -1100,6 +1151,7 @@
 /* the words above the table keep clear of the panel's place */
 @media (min-width: 1100px) {
   .ta-question,
+  .ta-change,
   .ta-notice {
     max-width: min(
       var(--ta-most),
@@ -1139,7 +1191,8 @@
   .ta-year ol {
     gap: var(--ta-s-12);
   }
-  .ta-question {
+  .ta-question,
+  .ta-change {
     margin-top: var(--ta-s-8);
   }
   /* every place keeps its year; one criterion at a time, for all of them */
