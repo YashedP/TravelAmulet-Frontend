@@ -10,9 +10,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { chromium, type Page } from '@playwright/test'
 
-import { open, shots } from './look'
+import { failOneDocsPage, open, shots } from './look'
 
 const some = (process.argv[2] ?? '').split(',')
+await failOneDocsPage()
 const browser = await chromium.launch()
 let found = 0
 const say = (words: string) => {

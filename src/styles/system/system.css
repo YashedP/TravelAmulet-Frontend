@@ -1129,7 +1129,6 @@
     scrollbar-color: rgb(24 26 43 / 0.18) transparent;
   }
   .menu.list button {
-    min-height: var(--ta-target);
     justify-content: space-between;
     gap: 16px;
     flex: none;
@@ -1473,7 +1472,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    height: 30px;
+    min-height: max(30px, var(--ta-target));
     padding: 0 10px;
     border: 0;
     border-radius: var(--r);
@@ -1586,9 +1585,6 @@
   }
   /* on a phone the hint takes a line of its own, so the button keeps its padding */
   @media (max-width: 480px) {
-    .dialog .actions:has(> .hold-hint) {
-      flex-wrap: wrap;
-    }
     .dialog .hold-hint {
       flex-basis: 100%;
     }

@@ -167,7 +167,7 @@
   .api-keys .search > .btn {
     position: absolute;
     right: 4px;
-    top: 4px;
+    top: calc((max(34px, var(--ta-target)) - 26px) / 2);
     height: 26px;
   }
   .api-key-sort {
@@ -270,7 +270,7 @@
     margin-right: calc(-1 * var(--ta-s-12));
   }
   .api-keys > .foot .select {
-    height: 26px;
+    height: max(26px, var(--ta-target));
     font-size: var(--ta-t-small);
   }
   @media (max-width: 1000px) {
@@ -412,10 +412,6 @@
     justify-content: space-between;
     gap: var(--ta-s-8);
     margin-top: var(--ta-s-4);
-  }
-  .ra .foot .btn,
-  .ra > .btn {
-    height: 32px;
   }
   /* the mock's .btn.wide, set from the window since a Button takes no extra class */
   .ra > .btn {

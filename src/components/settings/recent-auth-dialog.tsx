@@ -361,7 +361,7 @@ export function RecentAuthDialog({
             <DialogDescription>
               {emailCodeChallengeActive
                 ? `We sent an eight-character code to ${emailCodeEmail}.`
-                : `This change needs a recent sign-in with ${email || 'your account'}.`}
+                : `This needs a recent sign-in with ${email || 'your account'}.`}
             </DialogDescription>
           </DialogHeader>
 

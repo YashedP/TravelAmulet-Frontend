@@ -523,14 +523,18 @@ export async function open(
   return page
 }
 
+/** The page of the state `docs-error` fails from now on. */
+export function failOneDocsPage() {
+  return fetch('http://127.0.0.1:8090/__e2e/content-failures/look', {
+    method: 'PUT',
+  })
+}
+
 async function look(folder: string, some: string) {
   const parts = some.split(',')
   mkdirSync(folder, { recursive: true })
   const found: Record<string, Look> = {}
-  // this one page of the docs fails
-  await fetch('http://127.0.0.1:8090/__e2e/content-failures/look', {
-    method: 'PUT',
-  })
+  await failOneDocsPage()
   const browser = await chromium.launch()
   for (const [width, height] of widths)
     for (const shot of shots.filter(({ name }) =>
