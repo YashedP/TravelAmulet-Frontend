@@ -1449,6 +1449,7 @@ test('a place leads with what was found for the question, and leads on @phone', 
   await page.getByRole('button', { name: 'Next month' }).click()
   const also = page.locator('.ta-also')
   await expect(also.getByRole('listitem')).toHaveCount(4)
+  await expect(also.getByText('Weather at the south coast')).toBeVisible()
   await expect(also.getByRole('link').first()).toHaveAttribute(
     'href',
     /^\/place\/[\w-]+\?answer=ans_searched&month=3$/,

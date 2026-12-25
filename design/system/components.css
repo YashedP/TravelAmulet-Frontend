@@ -1306,7 +1306,7 @@
 .ta-chapters + p {
   margin-top: var(--ta-s-16);
 }
-.ta-also > p {
+.ta-also > .ta-h + p {
   margin-top: var(--ta-s-4);
 }
 .ta-also .ta-strip {
