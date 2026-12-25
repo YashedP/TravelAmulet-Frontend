@@ -1,9 +1,10 @@
 import { answerIdIn } from './routes'
 
 /**
- * Proof that a sign-in with Google or GitHub began on this site, in this tab,
- * for this answer. The visitor comes back signed in already, so an address
- * alone would let a crafted link write to somebody's account.
+ * Proof that a sign-in began on this site, in this tab, for this answer. From
+ * Google or GitHub the visitor comes back signed in already, and a new account
+ * is signed in while it is asked for a name, so there an address alone would
+ * let a crafted link write to somebody's account.
  *
  * It holds an answer's id, which stands in the address as well, and the time
  * until which it counts: no token, no account and nothing of what the answer says. It is
@@ -14,7 +15,7 @@ const goodFor = 10 * 60_000
 
 type Marker = { id: string; until: number }
 
-/** Called when a visitor presses a provider's button. No answer, no marker. */
+/** Called where a signed-out visitor signs in. No answer, no marker. */
 export function markSaveAfterSignIn(id: string | undefined) {
   try {
     if (!id) return window.sessionStorage.removeItem(key)

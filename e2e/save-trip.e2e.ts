@@ -338,9 +338,47 @@ test.describe('through Google, which leaves the site', () => {
     page,
   }) => {
     await mockGoogle(page, false)
-    await mockTrips(page)
+    const calls = await mockTrips(page)
     await page.goto(`${apiOrigin}/auth/google?save=ans_lakes`)
-    await expect(page).toHaveURL(/\/auth\/onboarding$/)
+    await expect(page).toHaveURL(/\/auth\/onboarding\?save=ans_lakes$/)
+    await page.getByLabel('Name', { exact: true }).fill('Robin')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await notSaved(page, calls)
+  })
+
+  test('nor the address of the page that asks for a name', async ({ page }) => {
+    const { state } = await mockGoogle(page, false)
+    state.signedIn = true
+    const calls = await mockTrips(page)
+    // the sign-in page passes it on, but saw nobody signed out
+    await page.goto('/auth?save=ans_lakes')
+    await expect(page).toHaveURL(/\/auth\/onboarding\?save=ans_lakes$/)
+    await page.getByLabel('Name', { exact: true }).fill('Robin')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await notSaved(page, calls)
+  })
+
+  test('a failed sign-in uses the marker up and keeps the answer', async ({
+    page,
+  }) => {
+    const { state } = await mockGoogle(page)
+    const calls = await mockTrips(page)
+    const failed = `${appOrigin}/auth/complete?auth_error=oauth_failed&save=ans_lakes`
+    await page.route(`${apiOrigin}/auth/google**`, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(failed)})</script>`,
+      }),
+    )
+    await page.goto('/auth?save=ans_lakes')
+    await google(page).click()
+    await expect(
+      page.getByRole('link', { name: 'Back to sign in' }),
+    ).toHaveAttribute('href', '/auth?save=ans_lakes')
+    await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBe(0)
+    state.signedIn = true
+    await page.goto(complete('ans_lakes'))
+    await notSaved(page, calls)
   })
 
   test('nor after a sign-in for another answer was left', async ({ page }) => {

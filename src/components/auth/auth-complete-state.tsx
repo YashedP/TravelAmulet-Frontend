@@ -18,7 +18,10 @@ import {
   authSuccessPath,
   noteAnswerToSave,
 } from '@/lib/auth/routes'
-import { takeSaveAfterSignIn } from '@/lib/auth/save-marker'
+import {
+  markSaveAfterSignIn,
+  takeSaveAfterSignIn,
+} from '@/lib/auth/save-marker'
 import { formActionErrorMessage } from '@/lib/forms/problem'
 
 type AuthCompleteStateProps = {
@@ -50,8 +53,9 @@ export function AuthCompleteState({ auth }: AuthCompleteStateProps) {
     const began = takeSaveAfterSignIn(saving)
     const intent = consumeAuthReturnIntent(session.user?.id)
     if (session.authenticated && session.requires_onboarding) {
-      // the answer is saved when the name is given, so it needs the proof too
-      router.replace(authSuccessPath(session, began ? saving : undefined))
+      // the answer is saved when the name is given, so the proof goes along
+      if (began) markSaveAfterSignIn(saving)
+      router.replace(authSuccessPath(session, saving))
       return
     }
     if (saving && began && session.authenticated) noteAnswerToSave(saving)
