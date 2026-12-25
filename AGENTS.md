@@ -35,6 +35,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 - With a model the places of search stand there first, without ranks (`order.ts`). They move to the model's order once, and never for a reader who has scrolled, pressed or focused anything in the list. Nothing else on a page may move what can be read already: reserve room instead.
 - **Search only is what the live site shows until a model is connected.** It is a list of places beside the guide's own passages, not a table with one column.
 - **Every number on `/how-it-works` comes from the backend's `docs/`, with its caveat.** Change both together. `siteConfig.writtenAnswers` says whether a model is live.
+- Messages say what happened, whose fault it is, and what to do next, in that order and in few words. The visitor's connection is blamed only when the request itself failed, and nothing is promised that the site cannot keep. No dots for waiting: `Saving`, not `Saving...`.
 - Motion is triggered once by an action, never tied to scroll position. Never animate rotation or scale of text. Its times and curves are tokens by role (`--ta-d-…`, `--ta-e-…`; `src/lib/motion.ts` for scripts). What closes gives its focus back at once, not when it has faded. Under reduced motion nothing plays at all, so nothing may wait for the end of an animation.
 - Rounds and their screenshots are in `design/round-1/` and `design/round-2/`, references in `design/references/`. Round 1's other two directions run on the branch `design/round-1`.
 

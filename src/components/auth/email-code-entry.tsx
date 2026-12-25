@@ -79,7 +79,7 @@ export function EmailCodeEntry({
   const statusMessage = terminal
     ? 'Send another code to continue.'
     : isVerifying
-      ? 'Verifying...'
+      ? 'Verifying'
       : `Expires in ${formatDuration(timing.expiresInSeconds)}.`
 
   // The countdown is for the eye. Out loud only sending is said here; errors
@@ -191,7 +191,7 @@ export function EmailCodeEntry({
             }}
           >
             {isSending
-              ? 'Sending...'
+              ? 'Sending'
               : timing.resendInSeconds > 0
                 ? `Send again in ${timing.resendInSeconds}s`
                 : 'Send another code'}

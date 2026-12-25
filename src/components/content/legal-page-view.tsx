@@ -8,7 +8,7 @@ export function LegalPageView({ page }: { page: LegalPage }) {
       <header className="head">
         <div>
           <h1>{page.title}</h1>
-          <p className="small">Last updated: {page.last_updated}</p>
+          <p className="small">Updated {page.last_updated}</p>
         </div>
       </header>
       {introduction && (

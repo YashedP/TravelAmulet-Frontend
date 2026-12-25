@@ -191,9 +191,9 @@ export function ForgotPasswordForm({
           className="w-full"
         >
           {isSessionLoading && !hasCsrfToken
-            ? 'Preparing...'
+            ? 'Preparing'
             : startMutation.isPending
-              ? 'Sending...'
+              ? 'Sending'
               : 'Send reset code'}
         </Button>
 

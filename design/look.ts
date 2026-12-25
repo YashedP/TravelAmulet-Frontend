@@ -38,6 +38,8 @@ export type Shot = {
   /** What the API refuses: `POST /v1/trips` and the like, with its code. */
   refuses?: Record<string, string>
   act?: (page: Page) => Promise<void>
+  /** A page that waits, looked at after so many ms. */
+  waits?: number
 }
 const press = (name: RegExp) => (page: Page) =>
   page.getByRole('button', { name }).first().click()
@@ -93,6 +95,13 @@ const shots: Shot[] = [
   { name: 'model-fails', path: ask('model fails') },
   { name: 'cut-off', path: ask('breaks after places') },
   { name: 'cut-off-early', path: ask('breaks early') },
+  { name: 'waiting-1s', path: ask('still searching'), waits: 1000 },
+  { name: 'waiting-4s', path: ask('still searching'), waits: 4000 },
+  {
+    name: 'found-misspelled',
+    path: ask('found and misspelled'),
+  },
+  { name: 'failed-after', path: ask('fails after places') },
   { name: 'too-slow', path: ask('slow twice') },
   { name: 'search-away', path: ask('search away') },
   { name: 'rate-limited', path: ask('far too many') },
@@ -459,11 +468,13 @@ async function look(folder: string, some: string) {
       const page = await context.newPage()
       await page.goto(origin + shot.path)
       await page.evaluate(() => document.fonts.ready)
-      await page
-        .getByText('Searching the travel guide')
+      if (shot.waits) await page.waitForTimeout(shot.waits)
+      else
+        await page
+        .getByText(/^(Searching the travel guide|Still searching|Loading the answer)/)
         .first()
         .waitFor({ state: 'detached', timeout: 30_000 })
-      await page.waitForTimeout(900)
+      if (!shot.waits) await page.waitForTimeout(900)
       if (shot.act) {
         await shot.act(page)
         await page.waitForTimeout(400)

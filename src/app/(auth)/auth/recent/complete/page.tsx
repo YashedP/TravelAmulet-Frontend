@@ -27,11 +27,13 @@ export default async function RecentAuthCompletePage({
   return (
     <AuthShell
       title={
-        recentAuthError ? 'Identity confirmation failed' : 'Confirming identity'
+        recentAuthError
+          ? 'We could not confirm that it is you'
+          : 'Confirming identity'
       }
       subtitle={
         recentAuthError
-          ? 'Return to settings and try again'
+          ? 'Go back to your account and try again'
           : 'Returning you to the right place'
       }
     >

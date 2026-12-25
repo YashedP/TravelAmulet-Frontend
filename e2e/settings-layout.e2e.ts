@@ -264,7 +264,7 @@ test('a name is changed in a window that shows what went wrong and closes when i
   refuse = false
   held = new Promise((resolve) => (release = resolve))
   await dialog.getByRole('button', { name: 'Save name' }).click()
-  await expect(dialog.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Saving' })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeVisible()
   release()

@@ -170,7 +170,7 @@ function ProfileNameForm({
             </Button>
           </DialogClose>
           <Button type="submit" disabled={!hasCsrfToken || mutation.isPending}>
-            {mutation.isPending ? 'Saving...' : 'Save name'}
+            {mutation.isPending ? 'Saving' : 'Save name'}
           </Button>
         </div>
       </FieldGroup>

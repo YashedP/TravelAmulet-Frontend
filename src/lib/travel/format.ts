@@ -131,6 +131,11 @@ export function formatLocalTime(value: string | number) {
   return localClock.format(new Date(value))
 }
 
+/** `0:42` */
+export function formatCountdown(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
 const localDay = new Intl.DateTimeFormat('en', {
   day: 'numeric',
   month: 'long',

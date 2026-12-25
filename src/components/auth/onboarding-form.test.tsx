@@ -62,7 +62,7 @@ test('prevents duplicate submissions and sign out while onboarding is pending', 
   await user.type(screen.getByLabelText('Name'), 'Casey Example')
   await user.click(screen.getByRole('button', { name: 'Continue' }))
 
-  const submit = screen.getByRole('button', { name: 'Saving...' })
+  const submit = screen.getByRole('button', { name: 'Saving' })
   const signOut = screen.getByRole('button', { name: 'Not you? Sign out' })
   expect(submit.hasAttribute('disabled')).toBe(true)
   expect(signOut.hasAttribute('disabled')).toBe(true)
@@ -204,7 +204,7 @@ test('shows a generic failure and allows retrying onboarding', async () => {
   await user.click(screen.getByRole('button', { name: 'Continue' }))
 
   expect(
-    await screen.findByText('The request failed. Please try again.'),
+    await screen.findByText('Something went wrong on our side. Try again.'),
   ).toBeTruthy()
   const retry = screen.getByRole('button', { name: 'Try again' })
   expect(retry.hasAttribute('disabled')).toBe(false)

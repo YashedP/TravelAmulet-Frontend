@@ -190,8 +190,8 @@ function NoWeatherYet({ onLook }: { onLook: () => void }) {
     >
       <span role="status">
         {again && !looking
-          ? 'Still nothing. Look again in a minute.'
-          : 'We asked for it just now. Look again in a minute.'}
+          ? 'Still nothing. On a busy day it can take until tomorrow.'
+          : 'It usually comes within a minute. On a busy day it can take until tomorrow.'}
       </span>
     </Notice>
   )

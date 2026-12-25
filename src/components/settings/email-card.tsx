@@ -295,9 +295,7 @@ export function EmailCard({
                       type="submit"
                       disabled={!hasCsrfToken || startMutation.isPending}
                     >
-                      {startMutation.isPending
-                        ? 'Sending...'
-                        : 'Send email code'}
+                      {startMutation.isPending ? 'Sending' : 'Send email code'}
                     </Button>
                   </div>
                 </FieldGroup>

@@ -188,9 +188,7 @@ test('asks before revoking a credential and confirms the completed action with a
   await page.getByRole('menuitem', { name: 'Revoke' }).click()
   await dialog.getByRole('button', { name: 'Revoke key' }).click()
   await expect.poll(() => calls).toBe(1)
-  await expect(
-    dialog.getByRole('button', { name: 'Revoking...' }),
-  ).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Revoking' })).toBeDisabled()
   release()
   await expect(dialog).toBeHidden()
   await expect(page.getByText('API key revoked', { exact: true })).toBeVisible()

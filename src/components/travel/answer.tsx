@@ -12,11 +12,11 @@ import { LeadRoom, Step } from './lead'
 import { Matches } from './matches'
 import { Notice } from './notice'
 import { useKeptPlaces } from './order'
+import { searching } from './progress'
 import { QuestionHead } from './question-head'
 import { SourcePanel, type OpenSource } from './source-panel'
 
 const steps: Partial<Record<AnswerView['stage'], string>> = {
-  searching: 'Searching the travel guide',
   checking: 'Found in the guide. Checking which of these fit your question.',
   writing: 'Writing the answer',
 }
@@ -24,11 +24,14 @@ const steps: Partial<Record<AnswerView['stage'], string>> = {
 /** An answer with places, whole or still arriving. */
 export function Answer({
   view,
+  slow = false,
   again,
   say,
   head,
 }: {
   view: AnswerView
+  /** The search takes longer than usual. */
+  slow?: boolean
   /** Asks the question again, when its answer was cut off. */
   again?: () => void
   /** Tells a screen reader that another month is shown; empty for the asked one. */
@@ -118,7 +121,11 @@ export function Answer({
       {stage === 'cut-off' && (
         <Notice
           alert
-          title="The connection broke before the answer was finished."
+          title={
+            view.failed
+              ? 'Something went wrong on our side before the answer was finished.'
+              : 'The connection broke before the answer was finished.'
+          }
           action={
             again && (
               <button type="button" className="ta-button" onClick={again}>
@@ -133,7 +140,11 @@ export function Answer({
           whole={stage === 'done' || answer.claims.length > 0}
           stay={!!view.candidates}
         >
-          {answer.lead.length === 0 && !ended && <Step>{steps[stage]}</Step>}
+          {answer.lead.length === 0 && !ended && (
+            <Step>
+              {stage === 'searching' ? searching(slow, true) : steps[stage]}
+            </Step>
+          )}
           {answer.lead.map(({ index, text, cite }): ReactNode => {
             const passage = cite && answer.passages[cite.passage_id]
             if (!cite || !passage) return <span key={index}>{text}</span>

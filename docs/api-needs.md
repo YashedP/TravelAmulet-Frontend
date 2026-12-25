@@ -86,7 +86,8 @@ stream of server-sent events, read with `fetch`.
   They stay as the closest places that search found, and reading the answer by its id gives the same.
 - `mode` may come before `done`: the model failed. Everything written goes, and the page
   becomes the search-only page.
-- `error` may replace any later event. With places, they stay, with a button to ask again.
+- `error` may replace any later event. With places, they stay, with a button to ask again, and the page
+  says that the fault is ours. It names the connection only when the stream or the request itself broke.
   Without, the page says what its `code` means, with the same button: `search_timeout` ("The
   search took too long."), `search_unavailable` or `internal_error`. The same codes can come as a
   `503`. The question was given back then, at most once a minute (`counted: false`), so trying again
@@ -168,11 +169,11 @@ The daily limits give the same page. It is not an error.
 
 ### Refusals
 
-| Status | `code`                                     | The page                                                |
-| ------ | ------------------------------------------ | ------------------------------------------------------- |
-| 422    | `validation_error`, with `fields.question` | The message under the question, ready to change         |
-| 429    | `rate_limited`, with `Retry-After`         | When to ask again, and a button that works from then on |
-| 503    | `search_unavailable`                       | Could not be loaded, try again                          |
+| Status | `code`                                     | The page                                         |
+| ------ | ------------------------------------------ | ------------------------------------------------ |
+| 422    | `validation_error`, with `fields.question` | The message under the question, ready to change  |
+| 429    | `rate_limited`, with `Retry-After`         | A button that counts down and works from then on |
+| 503    | `search_unavailable`                       | Could not be loaded, try again                   |
 
 ### Example stream
 
