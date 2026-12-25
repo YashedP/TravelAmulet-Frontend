@@ -112,10 +112,15 @@ const rowsOf = (list: HTMLElement | null) =>
   ].filter((row) => row.offsetHeight > 0) // a phone hides some
 
 const nameOf = ({ dataset }: HTMLElement) => dataset.place ?? dataset.trip ?? ''
+/** offsetTop ignores a move that is still playing. */
+const topsOf = (list: HTMLElement | null) =>
+  new Map(rowsOf(list).map((row) => [nameOf(row), row.offsetTop]))
 
 /**
  * Glides the rows to their new places when their order changes: once, all
  * together, in the time the month's frame takes. A new row appears at the end.
+ * The returned function reads where the rows stand: call it before changing the
+ * order, when the window may have changed since they were last drawn.
  */
 export function useGlide(
   list: RefObject<HTMLElement | null>,
@@ -125,8 +130,7 @@ export function useGlide(
   const last = useRef({ order, tops: new Map<string, number>() })
   useLayoutEffect(() => {
     const rows = rowsOf(list.current)
-    // offsetTop ignores a move that is still playing
-    const tops = new Map(rows.map((row) => [nameOf(row), row.offsetTop]))
+    const tops = topsOf(list.current)
     const before = last.current
     last.current = { order, tops }
     if (!on || before.order === order || before.tops.size === 0 || noMotion())
@@ -152,6 +156,9 @@ export function useGlide(
       delete table.dataset.moving
     })
   })
+  return () => {
+    last.current.tops = topsOf(list.current)
+  }
 }
 
 /**

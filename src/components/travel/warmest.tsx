@@ -44,7 +44,11 @@ export function Warmest({
   const [all, setAll] = useState(false)
   const list = useRef<HTMLOListElement>(null)
   const first = spread(places, start)
-  useGlide(list, String(month))
+  const measure = useGlide(list, String(month))
+  const choose = (next: number) => {
+    measure()
+    setMonth(next)
+  }
 
   return (
     <section className="ta-year" aria-labelledby="ta-year">
@@ -55,7 +59,7 @@ export function Warmest({
         <p>Usual daytime high, °F</p>
       </div>
       <MonthScope month={month} className="ta-heat">
-        <MonthHeader month={month} setMonth={setMonth} />
+        <MonthHeader month={month} setMonth={choose} />
         <ol ref={list} data-few={all ? undefined : 'true'}>
           {places.toSorted(byWarmth(month)).map((place) => (
             <li
@@ -66,7 +70,7 @@ export function Warmest({
               <Link prefetch={false} href={travelPaths.place(place.id)}>
                 {place.name}
               </Link>
-              <YearStrip climate={place.climate} setMonth={setMonth} bare />
+              <YearStrip climate={place.climate} setMonth={choose} bare />
             </li>
           ))}
         </ol>

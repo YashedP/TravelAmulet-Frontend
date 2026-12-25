@@ -109,11 +109,8 @@ export function SourcePanel({
   )
 }
 
-function Source({
-  source: { claim, cite, passage, keyboard },
-}: {
-  source: OpenSource
-}) {
+function Source({ source }: { source: OpenSource }) {
+  const { claim, cite, passage, keyboard } = source
   const body = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const panel = body.current?.closest<HTMLElement>('.ta-source')
@@ -126,10 +123,10 @@ function Source({
     panel.scrollTop = 0
     if (mark && over && over > -40)
       panel.scrollTop = mark.offsetTop - panel.clientHeight / 3
-    // another sentence pressed by keyboard while the panel is open
+    // pressed by keyboard while the panel is open, or still leaving
     if (keyboard && !panel.contains(document.activeElement))
       panel.querySelector<HTMLElement>('.ta-close')?.focus()
-  }, [keyboard])
+  }, [source, keyboard])
   return (
     <div className="ta-source-body" ref={body}>
       <Dialog.Title className="ta-h">{passage.article}</Dialog.Title>

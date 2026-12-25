@@ -55,9 +55,22 @@ test('closing a source gives the focus back at once, and the panel goes @phone',
   // pressed again while it leaves, it comes back
   await page.keyboard.press('Enter')
   await expect(panel).toHaveAttribute('data-state', 'open')
+  await expect(page.getByRole('button', { name: 'Close source' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
   await expect(claim).toBeFocused()
+})
+
+test('the trips below a removed one close up', async ({ page }) => {
+  await countMotion(page)
+  await mockTrips(page, apiTrips())
+  await page.goto('/app/trips')
+  await page
+    .getByRole('button', { name: /^Remove:/ })
+    .first()
+    .click()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expect.poll(() => played(page)).toContain('script')
 })
 
 test('with reduced motion nothing plays, and everything still happens @phone', async ({

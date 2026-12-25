@@ -204,16 +204,17 @@ export function TripsPage() {
   const [removed, setRemoved] = useState<ApiTripSummary[]>([])
   const [restored, setRestored] = useState<string>()
   const items = trips.data?.items
-  const remove = useRemoveTrip(userId, (id) => {
-    const trip = items?.find((item) => item.id === id)
-    if (trip) setRemoved((list) => [...list, trip])
-  })
   const kept = new Set(items?.map(({ id }) => id))
   const gone = removed.filter(({ id }) => !kept.has(id))
   const rows = gone.reduce(inPlace, items ?? [])
   // a removed trip needs less room, and the ones below it close up
   const list = useRef<HTMLUListElement>(null)
-  useGlide(list, gone.map(({ id }) => id).join())
+  const measure = useGlide(list, gone.map(({ id }) => id).join())
+  const remove = useRemoveTrip(userId, (id) => {
+    measure()
+    const trip = items?.find((item) => item.id === id)
+    if (trip) setRemoved((list) => [...list, trip])
+  })
   return (
     <>
       <div className="ta-trips-top">
@@ -261,6 +262,7 @@ export function TripsPage() {
                   trip={trip}
                   userId={userId}
                   onRestored={({ id }) => {
+                    measure()
                     setRemoved((list) => list.filter((item) => item.id !== id))
                     setRestored(id)
                   }}
