@@ -112,8 +112,13 @@ const clock = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 })
 
+/** In UTC, which the words around it have to say. */
+export function formatClock(value: string) {
+  return clock.format(new Date(value))
+}
+
 export function formatTime(value: string) {
-  return `${clock.format(new Date(value))} UTC`
+  return `${formatClock(value)} UTC`
 }
 
 const localClock = new Intl.DateTimeFormat('en', {

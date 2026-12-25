@@ -500,12 +500,69 @@
 .ta-recent th a {
   font-weight: var(--ta-w-strong);
 }
-.ta-recent td:last-child {
+.ta-recent td:nth-child(n + 3) {
+  width: 1px;
   white-space: nowrap;
-}
-.ta-recent td:last-child {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.ta-recent td:nth-child(4) {
+  font-weight: var(--ta-w-strong);
+}
+.ta-recent td {
+  padding-left: 0;
+}
+.ta-recent .ta-in-search {
+  display: none;
+}
+.ta-measured-note {
+  max-width: var(--ta-measure);
+  margin-top: var(--ta-s-8);
+}
+.ta-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ta-s-16);
+  max-width: var(--ta-most);
+}
+.ta-day span {
+  font-size: var(--ta-t-small);
+}
+/* the bot's edits of a day are one row */
+.ta-bots {
+  max-width: var(--ta-most);
+  margin-top: var(--ta-s-8);
+}
+.ta-bots summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ta-s-16);
+  min-height: 48px;
+  padding-inline: var(--ta-s-24);
+  border-radius: var(--ta-r-panel);
+  background: var(--ta-tint);
+  list-style: none;
+  cursor: pointer;
+}
+.ta-bots summary::-webkit-details-marker {
+  display: none;
+}
+.ta-bots summary::after {
+  content: '+';
+  font: var(--ta-w-head) var(--ta-t-place) / 1 var(--ta-head);
+}
+.ta-bots[open] summary::after {
+  content: '\2212';
+}
+.ta-bots table {
+  margin-top: var(--ta-s-8);
+}
+.ta-after-list {
+  max-width: var(--ta-measure);
+  margin-top: var(--ta-s-24);
 }
 
 /* the question, its phrases tied to the columns below */
@@ -1889,8 +1946,8 @@
   .ta-recent tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--ta-s-4) var(--ta-s-16);
-    padding: var(--ta-s-12) var(--ta-s-16);
+    gap: 0 var(--ta-s-16);
+    padding: var(--ta-s-8) var(--ta-s-16);
   }
   .ta-recent tr + tr {
     border-top: 1px solid var(--ta-rule);
@@ -1902,8 +1959,37 @@
     display: block;
     padding: 0;
   }
-  .ta-recent th {
+  /* the time beside the name, and the words below both */
+  .ta-recent td:nth-child(3) {
+    grid-area: 1 / 2;
+    width: auto;
+  }
+  .ta-recent td:nth-child(2) {
     grid-column: 1 / -1;
+  }
+  .ta-recent td:nth-child(4) {
+    width: auto;
+    text-align: left;
+  }
+  .ta-recent td:last-child {
+    grid-column: 2;
+    width: auto;
+  }
+  .ta-recent td:empty {
+    display: none;
+  }
+  .ta-recent .ta-in-search {
+    display: inline;
+  }
+  .ta-recent table {
+    width: auto;
+  }
+  .ta-recent table,
+  .ta-bots summary {
+    margin-inline: calc(-1 * var(--ta-s-8));
+  }
+  .ta-bots summary {
+    padding-inline: var(--ta-s-16);
   }
 }
 /* the table of years: beside the names there is room for three letters, and

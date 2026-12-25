@@ -2,8 +2,81 @@ import type { RecentChange } from './types'
 
 const diff = (id: number) => `https://en.wikivoyage.org/w/index.php?diff=${id}`
 
-/** Real edits read from the recent changes API on 2026-12-23, newest first. */
+/**
+ * Real edits: those with a delay from the live site on 2026-12-25, the others
+ * from Wikivoyage's recent changes on 2026-12-23.
+ */
 export const recentChanges: readonly RecentChange[] = [
+  {
+    article: 'Baku',
+    section: null,
+    note: 'Rescuing 0 sources and tagging 1 as dead. #IABot (v2.0.9.8)',
+    bytes: 58,
+    at: '2026-12-25T05:34:49Z',
+    delay: 11,
+    bot: true,
+    url: diff(5471584),
+  },
+  {
+    article: 'Badajoz',
+    section: null,
+    note: 'Rescuing 0 sources and tagging 1 as dead. #IABot (v2.0.9.8)',
+    bytes: 58,
+    at: '2026-12-25T05:19:00Z',
+    delay: 9,
+    bot: true,
+    url: diff(5471582),
+  },
+  {
+    article: 'Tumbarumba',
+    section: 'Understand',
+    note: null,
+    bytes: 305,
+    at: '2026-12-25T05:06:56Z',
+    delay: 2,
+    bot: false,
+    url: diff(5471578),
+  },
+  {
+    article: 'India',
+    section: null,
+    note: null,
+    bytes: 160,
+    at: '2026-12-25T05:03:14Z',
+    delay: 7,
+    bot: false,
+    url: diff(5471576),
+  },
+  {
+    article: 'Arnhem',
+    section: 'Indoor shopping centres',
+    note: 'Repair dead link',
+    bytes: -65,
+    at: '2026-12-25T05:03:03Z',
+    delay: 6,
+    bot: false,
+    url: diff(5471575),
+  },
+  {
+    article: 'Austin/Northwest',
+    section: null,
+    note: 'Rescuing 0 sources and tagging 1 as dead. #IABot (v2.0.9.8)',
+    bytes: 58,
+    at: '2026-12-25T04:49:19Z',
+    delay: 6,
+    bot: true,
+    url: diff(5471573),
+  },
+  {
+    article: 'Rockford',
+    section: 'See',
+    note: 'Added listing for Beattie Park',
+    bytes: 275,
+    at: '2026-12-25T04:28:42Z',
+    delay: 3,
+    bot: false,
+    url: diff(5471566),
+  },
   {
     article: 'Bacolor',
     section: 'Eat',
