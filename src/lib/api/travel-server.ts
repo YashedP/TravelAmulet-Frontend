@@ -3,6 +3,7 @@ import 'server-only'
 import { cache } from 'react'
 
 import { apiPaths } from '@/config/paths'
+import { newestOf } from '@/lib/travel/changes'
 import { exampleOf } from '@/lib/travel/example'
 
 import { contentGet } from './content'
@@ -49,10 +50,41 @@ export async function getAnswer(id: string) {
   }
 }
 
+const changesPath = `${apiPaths.changes}?limit=${changesPageSize}`
+
 export function getChanges() {
-  return contentGet<ApiChangeList>(
-    `${apiPaths.changes}?limit=${changesPageSize}`,
-  )
+  return contentGet<ApiChangeList>(changesPath)
+}
+
+/** After this the kept reply is good enough. */
+const latestTimeoutMs = 2000
+
+/**
+ * The changes as they are now, for the page that tells how fast the newest one
+ * was: a kept reply can be hours old when nobody visits. That one is still
+ * better than an error.
+ */
+export function getLatestChanges() {
+  return contentGet<ApiChangeList>(changesPath, {
+    fresh: true,
+    timeoutMs: latestTimeoutMs,
+  }).catch(getChanges)
+}
+
+/** One line of How it works, which does not wait long for it. */
+const newestTimeoutMs = 1000
+
+/** The newest edit in search, or nothing when there is no answer or no news. */
+export async function getNewestChange() {
+  try {
+    const { items } = await contentGet<ApiChangeList>(
+      `${apiPaths.changes}?limit=1`,
+      { fresh: true, timeoutMs: newestTimeoutMs },
+    )
+    return newestOf(items)
+  } catch {
+    return undefined
+  }
 }
 
 export async function getFeaturedPlaces() {

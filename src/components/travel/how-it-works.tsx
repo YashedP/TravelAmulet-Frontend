@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
+import type { ApiChange } from '@/lib/api/travel-types'
+import { formatDelay, searchDelay } from '@/lib/travel/changes'
+import { formatTime } from '@/lib/travel/format'
 import { travelPaths } from '@/lib/travel/routes'
 
 const doc = (name: string) =>
@@ -81,32 +84,75 @@ const measured: { what: string; result: string; mind: string }[] = [
   },
 ]
 
-/** For the curious: what is live, what each step does, and how well it does it. */
-export function HowItWorks() {
+/** The three that say most, from the table below, each with what limits it. */
+const proof: { number: string; says: string; report: ReactNode }[] = [
+  {
+    number: '80%',
+    says: 'found a good place in the first ten, on 41 unseen questions. Likely between 68% and 93%. AI models made the questions and judged the places.',
+    report: <a href={doc('search-quality')}>Search quality</a>,
+  },
+  {
+    number: '7 seconds',
+    says: 'half of all edits are searchable by then, 95% by 16 s. 61 edits measured, in four quiet hours.',
+    report: <a href={doc('live-updates')}>Live updates and failure tests</a>,
+  },
+  {
+    number: '3 minutes',
+    says: 'a release broken on purpose was taken back within this time, by itself. Until then 3 of 65 visits failed.',
+    report: <a href={doc('releases')}>Releases that undo themselves</a>,
+  },
+]
+
+/** The pipeline at work, just now. */
+function NewestEdit({ change }: { change: ApiChange }) {
+  const delay = searchDelay(change)
+  return (
+    <p className="ta-live">
+      <Link href={travelPaths.changes}>Newest edit in search</Link>:{' '}
+      {change.article}, {formatTime(change.edited_at)}
+      {delay !== null && (
+        <>
+          , <b>{formatDelay(delay)}</b> after the edit
+        </>
+      )}
+      .
+    </p>
+  )
+}
+
+/**
+ * For the curious: first the evidence, then what each step does, and where it
+ * stops.
+ */
+export function HowItWorks({
+  newest,
+}: {
+  /** The page is whole without it. */
+  newest?: ApiChange
+}) {
   return (
     <div className="ta-read">
       <h1 className="ta-question">How it works</h1>
       <p className="ta-lead">
-        TravelAmulet searches a travel guide that anybody can edit, and shows
-        you the passages it found. You can check every one of them.
+        Search over 32,819 places in a travel guide that anybody can edit. Every
+        result shows the guide’s own words.
       </p>
-
-      <section className="ta-now" aria-label="What is live">
-        <div>
-          <h2 className="ta-h">Live today</h2>
-          <p>
-            Search over all of English Wikivoyage, with sources, usual weather
-            and US travel advisories. New edits arrive as they are made.
-          </p>
-        </div>
-        <div>
-          <h2 className="ta-h">Not yet</h2>
-          <p>
-            Written answers. They are built and tested, and wait for a language
-            model to be connected. Sign-in and saved trips are closed too.
-          </p>
-        </div>
-      </section>
+      {newest && <NewestEdit change={newest} />}
+      <p className="ta-code">
+        Code: <a href={siteConfig.links.api}>API and search</a>,{' '}
+        <a href={siteConfig.links.repository}>website</a>. Go, Python,
+        PostgreSQL, Kafka and Next.js, on Kubernetes at home.
+      </p>
+      <ul className="ta-proof" aria-label="Measured">
+        {proof.map(({ number, says, report }) => (
+          <li key={number}>
+            <p>
+              <b>{number}</b> {says}
+            </p>
+            <p>{report}</p>
+          </li>
+        ))}
+      </ul>
 
       <section className="ta-part">
         <h2 className="ta-h">What happens to a question</h2>
@@ -138,6 +184,23 @@ export function HowItWorks() {
           If the model is slow, down or over its daily budget, you get today’s
           page: the places with their passages.
         </p>
+      </section>
+
+      <section className="ta-now" aria-label="What is live">
+        <div>
+          <h2 className="ta-h">Live today</h2>
+          <p>
+            Search over all of English Wikivoyage, with sources, usual weather
+            and US travel advisories. New edits arrive as they are made.
+          </p>
+        </div>
+        <div>
+          <h2 className="ta-h">Not yet</h2>
+          <p>
+            Written answers. They are built and tested, and wait for a language
+            model to be connected. Sign-in and saved trips are closed too.
+          </p>
+        </div>
       </section>
 
       <section className="ta-says">
@@ -215,7 +278,7 @@ export function HowItWorks() {
           <div>
             <dt>Wikivoyage</dt>
             <dd>
-              The text of 32,820 places, counted on December 24, 2026. The site
+              The text of 32,819 places, counted on December 24, 2026. The site
               follows the live feed of edits, and a changed article is usually
               searchable within seconds.{' '}
               <Link href={travelPaths.changes}>See what changed</Link>
@@ -267,9 +330,12 @@ export function HowItWorks() {
           </tbody>
         </table>
         <p className="ta-after">
-          Everything runs on a few machines at home, with one database and one
-          message broker. Parts were killed on purpose and no edit was lost, but
-          nothing takes over if a whole machine fails.
+          Everything runs on a virtual machine and a laptop at home, with one
+          database and one message broker. Parts were killed on purpose and no
+          edit was lost. If the laptop fails, the site is back in about a minute
+          and a half, by our estimate, with slower answers, and new edits wait
+          until the laptop returns. If the other machine fails, nothing takes
+          over.
         </p>
       </section>
 
@@ -304,6 +370,9 @@ export function HowItWorks() {
                 </li>
                 <li>
                   <a href={doc('load-test')}>Load test</a>
+                </li>
+                <li>
+                  <a href={doc('failure-drills')}>Failure drills</a>
                 </li>
                 <li>
                   <a href={doc('releases')}>Releases that undo themselves</a>

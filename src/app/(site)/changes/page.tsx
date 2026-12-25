@@ -2,7 +2,7 @@ import { connection } from 'next/server'
 
 import { ChangesPage } from '@/components/travel/changes'
 import { frontendPaths } from '@/config/paths'
-import { getChanges } from '@/lib/api/travel-server'
+import { getLatestChanges } from '@/lib/api/travel-server'
 import { buildPageMetadata } from '@/lib/metadata'
 
 export const metadata = buildPageMetadata({
@@ -14,5 +14,5 @@ export const metadata = buildPageMetadata({
 
 export default async function RecentChangesPage() {
   await connection()
-  return <ChangesPage first={await getChanges()} />
+  return <ChangesPage first={await getLatestChanges()} />
 }

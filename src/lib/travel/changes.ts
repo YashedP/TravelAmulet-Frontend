@@ -54,3 +54,13 @@ export function firstChanges(items: readonly ApiChange[], people: number) {
   const end = items.findIndex((change) => !isBot(change) && left-- === 0)
   return end === -1 ? items : items.slice(0, end)
 }
+
+const newsFor = 6 * 60 * 60 * 1000
+
+/** The newest change, when it is a few hours old at most. An older one proves little. */
+export function newestOf(items: readonly ApiChange[], now = Date.now()) {
+  const newest = items[0]
+  return newest && now - Date.parse(newest.edited_at) < newsFor
+    ? newest
+    : undefined
+}

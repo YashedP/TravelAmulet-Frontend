@@ -42,7 +42,7 @@ This repo owns frontend routing, UI, client state, browser-side API integration,
 
 - `docs/speed.md` holds the speed budget and how to measure it.
 - `docs/api-needs.md` says how the website uses the API, with types in `src/lib/api/travel-types.ts`, browser calls in `src/lib/api/travel.ts` and server calls in `src/lib/api/travel-server.ts`. Components take the API's own shapes.
-- Public pages (home, a place, changes) are read by the website's server. A place page has no `loading.tsx`, so an unknown place is a real 404.
+- Public pages (home, a place, changes, one line of How it works) are read by the website's server. A place page has no `loading.tsx`, so an unknown place is a real 404.
 - **A question is never asked twice on its own.** It costs part of the visitor's allowance, and repeats make a slow service slower: no retry, no refetch. A search that took too long is given back by the API, so its page offers a button. The finished answer's id joins the address, and a reload reads it. A link to an answer that is no longer kept shows its question in the box and asks nothing before Ask is pressed.
 - Show the climate's source with its link wherever its numbers stand (`ClimateSource`), and the advisory with its date.
 - `src/fixtures/travel/` holds sample data for tests only; nothing in `src/app` or `src/components` imports it. Passages, climate, advisories and edits are real; rankings and written answers are samples. Every claim must quote its passage word for word (`fixtures.test.ts`). Never write a claim its passage does not support.

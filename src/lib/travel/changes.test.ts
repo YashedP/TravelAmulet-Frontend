@@ -8,6 +8,7 @@ import {
   formatDelay,
   isBot,
   isFast,
+  newestOf,
   searchDelay,
 } from './changes'
 
@@ -75,4 +76,13 @@ test('the first rows count people, with the bot edits between them', () => {
   expect(firstChanges(items, 2)).toHaveLength(5)
   expect(firstChanges(items, 3)).toHaveLength(7)
   expect(firstChanges([], 3)).toEqual([])
+})
+
+test('the newest edit is news for a few hours', () => {
+  const at = Date.parse('2026-12-25T05:00:00Z')
+  const hour = 60 * 60 * 1000
+  const items = [edit({ id: 'new' }), edit({ id: 'old' })]
+  expect(newestOf(items, at + hour)?.id).toBe('new')
+  expect(newestOf(items, at + 7 * hour)).toBeUndefined()
+  expect(newestOf([], at)).toBeUndefined()
 })
