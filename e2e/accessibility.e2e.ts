@@ -105,7 +105,7 @@ test('asking moves the focus to the question, and one status tells the rest', as
   // reading on starts below the question
   await page.keyboard.press('Tab')
   await expect(
-    page.getByRole('link', { name: 'Ask another question' }),
+    page.getByRole('button', { name: 'Change question' }),
   ).toBeFocused()
 
   await page.reload()

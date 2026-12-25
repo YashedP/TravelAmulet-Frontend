@@ -1,16 +1,16 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import type { AnswerView } from '@/lib/api/travel'
 import { formatLocalTime, monthLabel } from '@/lib/travel/format'
-import { travelPaths } from '@/lib/travel/routes'
 
 import { AnswerTable } from './answer-table'
+import { AskSomethingElse } from './ask'
 import { CiteLink } from './cite-link'
 import { Matches } from './matches'
 import { Notice } from './notice'
+import { QuestionHead } from './question-head'
 import { SaveTrip } from './save-trip'
 import { SourcePanel, type OpenSource } from './source-panel'
 
@@ -94,9 +94,11 @@ export function Answer({
 
   return (
     <>
-      <h1
-        className="ta-question"
-        data-widest={
+      <QuestionHead
+        question={answer.question}
+        failed={stage === 'cut-off'}
+        again={again}
+        widest={
           written && askedName && answer.phrases.length > 0
             ? answer.phrases
                 .map(({ text }) => text.replace(askedName, 'September'))
@@ -104,29 +106,27 @@ export function Answer({
             : undefined
         }
       >
-        <span>
-          {written && answer.phrases.length > 0
-            ? answer.phrases.map(({ text, need_id: id }, index) =>
-                id ? (
-                  <a
-                    key={index}
-                    href={`#need-${id}`}
-                    className="ta-phrase"
-                    aria-current={need === id ? 'true' : undefined}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setNeed(need === id ? null : id)
-                    }}
-                  >
-                    {now(text)}
-                  </a>
-                ) : (
-                  <span key={index}>{text}</span>
-                ),
-              )
-            : answer.question}
-        </span>
-      </h1>
+        {written && answer.phrases.length > 0
+          ? answer.phrases.map(({ text, need_id: id }, index) =>
+              id ? (
+                <a
+                  key={index}
+                  href={`#need-${id}`}
+                  className="ta-phrase"
+                  aria-current={need === id ? 'true' : undefined}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    setNeed(need === id ? null : id)
+                  }}
+                >
+                  {now(text)}
+                </a>
+              ) : (
+                <span key={index}>{text}</span>
+              ),
+            )
+          : answer.question}
+      </QuestionHead>
       {stage === 'cut-off' ? (
         <Notice
           alert
@@ -170,10 +170,9 @@ export function Answer({
           })}
         </p>
       )}
-      {stage !== 'writing' && (
+      {stage !== 'writing' && ((written && !saved) || answer.cached) && (
         <div className="ta-actions">
           {written && !saved && <SaveTrip answerId={answer.id} />}
-          <Link href={travelPaths.home}>Ask another question</Link>
           {answer.cached && (
             <span>
               Answered at {formatLocalTime(answer.created_at)}, for the same
@@ -209,6 +208,7 @@ export function Answer({
           </span>
         </p>
       )}
+      {stage !== 'writing' && <AskSomethingElse />}
       <SourcePanel
         source={written ? source : null}
         onClose={() => setSource(null)}

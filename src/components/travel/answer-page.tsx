@@ -26,6 +26,7 @@ import {
   Unanswered,
 } from './answer-states'
 import { progress } from './progress'
+import { QuestionScope } from './question-head'
 import { noteAsked, takeAsked } from './use-ask'
 
 /**
@@ -35,7 +36,7 @@ import { noteAsked, takeAsked } from './use-ask'
  */
 export function AnswerPage() {
   const [note, say] = useState('')
-  const { status, page } = useAnswer(say)
+  const { of, status, page } = useAnswer(say)
   return (
     <>
       {/* one element for as long as the page lives: a screen reader reads a
@@ -43,7 +44,7 @@ export function AnswerPage() {
       <p className="sr-only" role="status">
         {note || status}
       </p>
-      {page}
+      <QuestionScope of={of}>{page}</QuestionScope>
     </>
   )
 }
@@ -69,14 +70,22 @@ function useFocusOnQuestion(question: string | undefined, settled: boolean) {
   })
 }
 
-function useAnswer(say: (note: string) => void): {
+function useAnswer(say: (note: string) => void) {
+  const params = useSearchParams()
+  const question = paramText(params.get('q'))
+  const id = paramText(params.get('id'))
+  return { of: question ?? id ?? '', ...useAnswerOf(question, id, say) }
+}
+
+function useAnswerOf(
+  question: string | undefined,
+  id: string | undefined,
+  say: (note: string) => void,
+): {
   /** What a screen reader is told. A problem has an alert of its own. */
   status: string
   page: ReactNode
 } {
-  const params = useSearchParams()
-  const question = paramText(params.get('q'))
-  const id = paramText(params.get('id'))
   const kept = useQuery({ ...keptAnswerOptions(id ?? ''), enabled: !!id })
   const gone = isApiProblemError(kept.error) && kept.error.status === 404
   const asking = Boolean(question) && (!id || gone)

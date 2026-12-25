@@ -8,6 +8,13 @@ export const whyNothing = ({ not_checked: why }: ApiAnswer) =>
   why ??
   'No passage in the travel guide comes close enough to answer it, so I won’t guess.'
 
+/**
+ * What stands before the reason. When the question itself needs another word,
+ * the reason says so alone: the guide has not been found wanting.
+ */
+export const noVerdict = ({ decline_reason: reason }: ApiAnswer) =>
+  reason === 'unknown_place' || reason === 'too_vague' ? '' : noInformation
+
 const plural = (count: number) => (count === 1 ? '1 place' : `${count} places`)
 
 /** What a screen reader is told, once for each step and not for each claim. */
@@ -20,7 +27,7 @@ export function progress(view: AnswerView | undefined) {
   if (stage === 'done' && answer.outcome === 'no_information')
     return answer.places.length
       ? `${noInformation} Search found ${found}.`
-      : `${noInformation} ${whyNothing(answer)}`
+      : `${noVerdict(answer)} ${whyNothing(answer)}`.trim()
   if (stage === 'done')
     return answer.mode === 'written'
       ? `The answer is ready, with ${found}.`

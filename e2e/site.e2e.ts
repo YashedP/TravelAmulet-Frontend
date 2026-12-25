@@ -17,6 +17,7 @@ import {
   expectNoDocumentOverflow,
   isPhone,
 } from './helpers'
+import { longQuestion } from './travel-api'
 
 const question = getAnswer('climbing')!.question
 /** Asks a question; e2e/travel-api.ts decides what comes back. */
@@ -457,6 +458,16 @@ test('refusals each say what happened and what to do @phone', async ({
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
   await expectNoDocumentOverflow(page)
 
+  // the question itself needs another word, so only that is said
+  await page.goto(ask('somewhere nice'))
+  for (const words of [shown, status])
+    await expect(words).toHaveText(
+      'That fits almost anywhere. Add a month, an activity or a region.',
+    )
+  await page.goto(ask('Surfing in Portgual'))
+  await page.getByRole('link', { name: '“Surfing in Portugal”' }).click()
+  await expect(page).toHaveURL(/\/answer\?.*q=Surfing\+in\+Portugal/)
+
   await page.goto(ask('refused'))
   const box = page.getByLabel('Where do you want to go?')
   await expect(box).toHaveValue('refused')
@@ -474,6 +485,130 @@ test('refusals each say what happened and what to do @phone', async ({
   await expect(again).toBeEnabled({ timeout: 3000 })
   await again.click()
   await expect(page.getByText('Not checked:')).toBeVisible()
+})
+
+test('a question is changed in its place, and nothing is sent before Ask @phone', async ({
+  page,
+}) => {
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  await page.goto(ask('model away'))
+  const places = page.locator('.ta-matches > li')
+  await expect(places).toHaveCount(5)
+  const change = page.getByRole('button', { name: 'Change question' })
+  const box = page.getByLabel('Your question')
+  await change.click()
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue('model away')
+  await expect(places).toHaveCount(5)
+  // both ways out give the focus back
+  await page.keyboard.press('Escape')
+  await expect(change).toBeFocused()
+  await change.press('Enter')
+  await page.keyboard.type(', and more')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(change).toBeFocused()
+  await expect(h1(page)).toHaveText('model away')
+  // the same words keep the answer they have
+  await change.click()
+  await expect(box).toHaveValue('model away')
+  await page.keyboard.press('Enter')
+  await expect(change).toBeFocused()
+  expect(asked).toBe(1)
+  // the cursor stands behind the last word
+  await change.click()
+  await box.press('Backspace')
+  await page.keyboard.type('y again')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/q=model\+away\+again/)
+  await expect(h1(page)).toBeFocused()
+  await expect.poll(() => asked).toBe(2)
+  await expect(box).toHaveCount(0)
+  // going back shows the first answer, closed
+  await page.goBack()
+  await expect(h1(page)).toHaveText('model away')
+  await expect(box).toHaveCount(0)
+  expect(asked).toBe(2)
+})
+
+test('words changed while the answer arrives are kept', async ({ page }) => {
+  await page.route(`${apiOrigin}/v1/answers`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    await route.continue()
+  })
+  await page.goto(ask('model away'))
+  await page.getByRole('button', { name: 'Change question' }).click()
+  await page.keyboard.type(' in May')
+  await expect(page.locator('.ta-matches > li')).toHaveCount(5)
+  await expect(page.getByLabel('Your question')).toHaveValue(
+    'model away in May',
+  )
+  await expect(page.getByLabel('Your question')).toBeFocused()
+})
+
+test('a page without an answer holds the question in an open box', async ({
+  page,
+  allowResponseStatuses,
+}) => {
+  allowResponseStatuses(404, 429, 503)
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST') asked++
+  })
+  const box = page.getByLabel('Your question')
+  for (const text of [
+    'nothing found',
+    'slow twice',
+    'far too many',
+    'fails after places',
+  ]) {
+    await page.goto(ask(text))
+    await expect(box, text).toHaveValue(text)
+    await expect(box).not.toBeFocused()
+    await expect(h1(page)).toHaveText(text)
+  }
+  // the same words are asked again when Ask is pressed
+  await page.goto(ask('slow twice'))
+  await expect(page.getByText('The search took too long.')).toBeVisible()
+  asked = 0
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect.poll(() => asked).toBe(1)
+})
+
+test('an empty box says what it needs @phone', async ({ page }) => {
+  await page.goto('/')
+  const box = page.getByLabel('Where do you want to go?')
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(box).toBeFocused()
+  await expect(box).toHaveAccessibleDescription('Write a question first.')
+  await page.keyboard.type('m')
+  await expect(page.getByText('Write a question first.')).toHaveCount(0)
+  // the box stands again after the last place
+  await page.goto(ask('model away'))
+  await expect(
+    page.getByRole('heading', { name: 'Ask something else' }),
+  ).toBeVisible()
+  await box.fill('daily limit')
+  await page.keyboard.press('Enter')
+  await expect(h1(page)).toHaveText('daily limit')
+})
+
+test('a long question is folded, and the first place is on the first screen @phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(ask(longQuestion))
+  const first = page.locator('.ta-matches h2').first()
+  await expect(first).toBeInViewport()
+  const folded = (await bounds(h1(page))).height
+  const more = page.getByRole('button', { name: 'Show the whole question' })
+  await more.click()
+  expect((await bounds(h1(page))).height).toBeGreaterThan(folded * 2)
+  await page.getByRole('button', { name: 'Show less' }).click()
+  expect((await bounds(h1(page))).height).toBe(folded)
+  await expectNoDocumentOverflow(page)
 })
 
 test('the source opens and closes from the keyboard @phone', async ({

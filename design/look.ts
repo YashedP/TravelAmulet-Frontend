@@ -2,7 +2,8 @@
  * Looks at every page and state on the sample data at three widths, so a change
  * of scale can be shown to change nothing else.
  *
- *   bun design/look.ts <folder> [part of a name]     pictures and look.json
+ *   bun design/look.ts <folder> [name,name]          pictures and look.json,
+ *                                                  all or the ones whose name holds one of these
  *   bun design/look.ts compare <before> <after>      what differs, and counts
  *
  * Needs the built site and the API of the browser tests (Chromium only):
@@ -20,6 +21,7 @@ import {
   fulfillAPIRequest,
   guestSession,
 } from '../e2e/authenticated-app.fixture'
+import { longQuestion } from '../e2e/travel-api'
 
 const origin = 'http://127.0.0.1:3100'
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
@@ -47,7 +49,15 @@ const shots: Shot[] = [
   { name: 'search-climate', path: ask('model away') },
   { name: 'search-daily-limit', path: ask('daily limit') },
   { name: 'search-visitor-limit', path: ask('visitor limit') },
+  { name: 'search-long', path: ask(longQuestion) },
+  {
+    name: 'search-change',
+    path: ask('model away'),
+    act: press(/^Change question$/),
+  },
   { name: 'nothing', path: ask('nothing found') },
+  { name: 'misspelled', path: ask('Surfing in Portgual') },
+  { name: 'too-vague', path: ask('somewhere nice') },
   { name: 'budget', path: ask('budget by search') },
   { name: 'written', path: '/answer?id=ans_climbing' },
   {
@@ -61,6 +71,7 @@ const shots: Shot[] = [
   { name: 'cut-off-early', path: ask('breaks early') },
   { name: 'too-slow', path: ask('slow twice') },
   { name: 'search-away', path: ask('search away') },
+  { name: 'rate-limited', path: ask('far too many') },
   { name: 'expired', path: '/answer?id=ans_old' },
   { name: 'place', path: '/place/tenerife' },
   {
@@ -218,7 +229,8 @@ const [first = '', second = '', third = ''] = process.argv.slice(2)
 if (first === 'compare') await compare(second, third)
 else await look(first, second)
 
-async function look(folder: string, part: string) {
+async function look(folder: string, some: string) {
+  const parts = some.split(',')
   mkdirSync(folder, { recursive: true })
   const found: Record<string, Look> = {}
   // this one page of the docs fails
@@ -227,7 +239,9 @@ async function look(folder: string, part: string) {
   })
   const browser = await chromium.launch()
   for (const [width, height] of widths)
-    for (const shot of shots.filter(({ name }) => name.includes(part))) {
+    for (const shot of shots.filter(({ name }) =>
+      parts.some((part) => name.includes(part)),
+    )) {
       const phone = width < 500
       // no reducedMotion here: with it Chromium draws a full-page picture with
       // the narrow window's sizes in it

@@ -39,7 +39,7 @@
   --ta-head: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --ta-face: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
 
-  /* Eight sizes at any width, in rem so that a larger default font in the
+  /* Few sizes at any width, in rem so that a larger default font in the
      browser enlarges them. Choose by role, not by size. */
   --ta-t-tiny: 0.8125rem; /* 13: month names, chart labels */
   --ta-t-small: 0.9375rem; /* 15: notes, credits, tags */
@@ -51,6 +51,7 @@
   --ta-t-place: 1.375rem; /* 22: a place, a section */
   --ta-t-title: 2.5rem; /* 40, and 28 */
   --ta-t-home: 3rem; /* 48, and 36 */
+  --ta-t-long: 1.75rem; /* 28, and 20: a question of more than 90 letters */
 
   --ta-l-display: 1.1;
   --ta-l-head: 1.25;
@@ -96,5 +97,6 @@
     --ta-t-lead: 1.125rem;
     --ta-t-title: 1.75rem;
     --ta-t-home: 2.25rem;
+    --ta-t-long: 1.25rem;
   }
 }

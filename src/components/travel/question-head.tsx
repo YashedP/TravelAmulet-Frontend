@@ -1,0 +1,187 @@
+'use client'
+
+import {
+  createContext,
+  use,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+
+import { AskBox } from './ask'
+
+/** From here on a question is set smaller, and folded after three lines. */
+const longFrom = 90
+
+const DraftContext = createContext<{
+  /** The words in the open box; null while it is closed. */
+  draft: string | null
+  setDraft: (draft: string | null) => void
+}>({ draft: null, setDraft: () => {} })
+
+/**
+ * Keeps the changed words while the page below replaces its parts, as when the
+ * answer arrives. Another question starts without them.
+ */
+export function QuestionScope({
+  of,
+  children,
+}: {
+  /** What the address asks. */
+  of: string
+  children: ReactNode
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [last, setLast] = useState(of)
+  if (last !== of) {
+    setLast(of)
+    setDraft(null)
+  }
+  return <DraftContext value={{ draft, setDraft }}>{children}</DraftContext>
+}
+
+/**
+ * The question at the top of its answer, and the box that opens in its place
+ * with the same words. Nothing is sent, and nothing below changes, before Ask.
+ */
+export function QuestionHead({
+  question,
+  children = question,
+  widest,
+  failed = false,
+  again,
+}: {
+  question: string
+  /** The question in pieces, when some of them are links. */
+  children?: ReactNode
+  /** The same question with the longest month name in it. */
+  widest?: string
+  /** There is no answer to read, so the box is open and stays open. */
+  failed?: boolean
+  /** Asks the same words again; without it they keep the answer they have. */
+  again?: () => void
+}) {
+  const { draft, setDraft } = use(DraftContext)
+  const opener = useRef<HTMLButtonElement>(null)
+  const closed = useRef(false)
+  const open = failed || draft !== null
+  const close = () => {
+    closed.current = true
+    setDraft(null)
+  }
+  useEffect(() => {
+    // the box took its focus with it
+    if (!open && closed.current) opener.current?.focus()
+    closed.current = false
+  }, [open])
+
+  if (open)
+    return (
+      <div className="ta-change">
+        <h1 className="sr-only">{question}</h1>
+        <OpenBox grab={!failed}>
+          <AskBox
+            label="Your question"
+            value={draft ?? question}
+            onChange={setDraft}
+            same={question}
+            onSame={failed ? again : close}
+            onCancel={failed ? undefined : close}
+          />
+        </OpenBox>
+      </div>
+    )
+  return (
+    <Heading
+      question={question}
+      widest={widest}
+      action={
+        <button
+          type="button"
+          className="ta-back"
+          ref={opener}
+          onClick={() => setDraft(question)}
+        >
+          Change question
+        </button>
+      }
+    >
+      {children}
+    </Heading>
+  )
+}
+
+/** Puts the cursor behind the last word of a box that was just opened. */
+function OpenBox({ grab, children }: { grab: boolean; children: ReactNode }) {
+  const holder = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const field = holder.current?.querySelector('textarea')
+    if (!grab || !field) return
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+  }, [grab])
+  return <div ref={holder}>{children}</div>
+}
+
+function Heading({
+  question,
+  widest,
+  action,
+  children,
+}: {
+  question: string
+  widest?: string
+  action: ReactNode
+  children: ReactNode
+}) {
+  const id = useId()
+  const words = useRef<HTMLSpanElement>(null)
+  const [whole, setWhole] = useState(false)
+  const [cut, setCut] = useState(false)
+  const long = question.length > longFrom
+  const folded = long && !whole
+  useLayoutEffect(() => {
+    const text = words.current
+    if (!text || !folded) return
+    const look = () => setCut(text.scrollHeight > text.clientHeight + 1)
+    look()
+    const watch = new ResizeObserver(look)
+    watch.observe(text)
+    return () => watch.disconnect()
+  }, [folded])
+  return (
+    <>
+      <h1
+        id={id}
+        className="ta-question"
+        data-long={long || undefined}
+        data-folded={folded || undefined}
+        data-widest={widest}
+        onFocus={(event) => {
+          // a phrase on a folded line can be reached with Tab
+          if (event.target !== event.currentTarget && folded && cut)
+            setWhole(event.target.matches(':focus-visible'))
+        }}
+      >
+        <span ref={words}>{children}</span>
+      </h1>
+      <p className="ta-question-foot">
+        {action}
+        {long && (cut || whole) && (
+          <button
+            type="button"
+            className="ta-back"
+            aria-expanded={whole}
+            aria-controls={id}
+            onClick={() => setWhole(!whole)}
+          >
+            {whole ? 'Show less' : 'Show the whole question'}
+          </button>
+        )}
+      </p>
+    </>
+  )
+}
