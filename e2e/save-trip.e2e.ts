@@ -216,6 +216,7 @@ test('an address alone never writes to an account', async ({ page }) => {
   await save.focus()
   expect(saves(calls)).toBe(0)
   await page.getByRole('button', { name: 'Copy link' }).click()
+  await expect(page.getByText(/^It works until/)).toBeVisible()
   await save.focus()
   const before = await save.boundingBox()
   await page.keyboard.press('Enter')

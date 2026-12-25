@@ -463,7 +463,9 @@ describe('browser session boundaries', () => {
       </SessionBoundary>,
     )
 
-    expect(await screen.findByText('Session check failed')).toBeTruthy()
+    expect(
+      await screen.findByText('Your account could not be loaded'),
+    ).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('Protected content')).toBeTruthy()

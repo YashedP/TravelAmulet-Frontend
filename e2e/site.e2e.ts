@@ -1079,7 +1079,10 @@ test('a trip is saved, opened, named, removed and put back @phone', async ({
     page.getByText('This is the answer as it was that day.'),
   ).toBeVisible()
   await expect(page.getByText('Bled fits best.')).toBeVisible()
-  await page.getByRole('link', { name: 'Saved trips' }).last().click()
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Saved trips' })
+    .click()
 
   await trips
     .first()
@@ -1098,8 +1101,13 @@ test('a trip is saved, opened, named, removed and put back @phone', async ({
     .first()
     .getByRole('button', { name: /^Remove/ })
     .click()
-  await expect(trips).toHaveCount(2)
+  await expect(
+    trips.first().getByText('Lakes with my sister was removed.'),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(
+    trips.first().getByRole('link', { name: 'Lakes with my sister' }),
+  ).toBeVisible()
   await expect(trips).toHaveCount(3)
   expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(2)
   await expectNoDocumentOverflow(page)
@@ -1142,6 +1150,7 @@ test('trips that cannot be saved, read or changed say why', async ({
   await page.getByLabel('Name of this trip').fill('Name')
   await page.keyboard.press('Enter')
   await expect(page.getByText('The name was not saved.')).toBeVisible()
+  await expect(page.getByLabel('Name of this trip')).toBeFocused()
   await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /^Remove/ })
@@ -1154,7 +1163,9 @@ test('trips that cannot be saved, read or changed say why', async ({
   await expect(h1(page)).toHaveText('This trip is not saved')
   await refuse('/v1/trips?*', 'GET', 500, 'internal_error')
   await page.goto('/app/trips')
-  await expect(page.getByText('Your trips could not be loaded.')).toBeVisible()
+  await expect(
+    page.getByText('Your saved trips could not be loaded.'),
+  ).toBeVisible()
 })
 
 test('no trips yet says how to get one', async ({ page }) => {
@@ -1171,7 +1182,11 @@ test('signed out, saving leads to sign-in and trips stay closed', async ({
   await page.getByRole('link', { name: 'Sign in to save' }).click()
   await expect(page).toHaveURL(/\/auth\?save=ans_lakes$/)
   await page.goto('/app/trips')
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth\?for=trips$/)
+  await expect(h1(page)).toHaveText('Sign in to see your saved trips')
+  await page.getByRole('link', { name: 'Sign in with password' }).click()
+  await expect(page).toHaveURL(/\/auth\/password\?for=trips$/)
+  await expect(h1(page)).toHaveText('Sign in to see your saved trips')
 })
 
 const closedSession = {
@@ -1274,7 +1289,7 @@ test('a failed session read leaves the product usable and asks once', async ({
   expect(before).toBe(1)
   await page.goto('/app/trips')
   await expect(
-    page.getByRole('heading', { name: 'Session check failed' }),
+    page.getByRole('heading', { name: 'Your saved trips could not be loaded' }),
   ).toBeVisible()
   await page.waitForTimeout(500)
   expect(reads - before).toBeLessThanOrEqual(2)

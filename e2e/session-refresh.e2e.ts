@@ -104,7 +104,7 @@ test('treats a rejected refresh as signed out', async ({
 
   await page.goto('/app/trips')
 
-  await expect(page).toHaveURL(/\/auth$/)
+  await expect(page).toHaveURL(/\/auth\?for=trips$/)
   expect(refreshes.calls).toBe(1)
 })
 
@@ -138,8 +138,10 @@ test('treats a rate-limited refresh as signed out when the session has ended', a
 
   await page.goto('/app/trips')
 
-  await expect(page).toHaveURL(/\/auth$/)
-  await expect(page.getByText('Session check failed')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/auth\?for=trips$/)
+  await expect(
+    page.getByText('Your saved trips could not be loaded'),
+  ).toHaveCount(0)
   expect(refreshes.calls).toBe(1)
   expect(sessionReads).toBeLessThanOrEqual(3)
 })
@@ -159,7 +161,9 @@ test('keeps the user signed in when a refresh fails transiently', async ({
 
   await page.goto('/app/trips')
 
-  await expect(page.getByText('Session check failed')).toBeVisible()
+  await expect(
+    page.getByText('Your saved trips could not be loaded'),
+  ).toBeVisible()
   await expect(page).toHaveURL(/\/app\/trips$/)
   expect(refreshes.calls).toBe(1)
 })
