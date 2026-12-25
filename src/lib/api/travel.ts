@@ -167,6 +167,12 @@ async function askQuestion(
 }
 
 /**
+ * How long an answer that nobody shows is kept. On the server this would be a
+ * timer that holds a page's whole cache long after the page was sent.
+ */
+const unusedFor = typeof window === 'undefined' ? Infinity : 10 * 60_000
+
+/**
  * Asks, and holds the answer while it arrives. A question costs the visitor
  * part of an allowance, and a slow service gets slower when questions repeat
  * themselves, so nothing but asking it again sends it twice.
@@ -183,7 +189,7 @@ export function askedAnswerOptions(question: string) {
       return view
     },
     staleTime: Infinity,
-    gcTime: 10 * 60_000,
+    gcTime: unusedFor,
     retry: false,
     refetchOnReconnect: false,
   })
@@ -202,8 +208,7 @@ export function keptAnswerOptions(id: string, read?: ApiAnswer) {
     }),
     initialData: read && ((): AnswerView => ({ stage: 'done', answer: read })),
     staleTime: Infinity,
-    // on the server a timer would hold the answer long after its page was sent
-    gcTime: typeof window === 'undefined' ? Infinity : 10 * 60_000,
+    gcTime: unusedFor,
     refetchOnReconnect: false,
   })
 }
