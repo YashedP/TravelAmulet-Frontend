@@ -1,4 +1,9 @@
-import type { ApiAdvisory, ApiClimate, ApiMonth } from '@/lib/api/travel-types'
+import type {
+  ApiAdvisory,
+  ApiClimate,
+  ApiMonth,
+  ApiPlace,
+} from '@/lib/api/travel-types'
 
 export const monthNames = [
   'January',
@@ -86,7 +91,14 @@ export function sectionLabel(section: string) {
   return section.replaceAll(' > ', ' / ')
 }
 
+/** How much longer or shorter an edit made its article. */
 export function formatBytes(bytes: number) {
-  const amount = Math.abs(bytes).toLocaleString('en')
-  return `${amount} characters ${bytes < 0 ? 'removed' : 'added'}`
+  if (bytes === 0) return 'same length'
+  const amount = Math.abs(bytes)
+  return `${amount.toLocaleString('en')} ${amount === 1 ? 'byte' : 'bytes'} ${bytes < 0 ? 'removed' : 'added'}`
+}
+
+/** The town whose weather stands for a larger place, when it is another one. */
+export function climateSpot({ name, climate }: ApiPlace) {
+  return climate?.at && climate.at !== name ? climate.at : undefined
 }

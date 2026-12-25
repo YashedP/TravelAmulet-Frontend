@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ApiCite, ApiClimate, ApiPlacePage } from '@/lib/api/travel-types'
 import {
   climateLine,
+  climateSpot,
   fahrenheit,
   formatDay,
   monthLabel,
@@ -65,21 +66,25 @@ export function PlacePage({
         <AdvisoryText place={place} />.
       </p>
       {place.climate ? (
-        <ClimateChart climate={place.climate} asked={month} />
+        <ClimateChart
+          climate={place.climate}
+          spot={climateSpot(place)}
+          asked={month}
+        />
       ) : place.climate_status === 'no_location' ? (
         <Notice title="No climate for this area.">
           It is too large for one set of numbers. Its towns have their own.
         </Notice>
       ) : (
-        <Notice title="Climate is not available for this place yet.">
-          The free weather source has a daily limit, so this can appear later.
+        <Notice title="No weather for this place yet.">
+          We asked for it just now. Look again in a minute.
         </Notice>
       )}
       <section className="ta-says">
         <h2 className="ta-h">What the guide says</h2>
         {question && answerId && (
           <p>
-            {anyMarked ? 'Marked words support the answer to ' : 'You asked: '}
+            {anyMarked ? 'The marked words are the source for ' : 'You asked: '}
             <Link
               prefetch={false}
               href={travelPaths.answer(answerId, question)}
@@ -145,9 +150,11 @@ function DrawnMark({ children }: { children: ReactNode }) {
 
 function ClimateChart({
   climate,
+  spot,
   asked,
 }: {
   climate: ApiClimate
+  spot: string | undefined
   asked: number | null
 }) {
   const [month, setMonth] = useState(asked)
@@ -161,15 +168,11 @@ function ClimateChart({
   return (
     <figure className="ta-chart">
       <figcaption>
-        <h2 className="ta-h">Usual high and low, °F</h2>
+        <h2 className="ta-h">Usual high and low{spot && ` at ${spot}`}, °F</h2>
         <MonthStepper month={month} setMonth={setMonth} />
         {/* a line of its own, so that its length never moves the stepper */}
         <span className="ta-chart-month">
-          <b>
-            {monthLabel(month)}
-            {climate.at && ` at ${climate.at}`}:
-          </b>{' '}
-          {climateLine(climate, month)}
+          <b>{monthLabel(month)}:</b> {climateLine(climate, month)}
         </span>
       </figcaption>
       <MonthScope month={month}>

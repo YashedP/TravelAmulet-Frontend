@@ -1,4 +1,4 @@
-import type { ApiCite } from '@/lib/api/travel-types'
+import type { ApiCite, ApiPassage } from '@/lib/api/travel-types'
 
 export type PassagePiece = { text: string; marked: boolean }
 export type PassageLine = {
@@ -15,6 +15,35 @@ export function quoteRange(text: string, { start, end, quote }: ApiCite) {
   if (!quote || points.slice(start, end).join('') !== quote) return null
   const from = points.slice(0, start).join('').length
   return { from, to: from + quote.length }
+}
+
+/** `This article is about the city`: about the guide's text, not the place. */
+const aboutTheArticle = /\bthis (article|page|guide)\b/i
+
+/**
+ * The guide's first real paragraph about a place: the first one of its
+ * introduction that starts with the place's name, else the first one.
+ */
+export function introduction(
+  name: string,
+  passages: readonly Pick<ApiPassage, 'section' | 'text'>[],
+) {
+  const paragraphs = passages
+    .filter(({ section }) => section === passages[0]?.section)
+    .flatMap(({ text }) => text.split('\n'))
+    .map((line) => line.trim())
+    .filter((line) => line && !aboutTheArticle.test(line))
+  return (
+    paragraphs.find((line) => line.replace(/^The /, '').startsWith(name)) ??
+    paragraphs[0]
+  )
+}
+
+/** Whole words, up to a length. */
+export function shorten(text: string, length: number) {
+  if (text.length <= length) return text
+  const cut = text.slice(0, length)
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.(]+$/, '')}…`
 }
 
 /**

@@ -3,7 +3,10 @@ import { notFound } from 'next/navigation'
 
 import { PlacePage } from '@/components/travel/place'
 import { frontendPaths } from '@/config/paths'
+import { siteConfig } from '@/config/site'
 import { getPlacePage } from '@/lib/api/travel-server'
+import { buildPageMetadata } from '@/lib/metadata'
+import { introduction, shorten } from '@/lib/travel/passage'
 import { paramMonth, paramText } from '@/lib/travel/routes'
 
 type Props = PageProps<'/place/[slug]'>
@@ -23,11 +26,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { page } = await read(props)
   if (!page) return { title: 'We have no page for this place' }
   const { id, name, country } = page.place
-  return {
+  const first = introduction(name, page.passages)
+  return buildPageMetadata({
     title: country && country !== name ? `${name}, ${country}` : name,
-    description: page.passages[0]?.text.slice(0, 160),
-    alternates: { canonical: frontendPaths.place(id) },
-  }
+    description: first ? shorten(first, 160) : siteConfig.description,
+    path: frontendPaths.place(id),
+  })
 }
 
 // No loading.tsx here: it would send 200 before we know that the place exists.

@@ -70,8 +70,8 @@ export function RecentChanges({ items }: { items: readonly ApiChange[] }) {
     <section className="ta-recent">
       <h2 className="ta-h">Recently changed places</h2>
       <p>
-        Edits to the travel guide reach our search within minutes. The newest is
-        from {formatDay(newest.edited_at)}.{' '}
+        Edits to the travel guide usually reach our search within seconds. The
+        newest is from {formatDay(newest.edited_at)}.{' '}
         <Link href={travelPaths.changes}>See more recent changes</Link>
       </p>
       <ChangesTable items={items} />
@@ -94,7 +94,7 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
       <h1 className="ta-question">Recently changed places</h1>
       <p className="ta-lead">
         {newest
-          ? `${since ? `Every edit to a travel guide article since ${formatDay(since)}, ${formatTime(since)}` : 'Edits to the travel guide’s articles'}, newest first. Each one is listed once our search knows it, usually within minutes. The newest is from ${formatDay(newest.edited_at)}.`
+          ? `${since ? `Every edit to a travel guide article since ${formatDay(since)}, ${formatTime(since)}` : 'Edits to the travel guide’s articles'}, newest first. Each one is listed once our search knows it, usually within seconds. The newest is from ${formatDay(newest.edited_at)}.`
           : 'There are no edits to show yet.'}
       </p>
       {[...days].map(([day, edits]) => (

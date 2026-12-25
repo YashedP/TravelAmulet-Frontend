@@ -20,7 +20,7 @@ export function SettingsRow({
 }) {
   const what = (
     <div className="what">
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {description && <p>{description}</p>}
       {status}
     </div>

@@ -1,5 +1,5 @@
 import type { ApiClimate, ApiPlace } from '@/lib/api/travel-types'
-import { climateLine, monthLabel } from '@/lib/travel/format'
+import { climateLine, climateSpot, monthLabel } from '@/lib/travel/format'
 
 import { YearStrip, type MonthControl } from './months'
 
@@ -17,7 +17,7 @@ export function ClimateSource({ climate }: { climate: ApiClimate }) {
 export function climateMissing({ climate_status }: ApiPlace) {
   return climate_status === 'no_location'
     ? 'No climate: this area is too large for one set of numbers.'
-    : 'Climate is not available for this place yet.'
+    : 'No weather for this place yet.'
 }
 
 /** One place's year, and the chosen month in words. */
@@ -26,6 +26,7 @@ export function PlaceClimate({
   ...control
 }: MonthControl & { place: ApiPlace }) {
   const { climate } = place
+  const spot = climateSpot(place)
   if (!climate) return <p className="ta-under">{climateMissing(place)}</p>
   return (
     <>
@@ -33,7 +34,7 @@ export function PlaceClimate({
       <p className="ta-under">
         <b>
           {monthLabel(control.month)}
-          {climate.at && ` at ${climate.at}`}:
+          {spot && ` at ${spot}`}:
         </b>{' '}
         {climateLine(climate, control.month)}
       </p>
