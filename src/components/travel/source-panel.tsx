@@ -3,8 +3,10 @@
 import { X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type KeyboardEvent,
 } from 'react'
@@ -46,9 +48,18 @@ export function SourcePanel({
 }) {
   const narrow = useNarrow()
   const from = useRef<HTMLElement>(null)
+  // the words stay while the panel leaves
+  const [shown, setShown] = useState(source)
+  if (source && source !== shown) setShown(source)
   useLayoutEffect(() => {
     if (source) from.current = source.from
   }, [source])
+  // The focus goes back at once, and not when the panel has left. This runs
+  // after the sheet has let go of the focus.
+  const open = source !== null
+  useEffect(() => {
+    if (open) return () => from.current?.focus({ preventScroll: true })
+  }, [open])
   // The page beside the panel is in use, so on a wide window Tab goes on from
   // the last control to what follows the sentence, and back to the sentence.
   const leave = (event: KeyboardEvent<HTMLElement>) => {
@@ -65,15 +76,15 @@ export function SourcePanel({
   }
   return (
     <Dialog.Root
-      open={source !== null}
-      onOpenChange={(open) => !open && onClose()}
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
       modal={narrow}
     >
       <Dialog.Portal>
         {narrow && <Dialog.Overlay className="ta-veil" />}
         <Dialog.Content
           className="ta-source"
-          data-beside={source?.inYear || undefined}
+          data-beside={shown?.inYear || undefined}
           aria-describedby={undefined}
           // a pointer beside the answer stays in the answer
           onOpenAutoFocus={(event) => {
@@ -83,14 +94,11 @@ export function SourcePanel({
                 .querySelector<HTMLElement>('.ta-close')
                 ?.focus({ preventScroll: true })
           }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            from.current?.focus({ preventScroll: true })
-          }}
+          onCloseAutoFocus={(event) => event.preventDefault()}
           onInteractOutside={(event) => !narrow && event.preventDefault()}
         >
           <div onKeyDown={leave}>
-            {source && <Source key={source.key} source={source} />}
+            {shown && <Source key={shown.key} source={shown} />}
             <Dialog.Close className="ta-close" aria-label="Close source">
               <X aria-hidden="true" />
             </Dialog.Close>
@@ -101,11 +109,8 @@ export function SourcePanel({
   )
 }
 
-function Source({
-  source: { claim, cite, passage, keyboard },
-}: {
-  source: OpenSource
-}) {
+function Source({ source }: { source: OpenSource }) {
+  const { claim, cite, passage, keyboard } = source
   const body = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const panel = body.current?.closest<HTMLElement>('.ta-source')
@@ -118,10 +123,10 @@ function Source({
     panel.scrollTop = 0
     if (mark && over && over > -40)
       panel.scrollTop = mark.offsetTop - panel.clientHeight / 3
-    // another sentence pressed by keyboard while the panel is open
+    // pressed by keyboard while the panel is open, or still leaving
     if (keyboard && !panel.contains(document.activeElement))
       panel.querySelector<HTMLElement>('.ta-close')?.focus()
-  }, [keyboard])
+  }, [source, keyboard])
   return (
     <div className="ta-source-body" ref={body}>
       <Dialog.Title className="ta-h">{passage.article}</Dialog.Title>

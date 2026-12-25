@@ -25,11 +25,11 @@ import { longQuestion } from '../e2e/travel-api'
 import { apiTrip, apiTrips } from '../src/fixtures/travel/api-example'
 import type { ApiTripSummary } from '../src/lib/api/travel-types'
 
-const origin = 'http://127.0.0.1:3100'
+export const origin = 'http://127.0.0.1:3100'
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
 
 type Group = 'product' | 'account' | 'content'
-type Shot = {
+export type Shot = {
   name: string
   path: string
   group?: Group
@@ -355,11 +355,13 @@ const measure = () => {
 type Look = ReturnType<typeof measure> & { group: Group }
 
 const [first = '', second = '', third = ''] = process.argv.slice(2)
-if (first === 'compare') await compare(second, third)
-else await look(first, second)
+if (import.meta.main) {
+  if (first === 'compare') await compare(second, third)
+  else await look(first, second)
+}
 
 /** The browser tests' API, and the few writes a picture needs. */
-async function reply(
+export async function reply(
   route: Route,
   shot: Shot,
   trips: ApiTripSummary[],

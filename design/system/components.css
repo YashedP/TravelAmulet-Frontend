@@ -214,14 +214,14 @@
   border-radius: var(--ta-r-mark);
   box-shadow: inset 0 0 0 2.5px var(--ta-ink);
   transform: translateX(calc(var(--ta-month) * 100%));
-  transition: transform var(--ta-glide);
+  transition: transform var(--ta-d-move) var(--ta-e-move);
   pointer-events: none;
 }
 .ta [data-whole-year] .ta-frame {
   display: none;
 }
 .ta-dragging .ta-frame {
-  transition-duration: 120ms;
+  transition-duration: var(--ta-d-quick);
 }
 
 /* month stepper */
@@ -329,7 +329,7 @@
   opacity: 0.55;
   cursor: default;
 }
-.ta-button:not(:disabled, [aria-disabled]):hover {
+.ta-button:not(:disabled, [aria-disabled]):is(:hover, :active) {
   background: var(--ta-ink-hover);
 }
 
@@ -721,7 +721,7 @@
     100% 0;
   text-decoration: underline var(--ta-line) 1px;
   text-underline-offset: 0.2em;
-  transition: background-size 120ms ease-out;
+  transition: background-size var(--ta-d-quick) var(--ta-e-arrive);
 }
 @media (hover: hover) {
   .ta-claim:hover .ta-said {
@@ -734,7 +734,7 @@
   background-size:
     100% 100%,
     100% 0;
-  transition: background-size 240ms cubic-bezier(0.45, 0, 0.2, 1);
+  transition: background-size var(--ta-d-open) var(--ta-e-move);
 }
 @media (hover: hover) {
   .ta-claim[aria-expanded='true']:hover .ta-said {
@@ -819,7 +819,7 @@
 }
 /* a place that was not chosen, before the others close up */
 .ta-table [data-leaving] .ta-row {
-  animation: ta-fade 160ms ease-out reverse forwards;
+  animation: ta-gone var(--ta-d-quick) var(--ta-e-leave) forwards;
 }
 /* rows that cross on their way to a new order */
 .ta-table[data-moving] .ta-row > * {
@@ -900,7 +900,7 @@
   box-shadow:
     0 0 0 1px var(--ta-rule),
     0 12px 40px rgb(24 26 43 / 0.16);
-  animation: ta-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ta-panel-in var(--ta-d-open) var(--ta-e-arrive);
 }
 /* beside the year, for a sentence that stands in it; the second name plays the
    same entrance again when the open panel changes its side */
@@ -909,6 +909,10 @@
     margin-right: var(--ta-col-year);
     animation-name: ta-panel-in-beside;
   }
+}
+.ta-source[data-state='closed'] {
+  animation: ta-gone var(--ta-d-quick) var(--ta-e-leave) forwards;
+  pointer-events: none;
 }
 .ta-source:focus-visible {
   outline: none;
@@ -956,7 +960,10 @@
   z-index: 29;
   inset: 0;
   background: rgb(24 26 43 / 0.45);
-  animation: ta-fade 200ms ease-out;
+  animation: ta-fade var(--ta-d-open) var(--ta-e-arrive);
+}
+.ta-veil[data-state='closed'] {
+  animation: ta-gone var(--ta-d-quick) var(--ta-e-leave) forwards;
 }
 .ta-mark {
   color: inherit;
@@ -965,12 +972,11 @@
   padding-block: 3px;
 }
 .ta-draw {
-  animation: ta-draw var(--ta-draw, 620ms) cubic-bezier(0.45, 0, 0.2, 1) 90ms
-    backwards;
+  animation: ta-draw var(--ta-draw) var(--ta-e-move) backwards;
 }
 /* the sentence first, then its source: one stroke in two places */
 .ta-source .ta-draw {
-  animation-delay: 240ms;
+  animation-delay: var(--ta-d-open);
 }
 @keyframes ta-draw {
   from {
@@ -994,8 +1000,18 @@
     transform: translateY(100%);
   }
 }
+@keyframes ta-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
 @keyframes ta-fade {
   from {
+    opacity: 0;
+  }
+}
+@keyframes ta-gone {
+  to {
     opacity: 0;
   }
 }
@@ -1837,7 +1853,10 @@
     max-height: 82svh;
     border-radius: var(--ta-r-panel) var(--ta-r-panel) 0 0;
     box-shadow: none;
-    animation: ta-sheet-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: ta-sheet-in var(--ta-d-open) var(--ta-e-arrive);
+  }
+  .ta-source[data-state='closed'] {
+    animation-name: ta-sheet-out;
   }
   .ta-source-body {
     padding: var(--ta-s-24) var(--ta-gutter) calc(var(--ta-s-24) + env(safe-area-inset-bottom));
@@ -2204,19 +2223,6 @@
   .ta-year-more {
     display: block;
     margin-top: var(--ta-s-8);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ta-frame,
-  .ta-claim .ta-said {
-    transition: none;
-  }
-  .ta-draw,
-  .ta-table [data-leaving] .ta-row,
-  .ta-source,
-  .ta-source[data-beside],
-  .ta-veil {
-    animation: none;
   }
 }
 

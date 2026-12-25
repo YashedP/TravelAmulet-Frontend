@@ -5,7 +5,6 @@ import * as React from 'react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
-import { useFloatOrigin } from '@/components/ui/float-origin'
 
 function DropdownMenu({
   modal = false,
@@ -41,47 +40,40 @@ function DropdownMenuTrigger({
 
 function DropdownMenuContent({
   className,
-  ref,
   align = 'end',
   sideOffset = 6,
   // Sys.menu keeps a menu 8px inside the window
   collisionPadding = 8,
   onPointerDownOutside,
+  onEscapeKeyDown,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
-  const setElement = useFloatOrigin()
-  const content = React.useRef<HTMLElement | null>(null)
+}: Omit<React.ComponentProps<typeof DropdownMenuPrimitive.Content>, 'ref'>) {
+  const content = React.useRef<HTMLDivElement>(null)
+  const opener = () =>
+    document.getElementById(
+      content.current?.getAttribute('aria-labelledby') ?? '',
+    )
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
-        ref={(node) => {
-          const cleanup = setElement(node)
-          content.current = node
-          const forwardedCleanup =
-            typeof ref === 'function' ? ref(node) : undefined
-          if (ref && typeof ref !== 'function') ref.current = node
-          return () => {
-            cleanup?.()
-            if (typeof forwardedCleanup === 'function') forwardedCleanup()
-            else if (typeof ref === 'function') ref(null)
-            else if (ref) ref.current = null
-          }
-        }}
+        ref={content}
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         align={align}
         collisionPadding={collisionPadding}
         className={cn('float menu', className)}
         {...props}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          // at once, and not when the menu has faded
+          if (!event.defaultPrevented) opener()?.focus()
+        }}
         onPointerDownOutside={(event) => {
           onPointerDownOutside?.(event)
           // The button opens and closes the menu itself. A menu still fading
           // out would take a press that opens it again for one outside, and
           // close it.
-          const button = document.getElementById(
-            content.current?.getAttribute('aria-labelledby') ?? '',
-          )
-          if (button?.contains(event.target as Node)) event.preventDefault()
+          if (opener()?.contains(event.target as Node)) event.preventDefault()
         }}
       />
     </DropdownMenuPrimitive.Portal>
@@ -261,24 +253,10 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
-  ref,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
-  const setElement = useFloatOrigin()
   return (
     <DropdownMenuPrimitive.SubContent
-      ref={(node) => {
-        const cleanup = setElement(node)
-        const forwardedCleanup =
-          typeof ref === 'function' ? ref(node) : undefined
-        if (ref && typeof ref !== 'function') ref.current = node
-        return () => {
-          cleanup?.()
-          if (typeof forwardedCleanup === 'function') forwardedCleanup()
-          else if (typeof ref === 'function') ref(null)
-          else if (ref) ref.current = null
-        }
-      }}
       data-slot="dropdown-menu-sub-content"
       className={cn('float menu', className)}
       {...props}

@@ -447,9 +447,6 @@
 
 /* From design/system/route-states.html (Settings, loading): still bars at the height of the line they stand for. */
 .pg-settings {
-  .skel {
-    animation: none;
-  }
   .sk {
     display: flex;
     align-items: center;

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { rawValues } from './verify-design-tokens'
+import { rawMotion, rawValues } from './verify-design-tokens'
 
 const found = (css: string) => rawValues(css).map(({ text }) => text)
 
@@ -50,4 +50,28 @@ test('finds spaces that are not on the scale, where it is asked to', () => {
     'gap: 7px var(--ta-s-16)',
   ])
   expect(rawValues(css)).toEqual([])
+})
+
+test('finds times and curves that are not tokens, and scaled words', () => {
+  expect(
+    found(`.a {
+      transition: opacity 0.2s var(--ta-e-arrive);
+      animation: in var(--ta-d-quick) ease-out both;
+      animation-delay: 90ms;
+      scale: 0.96;
+      transition: transform var(--ta-d-move) var(--ta-e-move);
+      animation: ta-gone var(--ta-d-quick) var(--ta-e-leave) reverse;
+      transition: none
+    }`),
+  ).toEqual([
+    'transition: opacity 0.2s var(--ta-e-arrive)',
+    'animation: in var(--ta-d-quick) ease-out both',
+    'animation-delay: 90ms',
+    'scale: 0.96',
+  ])
+  expect(
+    rawMotion(
+      `row.animate(frames, { duration: 420 })\nrow.animate(frames, move)\n<p className="animate-spin" />`,
+    ).map(({ line }) => line),
+  ).toEqual([1, 3])
 })

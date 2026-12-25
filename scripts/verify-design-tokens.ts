@@ -1,6 +1,7 @@
 /**
  * Fails on a style value that belongs in design/system/tokens.css: a text size,
- * a weight, a corner, a space or a hex colour. Part of `bun run lint`; the policy is in
+ * a weight, a corner, a space, a hex colour, or how long and how something
+ * moves. Part of `bun run lint`; the policy is in
  * docs/design-lint.md.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -19,6 +20,17 @@ const rules: { property: RegExp; raw: RegExp; use: string }[] = [
     property: /^border(-\w+-\w+)?-radius$/,
     raw: /\b\d*\.?\d+(px|rem|%)/,
     use: 'var(--ta-r-…)',
+  },
+  {
+    property: /^(transition|animation)(-duration|-delay|-timing-function)?$/,
+    raw: /(?<![\w-])(\d*\.?\d+m?s\b|(ease|steps|cubic-bezier|linear\()(?!\w))/,
+    use: 'var(--ta-d-…) and var(--ta-e-…)',
+  },
+  {
+    // drawn anew in each frame, words shake
+    property: /^(scale|rotate)$/,
+    raw: /\d/,
+    use: 'opacity, or 4 px of translate',
   },
   {
     property: /./,
@@ -53,6 +65,21 @@ export function rawValues(css: string, spacing = false) {
   )
 }
 
+/** The same for what a script moves: src/lib/motion.ts holds its times. */
+export function rawMotion(code: string) {
+  return code.split('\n').flatMap((text, index) =>
+    /\.animate\(.*\b\d{2,}\b|\bduration: \d|cubic-bezier\(|\banimate-|\btransition-|\bduration-\d/.test(
+      text,
+    )
+      ? {
+          line: index + 1,
+          text: text.trim(),
+          use: 'src/lib/motion.ts, or a rule of the stylesheet',
+        }
+      : [],
+  )
+}
+
 if (import.meta.main) {
   const root = resolve(import.meta.dir, '..')
   const shared = 'src/styles/system'
@@ -68,15 +95,19 @@ if (import.meta.main) {
     `${shared}/docs.css`,
     `${shared}/settings.css`,
   ]
+  const scripts = readdirSync(resolve(root, 'src'), { recursive: true })
+    .map((name) => `src/${name}`)
+    .filter((name) => /\.tsx?$/.test(name) && name !== 'src/lib/motion.ts')
   let count = 0
-  for (const file of files)
-    for (const { line, text, use } of rawValues(
-      readFileSync(resolve(root, file), 'utf8'),
-      spaced.includes(file),
-    )) {
+  for (const file of [...files, ...scripts]) {
+    const code = readFileSync(resolve(root, file), 'utf8')
+    for (const { line, text, use } of file.endsWith('.css')
+      ? rawValues(code, spaced.includes(file))
+      : rawMotion(code)) {
       count++
       console.error(`${file}:${line}  ${text}  (use ${use})`)
     }
+  }
   if (count > 0) process.exit(1)
   console.log('Design tokens check passed.')
 }

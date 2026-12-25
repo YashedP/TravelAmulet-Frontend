@@ -7,14 +7,14 @@ export const apiOrigin = 'http://127.0.0.1:8090'
 export const isPhone = (testInfo: TestInfo) =>
   /mobile|iphone/.test(testInfo.project.name)
 
-/** Opens a page and waits for its content and the page's fade to finish. */
+/** Opens a page and waits for its content. */
 export async function openPage(page: Page, path: string) {
   await page.goto(path)
   await settle(page)
 }
 
 /**
- * Waits for the app page's content and its arrival animation. The loading
+ * Waits for the app page's content and its fonts. The loading
  * state has the same title, so the title alone does not say the page is
  * there: wait for the loading state to go too, or a test can measure or act
  * on it just as the page replaces it.
@@ -25,19 +25,7 @@ export async function settle(page: Page) {
   await expect(
     page.locator('main [aria-busy="true"], main [aria-label^="Loading"]'),
   ).toHaveCount(0)
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter(
-          (animation) =>
-            animation instanceof CSSAnimation &&
-            animation.animationName === 'arrive',
-        )
-        .map((animation) => animation.finished.catch(() => {})),
-    )
-  })
+  await page.evaluate(() => document.fonts.ready.then(() => {}))
 }
 
 export async function expectNoDocumentOverflow(page: Page, name = '') {

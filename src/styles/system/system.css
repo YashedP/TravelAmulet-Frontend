@@ -8,18 +8,8 @@
 @layer base {
   :root {
     color-scheme: light;
-    /* motion: three springs, each a real damped spring sampled into linear(). The names say what they are for.
-       bounce  response 0.34s, damping 0.58: passes its target by about a tenth, then comes back. A thing you flipped.
-       settle  response 0.36s, damping 0.78: passes its target by a fiftieth. A thing that arrived.
-       soft    response 0.30s, critically damped: no overshoot at all. A window opening.
-       The cubic-bezier lines are the fallback where linear() is not understood. */
-    --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --t-bounce: 620ms;
-    --spring-settle: cubic-bezier(0.3, 1.2, 0.5, 1);
-    --t-settle: 600ms;
-    --spring-soft: cubic-bezier(0.2, 0.9, 0.3, 1);
-    --t-soft: 420ms;
-    --press: 90ms;
+    /* how long a button that asks for it must be held: a rule, not a motion */
+    --hold: 1100ms;
     /* accent: Ink. White does the work; --accent-rgb only tints the frost. */
     --accent: var(--ta-ink);
     --accent-rgb: 24 26 43;
@@ -188,7 +178,6 @@
   .page {
     max-width: 1680px;
     margin: 0 auto;
-    animation: arrive 120ms ease-out both;
   }
   .page.narrow {
     max-width: 1080px;
@@ -198,118 +187,22 @@
     gap: 18px;
     align-content: start;
   }
+  /* What opens over the page fades in over its last 4 px, and what closes fades. The times and curves are the
+     product's: design/system/tokens.css, Motion. Nothing scales, because scaled words are drawn anew each frame. */
   @keyframes arrive {
     from {
       opacity: 0;
     }
   }
-  @supports (transition-timing-function: linear(0, 1)) {
-    :root {
-      --spring-bounce: linear(
-        0,
-        0.0366,
-        0.1296,
-        0.2567,
-        0.3994,
-        0.5434,
-        0.6783,
-        0.7974,
-        0.8969,
-        0.9754,
-        1.0334,
-        1.0727,
-        1.0959,
-        1.1058,
-        1.1056,
-        1.0982,
-        1.086,
-        1.0713,
-        1.0558,
-        1.0409,
-        1.0273,
-        1.0157,
-        1.0062,
-        0.999,
-        0.9939,
-        0.9907,
-        0.989,
-        0.9886,
-        0.9891,
-        0.9902,
-        0.9916,
-        0.9933,
-        0.9949,
-        0.9964,
-        0.9978,
-        0.9989,
-        0.9998,
-        1.0004,
-        1.0009,
-        1.0011,
-        1
-      );
-      --spring-settle: linear(
-        0,
-        0.0451,
-        0.1515,
-        0.286,
-        0.426,
-        0.5578,
-        0.6736,
-        0.7703,
-        0.8474,
-        0.9063,
-        0.9495,
-        0.9796,
-        0.9994,
-        1.0113,
-        1.0175,
-        1.0198,
-        1.0195,
-        1.0177,
-        1.0152,
-        1.0124,
-        1.0097,
-        1.0072,
-        1.0052,
-        1.0035,
-        1.0022,
-        1.0013,
-        1.0006,
-        1.0001,
-        0.9998,
-        0.9997,
-        0.9996,
-        0.9996,
-        1
-      );
-      --spring-soft: linear(
-        0,
-        0.0528,
-        0.1674,
-        0.3008,
-        0.4308,
-        0.5468,
-        0.6452,
-        0.7259,
-        0.7905,
-        0.8412,
-        0.8806,
-        0.9107,
-        0.9336,
-        0.9509,
-        0.9638,
-        0.9734,
-        0.9805,
-        0.9858,
-        0.9896,
-        0.9925,
-        0.9945,
-        0.996,
-        0.9971,
-        0.9979,
-        1
-      );
+  @keyframes float-in {
+    from {
+      opacity: 0;
+      translate: 0 var(--from, 4px);
+    }
+  }
+  @keyframes float-out {
+    to {
+      opacity: 0;
     }
   }
 
@@ -534,16 +427,13 @@
     background: var(--on);
     pointer-events: none;
   }
-  /* the highlight still slides, but it is there in about a tenth of a second and does not overshoot. On the long spring it
-     felt as if the control was catching up with the click, worst where several sit together in a form. */
   .seg.slide.ready::before {
     transition:
-      translate 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      width 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      translate var(--ta-d-quick) var(--ta-e-arrive),
+      width var(--ta-d-quick) var(--ta-e-arrive);
   }
   .seg.slide > button {
     position: relative;
-    transition: color 80ms ease;
   }
   .seg.slide > button[aria-pressed='true'],
   .seg.slide > button[aria-pressed='true']:hover {
@@ -973,10 +863,10 @@
     height: 14px;
   }
   .pop {
-    animation: menu-in 220ms var(--spring-soft) both;
+    animation: float-in var(--ta-d-quick) var(--ta-e-arrive) both;
   }
   .pop.out {
-    animation: menu-out 100ms ease-in both;
+    animation: float-out var(--ta-d-quick) var(--ta-e-leave) both;
     pointer-events: none;
   }
   .when-pop {
@@ -1307,14 +1197,7 @@
   .check input:indeterminate {
     background: var(--accent);
   }
-  /* the box gives under the finger and springs back; the fill is instant; the tick is drawn from its short stroke to its long one */
-  .check input {
-    transition: scale 260ms cubic-bezier(0.2, 1.25, 0.4, 1);
-  }
-  .check input:active {
-    scale: 0.9;
-    transition: scale 70ms ease-out;
-  }
+  /* the fill is instant; the tick is drawn from its short stroke to its long one */
   .check input::after {
     content: '';
     width: 16px;
@@ -1328,7 +1211,7 @@
   }
   .check input:checked::after {
     clip-path: inset(0);
-    transition: clip-path 240ms cubic-bezier(0.3, 0.7, 0.2, 1) 50ms;
+    transition: clip-path var(--ta-d-quick) var(--ta-e-move);
   }
   .check input:indeterminate::after {
     -webkit-mask: none;
@@ -1357,17 +1240,14 @@
     border-radius: var(--ta-r-round);
     margin-top: 2px;
   }
-  /* a radio closes like an iris. On the first frame the centre goes dark and a thin white ring appears at the edge, so
-     the answer is immediate; the ring then thickens inward until only the dot is left, pinching a touch too far and
-     easing back. The one you left opens out the same way, a little faster, so the pair move together. */
+  /* a radio closes like an iris: a thin white ring appears at the edge and thickens inward until only the dot is left */
   .choice input {
     box-shadow: inset 0 0 0 0 var(--accent);
-    transition: box-shadow 150ms cubic-bezier(0.3, 0, 0.6, 1);
+    transition: box-shadow var(--ta-d-quick) var(--ta-e-move);
   }
   .choice input:checked {
     background: var(--on-accent);
     box-shadow: inset 0 0 0 5px var(--accent);
-    transition: box-shadow 260ms cubic-bezier(0.25, 1.45, 0.45, 1);
   }
   .choice input::after {
     content: none;
@@ -1380,8 +1260,7 @@
     font-size: var(--ta-t-small);
     color: var(--muted);
   }
-  /* The switch is modelled on Claude desktop's, measured from a recording: the track changes colour on the first frame,
-     and the thumb crosses in under a tenth of a second, easing out, with no stretch and no bounce. */
+  /* the track changes colour on the first frame, and the thumb crosses with no stretch and no bounce */
   .switch {
     position: relative;
     display: inline-flex;
@@ -1412,7 +1291,7 @@
     height: 14px;
     border-radius: var(--ta-r-mark);
     background: var(--text);
-    transition: translate 110ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: translate var(--ta-d-quick) var(--ta-e-arrive);
   }
   .switch input:checked::after {
     translate: 14px 0;
@@ -1467,15 +1346,10 @@
     cursor: pointer;
     font-size: var(--ta-t-body);
     line-height: 1;
-    transition: scale 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .stepper button:hover {
     background: var(--on);
     color: var(--text);
-  }
-  .stepper button:active {
-    scale: 0.92;
-    transition: scale 60ms ease-out;
   }
   .stepper input {
     width: 40px;
@@ -1564,35 +1438,15 @@
     height: 10px;
     border-radius: var(--ta-r-mark);
     background: var(--on);
-    animation: breathe 1.2s ease-in-out infinite alternate;
-  }
-  @keyframes breathe {
-    to {
-      opacity: 0.45;
-    }
   }
 
   /* ---------- float: a small window over the page. The only thing with a shadow. ---------- */
-  /* a menu grows out of the control that opened it: it starts a little small and clear at the corner nearest its anchor
-     and reaches full size on the soft spring, with no overshoot. It leaves faster than it came. */
   .menu {
-    animation: menu-in 220ms var(--spring-soft) both;
+    animation: float-in var(--ta-d-quick) var(--ta-e-arrive) both;
   }
   .menu.out {
-    animation: menu-out 100ms ease-in both;
+    animation: float-out var(--ta-d-quick) var(--ta-e-leave) both;
     pointer-events: none;
-  }
-  @keyframes menu-in {
-    from {
-      opacity: 0;
-      scale: 0.92;
-    }
-  }
-  @keyframes menu-out {
-    to {
-      opacity: 0;
-      scale: 0.96;
-    }
   }
   .float {
     position: fixed;
@@ -1649,21 +1503,12 @@
     display: block;
     font-weight: var(--ta-w-strong);
   }
-  /* a tooltip waits a moment, so brushing past a control shows nothing; then it lifts the last few pixels off its anchor */
+  /* above its anchor it rises the last pixels, and below it sinks */
   .tooltip {
-    animation: tip-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) 140ms both;
-    transform-origin: 50% 100%;
+    animation: float-in var(--ta-d-quick) var(--ta-e-arrive) both;
   }
   .tooltip[data-side='below'] {
     --from: -4px;
-    transform-origin: 50% 0;
-  }
-  @keyframes tip-in {
-    from {
-      opacity: 0;
-      translate: 0 var(--from, 4px);
-      scale: 0.96;
-    }
   }
   .tooltip {
     position: fixed;
@@ -1686,7 +1531,7 @@
     place-items: center;
     padding: 16px;
     background: rgb(8 8 10 / 0.6);
-    animation: arrive 120ms ease-out both;
+    animation: arrive var(--ta-d-quick) var(--ta-e-arrive) both;
   }
   .dialog {
     width: min(100%, 440px);
@@ -1699,14 +1544,7 @@
     border-radius: var(--ta-r-panel);
     background: var(--float);
     box-shadow: 0 24px 60px -16px rgb(24 26 43 / 0.16);
-    animation: dialog-in var(--t-soft) var(--spring-soft) both;
-  }
-  @keyframes dialog-in {
-    from {
-      opacity: 0;
-      scale: 0.96;
-      translate: 0 8px;
-    }
+    animation: float-in var(--ta-d-quick) var(--ta-e-arrive) both;
   }
   .dialog h2 {
     font: var(--title-weight) var(--ta-t-body) / var(--ta-l-head)
@@ -1761,17 +1599,14 @@
     background: rgb(224 105 122 / 0.45);
     transform: scaleX(0);
     transform-origin: 0 50%;
-    transition: transform 160ms ease-out;
+    transition: transform var(--ta-d-quick) var(--ta-e-arrive);
   }
   .btn.hold.holding::before {
     transform: scaleX(1);
-    transition: transform 1100ms linear;
+    transition: transform var(--hold) linear;
   }
   .btn.hold.btn-main::before {
     background: rgb(0 0 0 / 0.16);
-  }
-  .btn.hold:active {
-    scale: 1;
   }
   .drawer {
     position: fixed;
@@ -1787,12 +1622,12 @@
     border-radius: var(--ta-r-panel);
     background: var(--float);
     box-shadow: 0 24px 60px -16px rgb(24 26 43 / 0.16);
-    animation: drawer-in var(--t-soft) var(--spring-soft) both;
+    animation: drawer-in var(--ta-d-open) var(--ta-e-arrive) both;
   }
   @keyframes drawer-in {
     from {
       opacity: 0;
-      translate: 28px 0;
+      translate: 24px 0;
     }
   }
   .drawer header {
@@ -1841,23 +1676,10 @@
     border-radius: var(--r-float);
     background: var(--float);
     box-shadow: 0 12px 32px -10px rgb(24 26 43 / 0.16);
-    animation: toast-in var(--t-soft) var(--spring-soft) both;
+    animation: float-in var(--ta-d-quick) var(--ta-e-arrive) both;
   }
-  /* a toast rises into place at its full size, and sinks a little as it goes */
   .toast.out {
-    animation: toast-out 160ms ease-in both;
-  }
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      translate: 0 16px;
-    }
-  }
-  @keyframes toast-out {
-    to {
-      opacity: 0;
-      translate: 0 8px;
-    }
+    animation: float-out var(--ta-d-quick) var(--ta-e-leave) both;
   }
   .toast > svg.lucide {
     color: var(--muted);
@@ -1920,16 +1742,14 @@
       max-width: none;
     }
   }
-  /* reduced motion: every change still happens, in one frame */
+  /* Reduced motion: every change still happens, at once. !important in a layer wins over every other rule, so nothing
+     has to be listed here. Whatever waits for the end of an animation must also go on without one. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-delay: 0s !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      transition-delay: 0s !important;
+      animation: none !important;
+      transition: none !important;
     }
   }
 

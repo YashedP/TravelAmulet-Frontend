@@ -4,7 +4,6 @@ import * as React from 'react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
-import { useFloatOrigin } from '@/components/ui/float-origin'
 
 function Popover({
   ...props
@@ -20,7 +19,6 @@ function PopoverTrigger({
 
 function PopoverContent({
   className,
-  ref,
   align = 'center',
   sideOffset = 6,
   collisionPadding = 8,
@@ -29,22 +27,9 @@ function PopoverContent({
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   density?: 'default' | 'compact'
 }) {
-  const setElement = useFloatOrigin()
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
-        ref={(node) => {
-          const cleanup = setElement(node)
-          const forwardedCleanup =
-            typeof ref === 'function' ? ref(node) : undefined
-          if (ref && typeof ref !== 'function') ref.current = node
-          return () => {
-            cleanup?.()
-            if (typeof forwardedCleanup === 'function') forwardedCleanup()
-            else if (typeof ref === 'function') ref(null)
-            else if (ref) ref.current = null
-          }
-        }}
         data-slot="popover-content"
         data-density={density}
         align={align}
