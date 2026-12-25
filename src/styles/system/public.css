@@ -53,8 +53,8 @@
   padding: 0 10px;
   margin-left: 8px;
   border-radius: var(--r);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--ta-t-body);
+  font-weight: var(--ta-w-strong);
   color: var(--title);
 }
 .pbrand svg.lucide {
@@ -74,7 +74,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 16px;
+  font-size: var(--ta-t-body);
   color: var(--text);
 }
 .plinks a:hover {
@@ -119,7 +119,7 @@
   height: 36px;
   padding: 0 12px;
   border-radius: var(--r);
-  font-size: 16px;
+  font-size: var(--ta-t-body);
 }
 .pdrawer nav a:hover {
   background: var(--hover);
@@ -138,7 +138,7 @@
   /* at least the window under the navbar, so the footer starts below the fold even on a short page or while it loads */
   min-height: calc(100dvh - var(--pnav));
   padding: 22px var(--ppad) 72px;
-  border-radius: 14px;
+  border-radius: var(--ta-r-panel);
   background: var(--bg);
 }
 .psheet > .page {
@@ -169,13 +169,14 @@
   padding-left: 18px;
 }
 .pbuild h3 {
-  font: var(--section-weight) var(--section-size)/1.2 var(--section-font);
+  font: var(--section-weight) var(--section-size) / var(--ta-l-head)
+    var(--section-font);
   letter-spacing: var(--section-track);
   color: var(--title);
 }
 .pbuild p {
   max-width: 36ch;
-  font-size: 15px;
+  font-size: var(--ta-t-small);
   color: var(--muted);
 }
 .pbuild .btn {
@@ -188,7 +189,7 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 15px;
+  font-size: var(--ta-t-small);
   color: var(--muted);
 }
 .pbuild .mail:hover {
@@ -202,8 +203,8 @@
 /* a column's heading is the sidebar's group label; its links are the sidebar's rows, their words on the heading's line */
 .pcols h3 {
   padding: 0 10px 8px;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--ta-t-small);
+  font-weight: var(--ta-w-text);
   color: var(--muted);
 }
 .pcols ul {
@@ -216,7 +217,7 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 16px;
+  font-size: var(--ta-t-body);
   color: var(--text);
 }
 .pcols a:hover {
@@ -249,7 +250,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 10px 0 8px;
-  font-size: 15px;
+  font-size: var(--ta-t-small);
   color: var(--muted);
 }
 .pcopy a {
@@ -259,8 +260,8 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--ta-t-body);
+  font-weight: var(--ta-w-strong);
   color: var(--title);
 }
 .pcopy a:hover {

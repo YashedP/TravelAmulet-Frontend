@@ -17,7 +17,7 @@
     "security:check": "bun scripts/verify-browser-security.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "lint": "eslint .",
+    "lint": "eslint . && bun scripts/verify-design-tokens.ts",
     "lint:fix": "eslint . --fix",
     "prepare": "husky",
     "start": "next start",

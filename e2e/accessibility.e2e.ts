@@ -205,3 +205,29 @@ test('a very long name and section stay in their cell', async ({ page }) => {
     await expectNoDocumentOverflow(page)
   }
 })
+
+test('a larger default font enlarges the text and pushes nothing past the edge @phone', async ({
+  page,
+}) => {
+  for (const path of [
+    pages.home,
+    pages['search only'],
+    pages['written answer'],
+    pages.place,
+    pages['how it works'],
+  ]) {
+    await page.goto(path)
+    const heading = page.getByRole('heading', { level: 1 })
+    await expect(heading).toBeVisible()
+    await expect(page.getByText('Reading the travel guide')).toHaveCount(0)
+    const size = () =>
+      heading.evaluate((element) =>
+        parseFloat(getComputedStyle(element).fontSize),
+      )
+    const before = await size()
+    // what a browser set to 32 px instead of 16 does
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    expect(await size(), path).toBeCloseTo(before * 2, 1)
+    await expectNoDocumentOverflow(page, path)
+  }
+})

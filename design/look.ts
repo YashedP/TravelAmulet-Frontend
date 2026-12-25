@@ -1,0 +1,327 @@
+/**
+ * Looks at every page and state on the sample data at three widths, so a change
+ * of scale can be shown to change nothing else.
+ *
+ *   bun design/look.ts <folder> [part of a name]     pictures and look.json
+ *   bun design/look.ts compare <before> <after>      what differs, and counts
+ *
+ * Needs the built site and the API of the browser tests (Chromium only):
+ *   bun run build:verify
+ *   bun e2e/content-server.ts & SERVER_API_ORIGIN=http://127.0.0.1:8090 \
+ *     bunx next start --hostname 127.0.0.1 -p 3100
+ */
+import { mkdirSync } from 'node:fs'
+
+import { chromium, type Page } from '@playwright/test'
+import sharp from 'sharp'
+
+import {
+  authenticatedSession,
+  fulfillAPIRequest,
+  guestSession,
+} from '../e2e/authenticated-app.fixture'
+
+const origin = 'http://127.0.0.1:3100'
+const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
+
+type Group = 'product' | 'account' | 'content'
+type Shot = {
+  name: string
+  path: string
+  group?: Group
+  session?: 'closed' | 'open' | 'in'
+  act?: (page: Page) => Promise<void>
+}
+const press = (name: RegExp) => (page: Page) =>
+  page.getByRole('button', { name }).first().click()
+
+const shots: Shot[] = [
+  { name: 'home', path: '/' },
+  { name: 'home-signed-in', path: '/', session: 'in' },
+  { name: 'search', path: ask('live search') },
+  {
+    name: 'search-open',
+    path: ask('live search'),
+    act: press(/^Show the whole passage/),
+  },
+  { name: 'search-climate', path: ask('model away') },
+  { name: 'search-daily-limit', path: ask('daily limit') },
+  { name: 'search-visitor-limit', path: ask('visitor limit') },
+  { name: 'nothing', path: ask('nothing found') },
+  { name: 'budget', path: ask('budget by search') },
+  { name: 'written', path: '/answer?id=ans_climbing' },
+  {
+    name: 'written-source',
+    path: '/answer?id=ans_climbing',
+    act: (page) => page.locator('.ta-claim').first().click(),
+  },
+  { name: 'writing', path: ask('still writing') },
+  { name: 'model-fails', path: ask('model fails') },
+  { name: 'cut-off', path: ask('breaks after places') },
+  { name: 'cut-off-early', path: ask('breaks early') },
+  { name: 'too-slow', path: ask('slow twice') },
+  { name: 'search-away', path: ask('search away') },
+  { name: 'expired', path: '/answer?id=ans_old' },
+  { name: 'place', path: '/place/tenerife' },
+  {
+    name: 'place-from-answer',
+    path: '/place/hampi?answer=ans_climbing&month=2',
+  },
+  { name: 'place-no-country', path: '/place/too-large' },
+  { name: 'place-unknown', path: '/place/atlantis' },
+  { name: 'changes', path: '/changes' },
+  { name: 'how', path: '/how-it-works' },
+  { name: 'credits', path: '/credits' },
+  { name: 'docs', path: '/docs', group: 'content' },
+  { name: 'docs-unknown', path: '/docs/nowhere', group: 'content' },
+  { name: 'legal', path: '/legal/privacy', group: 'content' },
+  { name: 'sign-in-closed', path: '/auth', group: 'account' },
+  { name: 'sign-in', path: '/auth', group: 'account', session: 'open' },
+  {
+    name: 'sign-in-password',
+    path: '/auth/password',
+    group: 'account',
+    session: 'open',
+  },
+  { name: 'trips', path: '/app/trips', session: 'in' },
+  { name: 'trip', path: '/app/trips/trip-japan', session: 'in' },
+  { name: 'account', path: '/app/settings', group: 'account', session: 'in' },
+  ...['security', 'sessions', 'api-credentials'].map(
+    (tab): Shot => ({
+      name: `account-${tab}`,
+      path: `/app/settings?tab=${tab}`,
+      group: 'account',
+      session: 'in',
+    }),
+  ),
+]
+const widths = [
+  [390, 844],
+  [768, 1024],
+  [1440, 900],
+] as const
+
+/** What one page draws: its words, and the values its styles came to. */
+const measure = () => {
+  const counts = (values: Map<string, number>) => Object.fromEntries(values)
+  const add = (to: Map<string, number>, value: string) =>
+    to.set(value, (to.get(value) ?? 0) + 1)
+  const sizes = new Map<string, number>()
+  const weights = new Map<string, number>()
+  const lines = new Map<string, number>()
+  const radii = new Map<string, number>()
+  const spaces = new Map<string, number>()
+  const px = (value: string) => String(Math.round(parseFloat(value) * 10) / 10)
+  let longest = 0
+  let longestText = ''
+  const small: string[] = []
+  for (const element of document.body.querySelectorAll('*')) {
+    if (
+      element.closest('svg') &&
+      element.tagName !== 'text' &&
+      element.tagName !== 'svg'
+    )
+      continue
+    const box = element.getBoundingClientRect()
+    if (box.width <= 1 || box.height <= 1) continue
+    const style = getComputedStyle(element)
+    if (style.visibility === 'hidden' || style.clipPath !== 'none') continue
+    if (element.closest('.sr, .sr-only, .ta-skip, next-route-announcer'))
+      continue
+    const name = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`
+    if (style.borderRadius !== '0px')
+      for (const corner of new Set(style.borderRadius.split(' ')))
+        if (corner !== '0px') add(radii, corner)
+    for (const side of [
+      style.paddingTop,
+      style.paddingBottom,
+      style.paddingLeft,
+      style.paddingRight,
+      style.marginTop,
+      style.marginBottom,
+      style.rowGap,
+      style.columnGap,
+    ])
+      if (parseFloat(side)) add(spaces, px(side))
+    if (
+      element.matches('a, button, input, select, textarea, summary') &&
+      box.height < 43.5
+    ) {
+      const words = element.textContent?.trim().slice(0, 40)
+      const inline =
+        style.display === 'inline' &&
+        (element.parentElement?.textContent?.trim().length ?? 0) >
+          (element.textContent?.trim().length ?? 0) + 2
+      if (!inline) small.push(`${Math.round(box.height)} ${name} ${words}`)
+    }
+    const texts = [...element.childNodes].filter(
+      (node) => node.nodeType === 3 && node.textContent?.trim(),
+    )
+    if (texts.length === 0) continue
+    add(sizes, px(style.fontSize))
+    add(weights, style.fontWeight)
+    add(
+      lines,
+      style.lineHeight === 'normal'
+        ? 'normal'
+        : (
+            Math.round(
+              (parseFloat(style.lineHeight) / parseFloat(style.fontSize)) * 100,
+            ) / 100
+          ).toFixed(2),
+    )
+    // the longest line of a paragraph, in characters
+    if (
+      element.matches('p, li, dd, blockquote, div') &&
+      style.display !== 'inline'
+    ) {
+      const all = element.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+      const height = parseFloat(style.lineHeight) || box.height
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const rows = new Set(
+        [...range.getClientRects()].map((rect) => Math.round(rect.top / height)),
+      ).size
+      const perLine = rows > 1 ? all.length / (rows - 0.5) : all.length
+      if (perLine > longest) {
+        longest = Math.round(perLine)
+        longestText = `${name}: ${all.slice(0, 50)}`
+      }
+    }
+  }
+  return {
+    text: (document.body.innerText ?? '').replace(/\s+/g, ' ').trim(),
+    height: document.documentElement.scrollHeight,
+    over: document.documentElement.scrollWidth - window.innerWidth,
+    sizes: counts(sizes),
+    weights: counts(weights),
+    lines: counts(lines),
+    radii: counts(radii),
+    spaces: counts(spaces),
+    longest,
+    longestText,
+    small,
+  }
+}
+type Look = ReturnType<typeof measure> & { group: Group }
+
+const [first = '', second = '', third = ''] = process.argv.slice(2)
+if (first === 'compare') await compare(second, third)
+else await look(first, second)
+
+async function look(folder: string, part: string) {
+  mkdirSync(folder, { recursive: true })
+  const found: Record<string, Look> = {}
+  const browser = await chromium.launch()
+  for (const [width, height] of widths)
+    for (const shot of shots.filter(({ name }) => name.includes(part))) {
+      const phone = width < 500
+      const context = await browser.newContext({
+        viewport: { width, height },
+        isMobile: phone,
+        hasTouch: phone,
+        reducedMotion: 'reduce',
+      })
+      const { session = 'closed' } = shot
+      await context.route('http://127.0.0.1:8090/v1/**', async (route) => {
+        if (!route.request().url().endsWith('/v1/session'))
+          return (await fulfillAPIRequest(route)) || route.abort('failed')
+        const base = session === 'in' ? authenticatedSession : guestSession
+        return route.fulfill({
+          json: {
+            ...base,
+            public_config: {
+              ...base.public_config,
+              email_enabled: session !== 'closed',
+            },
+          },
+          headers: {
+            'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true',
+          },
+        })
+      })
+      const page = await context.newPage()
+      await page.goto(origin + shot.path)
+      await page.evaluate(() => document.fonts.ready)
+      await page
+        .getByText('Reading the travel guide')
+        .first()
+        .waitFor({ state: 'detached', timeout: 30_000 })
+      await page.waitForTimeout(700)
+      if (shot.act) {
+        await shot.act(page)
+        await page.waitForTimeout(400)
+      }
+      const key = `${shot.name}-${width}`
+      const seen = await page.evaluate(measure)
+      found[key] = { ...seen, group: shot.group ?? 'product' }
+      if (seen.over > 0) console.log(`${key}: ${seen.over}px too wide`)
+      await page.screenshot({
+        path: `${folder}/${key}.png`,
+        fullPage: shot.name !== 'written-source',
+      })
+      await context.close()
+    }
+  await browser.close()
+  await Bun.write(`${folder}/look.json`, JSON.stringify(found))
+  count(found)
+}
+
+function count(found: Record<string, Look>) {
+  const list = (values: Iterable<string>) =>
+    [...new Set(values)].sort((a, b) => parseFloat(a) - parseFloat(b))
+  for (const group of ['product', 'account', 'content'] as const)
+    for (const [width] of widths) {
+      const of = Object.entries(found)
+        .filter(([key, look]) => key.endsWith(`-${width}`) && look.group === group)
+        .map(([, look]) => look)
+      if (of.length === 0) continue
+      console.log(`${group} ${width}`)
+      for (const kind of ['sizes', 'weights', 'lines', 'radii', 'spaces'] as const) {
+        const values = list(of.flatMap((look) => Object.keys(look[kind])))
+        console.log(`  ${kind} ${values.length}: ${values.join(' ')}`)
+      }
+      const longest = of.toSorted((a, b) => b.longest - a.longest)[0]!
+      console.log(`  longest line ${longest.longest} (${longest.longestText})`)
+      const small = new Set(of.flatMap((look) => look.small))
+      console.log(`  controls under 44 px: ${small.size}`)
+    }
+}
+
+async function compare(before: string, after: string) {
+  const [old, now] = (await Promise.all(
+    [before, after].map((folder) => Bun.file(`${folder}/look.json`).json()),
+  )) as [Record<string, Look>, Record<string, Look>]
+  for (const key of Object.keys(now)) {
+    const [a, b] = [old[key], now[key]!]
+    if (!a) continue
+    const raw = await Promise.all(
+      [before, after].map((folder) =>
+        sharp(`${folder}/${key}.png`)
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true }),
+      ),
+    )
+    const [x, y] = raw as [(typeof raw)[0], (typeof raw)[0]]
+    const length = Math.min(x.data.length, y.data.length)
+    let changed = 0
+    for (let at = 0; at < length; at += 3)
+      if (
+        Math.abs(x.data[at]! - y.data[at]!) +
+          Math.abs(x.data[at + 1]! - y.data[at + 1]!) +
+          Math.abs(x.data[at + 2]! - y.data[at + 2]!) >
+        30
+      )
+        changed++
+    const words = a.text === b.text ? 'same words' : 'WORDS DIFFER'
+    console.log(
+      `${key}: ${a.height} -> ${b.height} px (${b.height - a.height}), ${((changed / (length / 3)) * 100).toFixed(1)}% of pixels, ${words}`,
+    )
+  }
+  console.log('\nBEFORE')
+  count(old)
+  console.log('\nAFTER')
+  count(now)
+}

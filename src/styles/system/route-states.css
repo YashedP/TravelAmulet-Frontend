@@ -28,7 +28,7 @@
     color: var(--bad);
   }
   .empty .code {
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -54,7 +54,7 @@
   .pub .sheet {
     flex: 1;
     min-height: 0;
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--ta-r-panel) var(--ta-r-panel) 0 0;
   }
   .pub .page {
     max-width: none;
@@ -82,7 +82,7 @@
   .loading-bar {
     display: block;
     height: 10px;
-    border-radius: 5px;
+    border-radius: var(--ta-r-mark);
   }
   .loading-bar > .skel {
     height: 100%;
@@ -130,7 +130,7 @@
     pointer-events: none;
   }
   span.input .placeholder {
-    color: #5a6078;
+    color: var(--ta-soft);
   }
   .ld {
     display: grid;

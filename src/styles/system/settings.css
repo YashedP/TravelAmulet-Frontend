@@ -59,7 +59,8 @@
     padding: 0 18px;
   }
   .sblock-head h2 {
-    font: var(--section-weight) var(--section-size)/1.2 var(--section-font);
+    font: var(--section-weight) var(--section-size) / var(--ta-l-head)
+      var(--section-font);
     letter-spacing: var(--section-track);
     color: var(--section-color);
   }
@@ -86,14 +87,14 @@
     min-width: 0;
   }
   .sitem-what b {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: var(--ta-t-body);
+    font-weight: var(--ta-w-strong);
     color: var(--title);
     overflow-wrap: anywhere;
   }
   .sitem-what p {
-    font-size: 15px;
-    line-height: 1.45;
+    font-size: var(--ta-t-small);
+    line-height: var(--ta-l-ui);
     color: var(--muted);
     overflow-wrap: anywhere;
   }
@@ -125,18 +126,18 @@
     gap: 3px;
   }
   .what h2 {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: var(--ta-t-body);
+    font-weight: var(--ta-w-strong);
     color: var(--title);
   }
   .what p {
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
-    line-height: 1.45;
+    line-height: var(--ta-l-ui);
   }
   .what code {
     font:
-      14px ui-monospace,
+      var(--ta-t-small) ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
@@ -178,7 +179,7 @@
   .api-keys .tbl td {
     height: 56px;
     vertical-align: middle;
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
   }
   .api-keys .tbl .k-title {
@@ -191,8 +192,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 16px;
-    font-weight: 500;
+    font-size: var(--ta-t-body);
+    font-weight: var(--ta-w-strong);
     color: var(--title);
   }
   /* in a small window the state goes under the name, which it would leave no room for */
@@ -214,7 +215,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font:
-      14px/1.5 ui-monospace,
+      var(--ta-t-small) / 1.5 ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
@@ -270,7 +271,7 @@
   }
   .api-keys > .foot .select {
     height: 26px;
-    font-size: 15px;
+    font-size: var(--ta-t-small);
   }
   @media (max-width: 1000px) {
     /* no list beside the section: the title, the select and the settings share the settings' edge */
@@ -380,12 +381,12 @@
     height: 16px;
   }
   .gate h3 {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: var(--ta-t-body);
+    font-weight: var(--ta-w-strong);
     color: var(--title);
   }
   .gate p {
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     margin-top: 2px;
   }
   .ra {
@@ -403,7 +404,7 @@
   }
   .ra .or {
     text-align: center;
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
   }
   .ra .foot {
@@ -426,7 +427,7 @@
     border-radius: var(--r);
     background: var(--well);
     font:
-      12.5px/1.5 ui-monospace,
+      var(--ta-t-tiny) / 1.5 ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
@@ -511,7 +512,7 @@
     gap: 8px;
   }
   .avatar-choice .avatar {
-    font-size: 24px;
+    font-size: var(--ta-t-place);
   }
   .avatar-choice .small {
     overflow-wrap: anywhere;
@@ -534,7 +535,7 @@
   }
   .perm-head {
     min-height: 24px;
-    font-size: 14px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
   }
   .perm-head > :not(:first-child) {
@@ -571,7 +572,7 @@
   display: grid;
   gap: 2px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ta-t-small);
 }
 .k-access > div {
   display: grid;

@@ -9,7 +9,7 @@
     gap: 16px;
     align-content: start;
     padding: 22px 28px 24px;
-    border-radius: 14px;
+    border-radius: var(--ta-r-panel);
     background: var(--bg);
   }
   .entry.arrive {
@@ -21,7 +21,8 @@
     margin-bottom: 4px;
   }
   .eh h1 {
-    font: var(--title-weight) var(--title-size)/1.2 var(--title-font);
+    font: var(--title-weight) var(--title-size) / var(--ta-l-head)
+      var(--title-font);
     letter-spacing: var(--title-track);
     color: var(--title);
   }
@@ -38,7 +39,7 @@
   }
   .or {
     text-align: center;
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
     line-height: 1;
   }
@@ -50,13 +51,13 @@
     height: 19px;
   }
   .lrow .label {
-    font-weight: 500;
+    font-weight: var(--ta-w-strong);
   }
   .lrow .btn {
     margin-right: -10px;
   }
   .field > label.label {
-    font-weight: 500;
+    font-weight: var(--ta-w-strong);
   }
   /* a password, drawn as dots. It is a plain text field: nothing here asks a browser to save it. */
 
@@ -79,7 +80,7 @@
     border: 0;
     opacity: 0;
     pointer-events: none;
-    font-size: 16px;
+    font-size: var(--ta-t-body);
   }
   .cells {
     display: grid;
@@ -94,8 +95,8 @@
     border-radius: var(--r);
     background: var(--well);
     color: var(--title);
-    font-size: 18px;
-    font-weight: 500;
+    font-size: var(--ta-t-sub);
+    font-weight: var(--ta-w-strong);
     font-variant-numeric: tabular-nums;
     user-select: none;
   }
@@ -174,7 +175,7 @@
     }
     .cell {
       height: 42px;
-      font-size: 17px;
+      font-size: var(--ta-t-read);
     }
   }
 

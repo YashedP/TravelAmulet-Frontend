@@ -34,11 +34,7 @@ export function OAuthButtons({ publicConfig, helperText }: OAuthButtonsProps) {
           <a href={provider.href}>{provider.label}</a>
         </Button>
       ))}
-      {helperText && (
-        <p className="text-center text-xs text-muted-foreground">
-          {helperText}
-        </p>
-      )}
+      {helperText && <p className="small text-center">{helperText}</p>}
     </div>
   )
 }

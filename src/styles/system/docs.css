@@ -11,10 +11,10 @@
   & {
     --top: 52px;
     --in: 18px;
-    --prose: 15px;
+    --prose: var(--ta-t-body);
     --prose-lh: 1.7;
-    --prose-h2: 17px;
-    --prose-h3: 15px;
+    --prose-h2: var(--ta-t-sub);
+    --prose-h3: var(--ta-t-body);
     --measure: 656px;
     --toc: 208px;
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -33,13 +33,13 @@
   }
   .dwin .sheet {
     min-height: calc(100dvh - var(--top));
-    border-radius: 14px 0 0 0;
+    border-radius: var(--ta-r-panel) 0 0 0;
     padding-bottom: 64px;
   }
   /* the list of documents: the sidebar's own rows, without icons (documents have none). A group that is itself a page
      (API) is its label made into a link, as in the app. */
   .side .item {
-    font-size: 16px;
+    font-size: var(--ta-t-body);
   }
   .side .group .glink {
     display: inline-flex;
@@ -47,7 +47,7 @@
     height: 24px;
     margin: -4px -10px;
     padding: 0 10px;
-    border-radius: 6px;
+    border-radius: var(--ta-r-mark);
     color: var(--muted);
   }
   .side .group .glink:hover {
@@ -81,7 +81,7 @@
     display: flex;
     gap: 8px;
     padding-left: var(--in);
-    font-size: 15px;
+    font-size: var(--ta-t-small);
     color: var(--muted);
   }
   .dcrumbs a:hover {
@@ -93,13 +93,14 @@
     padding: 10px 0 0 var(--in);
   }
   .dhead h1 {
-    font: var(--title-weight) var(--title-size)/1.25 var(--title-font);
+    font: var(--title-weight) var(--title-size) / var(--ta-l-head)
+      var(--title-font);
     letter-spacing: var(--title-track);
     color: var(--title);
   }
   .dhead p {
     font-size: var(--prose);
-    line-height: 1.5;
+    line-height: var(--ta-l-ui);
     color: var(--muted);
   }
 
@@ -123,8 +124,8 @@
   .prose h2 {
     margin: 36px 0 8px;
     font-size: var(--prose-h2);
-    line-height: 1.35;
-    font-weight: 600;
+    line-height: var(--ta-l-head);
+    font-weight: var(--ta-w-strong);
     letter-spacing: -0.012em;
     color: var(--title);
     scroll-margin-top: 22px;
@@ -132,22 +133,22 @@
   .prose h3 {
     margin: 26px 0 6px;
     font-size: var(--prose-h3);
-    line-height: 1.4;
-    font-weight: 600;
+    line-height: var(--ta-l-head);
+    font-weight: var(--ta-w-strong);
     color: var(--title);
     scroll-margin-top: 22px;
   }
   .prose strong {
-    font-weight: 600;
+    font-weight: var(--ta-w-strong);
     color: var(--title);
   }
   .prose a {
     color: var(--title);
-    font-weight: 500;
+    font-weight: var(--ta-w-strong);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    text-decoration-color: #5a6078;
+    text-decoration-color: var(--ta-soft);
   }
   .prose a:hover {
     text-decoration-color: var(--title);
@@ -170,7 +171,7 @@
     top: calc(var(--prose) * var(--prose-lh) / 2 - 2.5px);
     width: 5px;
     height: 5px;
-    border-radius: 50%;
+    border-radius: var(--ta-r-round);
     background: var(--muted);
   }
   .prose ol {
@@ -188,10 +189,10 @@
     height: 20px;
     display: grid;
     place-items: center;
-    border-radius: 5px;
+    border-radius: var(--ta-r-mark);
     background: rgb(24 26 43 / 0.07);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--ta-t-small);
+    font-weight: var(--ta-w-strong);
     line-height: 1;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -202,9 +203,9 @@
   /* inline code: a small tinted block, like a tag, in the title colour */
   .prose code {
     padding: 1.5px 5px;
-    border-radius: 5px;
+    border-radius: var(--ta-r-mark);
     background: rgb(24 26 43 / 0.07);
-    font: 500 0.86em/1 var(--mono);
+    font: var(--ta-w-strong) 0.86em / 1 var(--mono);
     color: var(--title);
     overflow-wrap: anywhere;
   }
@@ -220,7 +221,7 @@
     padding: 14px 84px 14px var(--in);
     overflow-x: auto;
     overflow-y: hidden;
-    font: 400 15px/1.65 var(--mono);
+    font: var(--ta-w-text) var(--ta-t-small) / var(--ta-l-read) var(--mono);
     color: var(--text);
     scrollbar-width: thin;
     scrollbar-color: rgb(24 26 43 / 0.18) transparent;
@@ -254,13 +255,13 @@
     scrollbar-color: rgb(24 26 43 / 0.18) transparent;
   }
   .tablewrap table {
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: var(--ta-t-body);
+    line-height: var(--ta-l-read);
   }
   .tablewrap th {
     padding: 7px 12px 6px;
-    font-size: 15px;
-    font-weight: 400;
+    font-size: var(--ta-t-small);
+    font-weight: var(--ta-w-text);
     color: var(--muted);
     text-align: left;
     white-space: nowrap;
@@ -283,7 +284,7 @@
     border-radius: var(--r);
   }
   .tablewrap code {
-    font-size: 14px;
+    font-size: var(--ta-t-small);
   }
 
   /* ---------- previous and next: two blocks at the foot, as wide as the column between them ---------- */
@@ -313,7 +314,7 @@
     height: 14px;
   }
   .pager b {
-    font-weight: 500;
+    font-weight: var(--ta-w-strong);
     color: var(--title);
   }
   .pager .next {
@@ -348,8 +349,8 @@
     min-height: 30px;
     padding: 5px 9px;
     border-radius: var(--r);
-    font-size: 15px;
-    line-height: 1.4;
+    font-size: var(--ta-t-small);
+    line-height: var(--ta-l-head);
     color: var(--muted);
   }
   .toc a.sub {
@@ -379,7 +380,7 @@
       padding-top: 10px;
     }
     .dwin .sheet {
-      border-radius: 14px 14px 0 0;
+      border-radius: var(--ta-r-panel) var(--ta-r-panel) 0 0;
       min-height: calc(100vh - var(--top));
     }
     .browse {
@@ -518,8 +519,8 @@
       height: 26px;
       padding: 0 10px;
       gap: 6px;
-      border-radius: 6px;
-      font-size: 15px;
+      border-radius: var(--ta-r-mark);
+      font-size: var(--ta-t-small);
     }
   }
 }
@@ -604,7 +605,7 @@ html:has(.docs-frame) {
   z-index: 1;
 }
 .pg-docs .dwin .sheet {
-  border-radius: 14px 0 0 14px;
+  border-radius: var(--ta-r-panel) 0 0 var(--ta-r-panel);
 }
 .pg-docs .docs-reveal {
   height: var(--foot, 0px);
@@ -618,7 +619,7 @@ html:has(.docs-frame) {
 }
 @media (max-width: 1000px) {
   .pg-docs .dwin .sheet {
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--ta-r-panel) var(--ta-r-panel) 0 0;
   }
   .pg-docs .docs-reveal {
     display: none;

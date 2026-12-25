@@ -19,7 +19,7 @@ import { travelPaths } from '@/lib/travel/routes'
 import { AdvisoryText } from './advisory'
 import { ClimateSource } from './climate'
 import { heat } from './heat'
-import { MonthScope, MonthStepper, MonthTrack } from './months'
+import { MonthName, MonthScope, MonthStepper, MonthTrack } from './months'
 import { Notice } from './notice'
 import { Foldable, PassageText } from './passage'
 
@@ -182,7 +182,9 @@ function ClimateChart({
             const low = lows[at]!
             return (
               <div className="ta-col" key={monthNames[at]}>
-                <b>{monthNames[at]?.slice(0, 3)}</b>
+                <b>
+                  <MonthName month={at} />
+                </b>
                 <svg role="img" aria-label={`${high} to ${low} degrees`}>
                   <rect
                     className="ta-bar-range"
