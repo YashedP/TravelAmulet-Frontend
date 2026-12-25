@@ -1150,6 +1150,7 @@ test('trips that cannot be saved, read or changed say why', async ({
   await page.getByLabel('Name of this trip').fill('Name')
   await page.keyboard.press('Enter')
   await expect(page.getByText('The name was not saved.')).toBeVisible()
+  await expect(page.getByLabel('Name of this trip')).toBeFocused()
   await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /^Remove/ })

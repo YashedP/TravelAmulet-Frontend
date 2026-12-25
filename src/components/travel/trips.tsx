@@ -68,9 +68,13 @@ const titleOf = ({ name, question }: NamedTrip) => name ?? question
  */
 const focusIsLost = () => document.activeElement === document.body
 
-/** Safari does not focus a button that is pressed, so its focus is not lost. */
-const takeFocus = (event: MouseEvent<HTMLButtonElement>) =>
-  event.currentTarget.focus()
+/**
+ * Safari does not focus a button that is pressed, so its focus is not lost.
+ * Enter in a form's field also clicks its button, without a press.
+ */
+const takeFocus = (event: MouseEvent<HTMLButtonElement>) => {
+  if (event.detail > 0) event.currentTarget.focus()
+}
 
 function useUserId() {
   return useSessionQuery().data?.user?.id
