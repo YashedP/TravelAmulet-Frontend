@@ -3,7 +3,9 @@ import type { MetadataRoute } from 'next'
 import { frontendPaths } from '@/config/paths'
 import { siteConfig } from '@/config/site'
 import { getDocsPage } from '@/lib/api/content'
+import { getFeaturedPlaces } from '@/lib/api/travel-server'
 import type { DocPage } from '@/lib/api/types'
+import { travelPaths } from '@/lib/travel/routes'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,9 +21,14 @@ const staticRoutes = [
 ] as const
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const docs = await getDocsPage().catch(() => null)
+  // the map is worth having without the pages the API could not name
+  const [docs, places] = await Promise.all([
+    getDocsPage().catch(() => null),
+    getFeaturedPlaces().catch(() => []),
+  ])
   const routes = new Set<string>([
     ...staticRoutes,
+    ...places.map(({ id }) => travelPaths.place(id)),
     ...(docs ? collectDocRoutes(docs.tree) : []),
   ])
 

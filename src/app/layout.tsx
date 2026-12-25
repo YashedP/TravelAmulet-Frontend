@@ -8,12 +8,14 @@ import { socialImage } from '@/lib/metadata'
 
 import './globals.css'
 
+// `latin` is preloaded. The letters beyond it (ł, ō) stand in files of their own,
+// which a browser loads when a page has one of them.
 const bricolage = Bricolage_Grotesque({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-bricolage',
 })
 const publicSans = Public_Sans({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-public-sans',
 })
 

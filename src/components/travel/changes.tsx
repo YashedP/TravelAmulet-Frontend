@@ -153,7 +153,11 @@ export function ChangesPage({ first }: { first: ApiChangeList }) {
   const [rows, setRows] = useState(rowsAtOnce)
   const all = changes.data.pages.flatMap((page) => page.items)
   const items = firstChanges(all, rows)
-  const days = Map.groupBy(items, (change) => formatDay(change.edited_at))
+  const days = new Map<string, ApiChange[]>()
+  for (const change of items) {
+    const day = formatDay(change.edited_at)
+    days.set(day, [...(days.get(day) ?? []), change])
+  }
   const newest = all[0]
   const since = changes.data.pages[0]?.complete_since
   // the first day with edits from before that moment

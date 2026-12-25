@@ -15,13 +15,30 @@ Measured with Lighthouse 13 in Chromium, on the built site, with its default pho
 Pages: home, a place, recent changes. That was the released image in a container on the
 developer's Mac, with the live API.
 
+**Fonts.** Two files are preloaded, 67 KB together (four and 104 KB before 25 December 2026). The letters
+beyond Latin-1, such as ł and ō, are in files of 8 to 19 KB that a browser loads when a page has one.
+Until the fonts are here Arial stands in, stretched to their width (`src/app/globals.css`): headings and
+strong text come within 1.5% of it on most pages, and were 2 to 4% off before.
+
+Median of three runs on 25 December 2026, the built site with sample data, the same phone, with the
+network and the processor really slowed down (`--throttling-method=devtools`):
+
+|                   | First paint    | LCP            | CLS | Fonts        |
+| ----------------- | -------------- | -------------- | --- | ------------ |
+| Home              | 1.83 to 1.71 s | 1.83 to 1.71 s | 0   | 104 to 67 KB |
+| A place           | 1.81 to 1.71 s | 1.81 to 1.71 s | 0   | 104 to 67 KB |
+| A finished answer | 1.78 to 1.65 s | 5.01 to 4.46 s | 0   | 104 to 67 KB |
+| Recent changes    | 1.78 to 1.66 s | 1.78 to 1.66 s | 0   | 104 to 85 KB |
+
+The answer's text waits for the page's script, because the browser reads the answer itself.
+
 **On the live address the main thread is blocked for about 1.1 s on a phone** (0.2 s on a
 desktop), which breaks the budget. The rest stays inside it. All of the difference is a script
 that Cloudflare adds to every page: its bot check (`/cdn-cgi/challenge-platform/…`, "JavaScript
 Detections"). It also adds its analytics beacon. Both are settings of the Cloudflare zone, not of
 this repository.
 
-An answer is not in the table, because its time is the search's own: places arrive in about
+A new question is in neither table, because its time is the search's own: places arrive in about
 2 to 4 seconds. The question and the page's shape stand there at once.
 
 **Memory:** 135 MB after a start, 188 MB after about 240 pages. The container asks for 180 MiB

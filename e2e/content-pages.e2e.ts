@@ -32,3 +32,25 @@ test('a shared link has a picture that exists', async ({ page, request }) => {
     expect(reply.headers()['content-type'], path).toBe('image/png')
   }
 })
+
+test('two fonts are loaded, and more only for the letters that need them', async ({
+  page,
+}) => {
+  const fonts = new Set<string>()
+  page.on('request', (request) => {
+    if (request.resourceType() === 'font') fonts.add(request.url())
+  })
+  await page.goto('/how-it-works')
+  await page.evaluate(() => document.fonts.ready.then(() => {}))
+  expect(fonts.size).toBe(2)
+  await page.evaluate(() => {
+    document.querySelector('h1')!.textContent = 'Łódź, Kyōto'
+  })
+  await expect.poll(() => fonts.size).toBe(3)
+})
+
+test('the sitemap names the featured places', async ({ request }) => {
+  const map = await (await request.get('/sitemap.xml')).text()
+  expect(map).toContain('/how-it-works</loc>')
+  expect(map.match(/\/place\/[a-z-]+<\/loc>/g)?.length).toBeGreaterThan(5)
+})
