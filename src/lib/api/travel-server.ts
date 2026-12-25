@@ -35,11 +35,11 @@ export const getPlacePage = cache(async (id: string, answer?: string) => {
   }
 })
 
-/** The place page is whole without it, so it does not wait long. */
+/** A page is whole without it, or its browser asks, so nothing waits long. */
 const answerTimeoutMs = 1000
 
 /** A finished answer, or nothing when it is too old, too slow or unknown. */
-export async function getAnswer(id: string) {
+export const getAnswer = cache(async (id: string) => {
   try {
     return await contentGet<ApiAnswer>(apiPaths.answers.answer(id), {
       fresh: true,
@@ -48,7 +48,7 @@ export async function getAnswer(id: string) {
   } catch {
     return undefined
   }
-}
+})
 
 const changesPath = `${apiPaths.changes}?limit=${changesPageSize}`
 

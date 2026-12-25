@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
 
-import type { ApiAnswer } from '../src/lib/api/travel-types'
 import {
   appOrigin,
   expect,
@@ -12,6 +11,7 @@ import {
   corsHeaders,
   expectNoDocumentOverflow,
   isPhone,
+  openAnswer,
 } from './helpers'
 
 const ask = (q: string) => `/answer?${new URLSearchParams({ q })}`
@@ -132,7 +132,7 @@ test('the visitor’s own colours keep the edges', async ({ page }) => {
       .evaluate((element) => getComputedStyle(element).borderTopStyle)
   for (const selector of ['.ta-ask', '.ta-button', '.ta-frame'])
     expect(await edge(selector), selector).toBe('solid')
-  await page.goto(written)
+  await openAnswer(page, written)
   const said = page.locator('.ta-said').first()
   await expect(said).toHaveCSS('text-decoration-line', 'underline')
   // the opened one is marked with a colour of the visitor's
@@ -148,7 +148,7 @@ test('the answer table means the same at both sizes, in the order it is seen', a
 }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto(written)
+    await openAnswer(page, written)
     const table = page.getByRole('table', {
       name: 'Places against what you asked for',
     })
@@ -180,20 +180,9 @@ test('the answer table means the same at both sizes, in the order it is seen', a
 })
 
 test('a very long name and section stay in their cell', async ({ page }) => {
-  await page.route(`${apiOrigin}/v1/answers/ans_climbing`, async (route) => {
-    const response = await route.fetch()
-    const answer = (await response.json()) as ApiAnswer
-    const { place } = answer.places[0]!
-    place.name = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
-    for (const claim of answer.claims)
-      if (claim.place_id === place.id)
-        answer.passages[claim.cite.passage_id]!.section =
-          'Donaudampfschifffahrtselektrizitaetenhauptwerk'
-    await route.fulfill({ response, json: answer })
-  })
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto(written)
+    await openAnswer(page, '/answer?id=ans_long_names')
     const long = page.locator('.ta-row').first().locator('h2, .ta-chip:visible')
     await expect(long.first()).toContainText('Llanfair')
     for (const outside of await long.evaluateAll((parts) =>

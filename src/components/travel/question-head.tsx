@@ -13,6 +13,7 @@ import {
 
 import type { ApiAnswer } from '@/lib/api/travel-types'
 import { formatAnswered } from '@/lib/travel/format'
+import { useHydrated } from '@/lib/use-hydrated'
 
 import { AskBox } from './ask'
 import { CopyButton, LinkField, useCopyLink } from './copy-link'
@@ -83,6 +84,8 @@ export function QuestionHead({
   const closed = useRef(false)
   const link = useCopyLink(answer, say)
   const save = useSaveTrip(answer, savable, say)
+  // the server does not know the visitor's time zone
+  const local = useHydrated()
   const open = failed || draft !== null
   const close = () => {
     closed.current = true
@@ -145,7 +148,7 @@ export function QuestionHead({
               (save.state === 'saved' ? (
                 <SavedLink />
               ) : (
-                answer && formatAnswered(answer.created_at)
+                local && answer && formatAnswered(answer.created_at)
               ))}
           </span>
           {save.refusal && (
@@ -194,7 +197,8 @@ function Heading({
   const id = useId()
   const words = useRef<HTMLSpanElement>(null)
   const [whole, setWhole] = useState(false)
-  const [cut, setCut] = useState(false)
+  // null until the browser has looked; the button's place is kept for it
+  const [cut, setCut] = useState<boolean | null>(null)
   const long = question.length > longFrom
   const folded = long && !whole
   useLayoutEffect(() => {
@@ -224,10 +228,11 @@ function Heading({
       </h1>
       <div className="ta-question-foot" data-saves={saves || undefined}>
         {action}
-        {long && (cut || whole) && (
+        {long && (cut !== false || whole) && (
           <button
             type="button"
             className="ta-back"
+            data-idle={cut === null || undefined}
             aria-expanded={whole}
             aria-controls={id}
             onClick={() => setWhole(!whole)}

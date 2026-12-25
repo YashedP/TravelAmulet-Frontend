@@ -14,6 +14,15 @@ export async function openPage(page: Page, path: string) {
 }
 
 /**
+ * Opens a finished answer and waits until its controls work. It can be read
+ * before the script is here; the line about its age is the browser's own.
+ */
+export async function openAnswer(page: Page, path: string) {
+  await page.goto(path)
+  await expect(page.locator('.ta-age')).not.toBeEmpty()
+}
+
+/**
  * Waits for the app page's content and its fonts. The loading
  * state has the same title, so the title alone does not say the page is
  * there: wait for the loading state to go too, or a test can measure or act

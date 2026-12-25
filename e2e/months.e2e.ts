@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-app.fixture'
-import { bounds, isPhone, touch } from './helpers'
+import { bounds, isPhone, touch, openAnswer } from './helpers'
 
 const written = '/answer?id=ans_climbing'
 const search = `/answer?${new URLSearchParams({ q: 'model away' })}`
@@ -96,7 +96,7 @@ test('a finger taps a month, and a sideways drag chooses on release @phone', asy
 test('a mouse follows the same rule, and may let go outside the year', async ({
   page,
 }) => {
-  await page.goto(written)
+  await openAnswer(page, written)
   await expect(month(page)).toHaveText('February')
   const from = await middleOf(page, 3)
   // a press alone, or a move down the page, is not a choice
@@ -197,7 +197,7 @@ for (const [name, path] of Object.entries({
 test('the way back to the asked month returns the focus @phone', async ({
   page,
 }) => {
-  await page.goto('/answer?id=ans_aurora')
+  await openAnswer(page, '/answer?id=ans_aurora')
   const status = page.locator('p[role="status"]')
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(status).toContainText('Temperatures are for January.')

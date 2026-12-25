@@ -190,13 +190,15 @@ export function askedAnswerOptions(question: string) {
 }
 
 /** Reads a finished answer. It never changes, and is kept for some days. */
-export function keptAnswerOptions(id: string) {
+/** `read` is the same answer, when the website's server has read it already. */
+export function keptAnswerOptions(id: string, read?: ApiAnswer) {
   return queryOptions({
     queryKey: answerQueryKeys.kept(id),
     queryFn: async ({ signal }): Promise<AnswerView> => ({
       stage: 'done',
       answer: await getAnswer(id, signal),
     }),
+    initialData: read && ((): AnswerView => ({ stage: 'done', answer: read })),
     staleTime: Infinity,
     gcTime: 10 * 60_000,
     refetchOnReconnect: false,
