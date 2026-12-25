@@ -1038,16 +1038,24 @@ test('an open source never covers the sentence it belongs to', async ({
     await claim.focus()
     await page.keyboard.press('Enter')
     await expect(claim).toHaveAttribute('aria-expanded', 'true')
-    const [panel, sentence] = [
-      (await source.boundingBox())!,
-      (await claim.boundingBox())!,
-    ]
-    const apart =
-      sentence.x + sentence.width <= panel.x ||
-      sentence.x >= panel.x + panel.width ||
-      sentence.y >= panel.y + panel.height ||
-      sentence.y + sentence.height <= panel.y
-    expect(apart, await claim.innerText()).toBe(true)
+    // where it comes to stand, not where the one before it stood
+    await expect
+      .poll(
+        async () => {
+          const [panel, sentence] = [
+            (await source.boundingBox())!,
+            (await claim.boundingBox())!,
+          ]
+          return (
+            sentence.x + sentence.width <= panel.x ||
+            sentence.x >= panel.x + panel.width ||
+            sentence.y >= panel.y + panel.height ||
+            sentence.y + sentence.height <= panel.y
+          )
+        },
+        await claim.innerText(),
+      )
+      .toBe(true)
   }
 })
 
