@@ -128,7 +128,7 @@ function useAnswerOf(
   useFocusOnQuestion(question, Boolean(error) || view?.stage === 'done')
 
   if (!question && !id) return quiet(<AskFirst />)
-  if (gone) return quiet(<AnswerExpired question={question} />)
+  if (gone) return quiet(<AnswerExpired id={id} question={question} />)
   if (error && !(asking ? asked : kept).isFetching) {
     const problem = isApiProblemError(error) ? error : undefined
     if (question && problem?.status === 422)

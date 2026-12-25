@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 
+import { useAuthPath, useSignInTitle } from '@/components/auth/saving'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
@@ -16,6 +17,8 @@ import { LoadingBar } from './loading-bar'
  * nothing moves when the screen arrives. The other entry screens keep auth.html's email-shaped bars.
  */
 export function AuthRouteLoading({ label }: { label: string }) {
+  const title = useSignInTitle()
+  const authPath = useAuthPath()
   const email = usePathname() === frontendPaths.auth
   return (
     <Shell>
@@ -28,7 +31,7 @@ export function AuthRouteLoading({ label }: { label: string }) {
             aria-label={label}
           >
             <header className="eh">
-              <h1>Welcome</h1>
+              <h1>{title}</h1>
               <p className="small">Sign in or create your account</p>
             </header>
             <FieldGroup>
@@ -53,7 +56,9 @@ export function AuthRouteLoading({ label }: { label: string }) {
                 provider.
               </p>
               <Button asChild variant="ghost" className="w-full">
-                <SessionBoundaryLink href={frontendPaths.authPassword}>
+                <SessionBoundaryLink
+                  href={authPath(frontendPaths.authPassword)}
+                >
                   Sign in with password instead
                 </SessionBoundaryLink>
               </Button>

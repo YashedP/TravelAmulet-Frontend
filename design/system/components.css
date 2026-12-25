@@ -123,6 +123,7 @@
     .ta-recent :is(th, td) a,
     .ta-actions a:where(:not(.ta-button)),
     .ta-crumb a,
+    :is(.ta-age, .ta-refused) a,
     .ta-above a,
     .ta-way-back a,
     .ta-match-facts a,
@@ -627,6 +628,19 @@
 .ta-copy:disabled {
   color: var(--ta-soft);
   text-decoration: none;
+}
+/* its place is kept until the session says whether anybody can sign in */
+.ta-copy[data-unknown] {
+  visibility: hidden;
+}
+.ta-copy[aria-disabled] {
+  cursor: default;
+  text-decoration: none;
+}
+.ta-refused {
+  flex: 1 0 100%;
+  max-width: var(--ta-measure);
+  font-size: var(--ta-t-small);
 }
 .ta-age {
   align-self: center;
@@ -1838,6 +1852,9 @@
   .ta-change,
   .ta-wait-title {
     margin-top: var(--ta-s-8);
+  }
+  .ta-question-foot[data-saves] {
+    column-gap: var(--ta-s-16);
   }
   .ta-age {
     flex: 1 0 100%;

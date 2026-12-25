@@ -10,6 +10,7 @@ import type { z } from 'zod'
 
 import { useAuthFeedback } from '@/components/auth/use-auth-feedback'
 import { AuthFormError } from '@/components/auth/auth-form-error'
+import { useAuthPath, useSaving } from '@/components/auth/saving'
 import { useAuthSession } from '@/components/auth/use-auth-session'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +39,8 @@ type OnboardingFormValues = z.infer<typeof onboardingSchema>
 
 export function OnboardingForm() {
   const router = useRouter()
+  const saving = useSaving()
+  const authPath = useAuthPath()
   const feedback = useAuthFeedback()
   const queryClient = useQueryClient()
   const { csrfToken, hasCsrfToken, isSessionLoading, sessionErrorMessage } =
@@ -61,7 +64,7 @@ export function OnboardingForm() {
       setSession(queryClient, session)
       if (!shown) return
       setFormError(undefined)
-      router.push(authPostSuccessPath(session))
+      router.replace(authPostSuccessPath(session, saving))
     },
     onError: (error) => {
       feedback.refuse()
@@ -80,7 +83,7 @@ export function OnboardingForm() {
     mutationFn: () => signOutBrowserSession(queryClient),
     onSuccess: async () => {
       await clearAuthenticatedSession(queryClient)
-      router.push(frontendPaths.auth)
+      router.push(authPath(frontendPaths.auth))
     },
     onError: (error) => {
       setFormError(formActionErrorMessage(error))

@@ -21,7 +21,9 @@ export function useCopyLink(
   const [until, setUntil] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  if (!answer) return { state, until, address: '', copy: undefined }
+  // the line is wanted for something else
+  const forget = () => setUntil(null)
+  if (!answer) return { state, until, forget, address: '', copy: undefined }
   const address = () =>
     window.location.origin + travelPaths.answer(answer.id, answer.question)
   const copy = async () => {
@@ -41,6 +43,7 @@ export function useCopyLink(
   return {
     state,
     until,
+    forget,
     address: state === 'refused' ? address() : '',
     copy: () => void copy(),
   }

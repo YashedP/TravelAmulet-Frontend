@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 
 import { AuthFormError } from '@/components/auth/auth-form-error'
+import { useAuthPath, useSaving } from '@/components/auth/saving'
 import { useAuthSession } from '@/components/auth/use-auth-session'
 import { SessionBoundaryLink } from '@/components/session-boundary-link'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -36,6 +37,8 @@ type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
 
 export function ResetPasswordForm() {
   const router = useRouter()
+  const saving = useSaving()
+  const authPath = useAuthPath()
   const queryClient = useQueryClient()
   const { csrfToken, hasCsrfToken, isSessionLoading, sessionErrorMessage } =
     useAuthSession()
@@ -55,7 +58,7 @@ export function ResetPasswordForm() {
     onSuccess: (session) => {
       setFormError(undefined)
       setSession(queryClient, session)
-      router.push(authPostSuccessPath(session))
+      router.replace(authPostSuccessPath(session, saving))
     },
     onError: (error) => {
       if (isApiProblemError(error) && error.status === 401) {
@@ -84,7 +87,9 @@ export function ResetPasswordForm() {
           <p>Request and verify a new email code to choose a new password.</p>
           <div className="acts">
             <Button asChild variant="outline" size="sm">
-              <SessionBoundaryLink href={frontendPaths.authForgotPassword}>
+              <SessionBoundaryLink
+                href={authPath(frontendPaths.authForgotPassword)}
+              >
                 Request a new code
               </SessionBoundaryLink>
             </Button>

@@ -1,26 +1,40 @@
 import { frontendPaths } from '@/config/paths'
 import type { SessionResponse } from '@/lib/api/types'
-export function authSuccessPath(session: SessionResponse) {
+import { travelPaths } from '@/lib/travel/routes'
+
+/** An answer's id. Nothing that could be an address passes. */
+export function answerIdIn(value: string | null | undefined) {
+  return value && /^[\w-]{1,64}$/.test(value) ? value : undefined
+}
+
+/** A sign-in page that still knows which answer is to be saved. */
+export function authPath(path: string, saving: string | undefined) {
+  return saving ? `${path}?${new URLSearchParams({ save: saving })}` : path
+}
+
+/** Where somebody who is signed in goes: back to the answer they came to save. */
+const signedInPath = (saving: string | undefined) =>
+  saving ? travelPaths.answer(saving) : frontendPaths.appTrips
+
+export function authSuccessPath(session: SessionResponse, saving?: string) {
   if (!session.authenticated) {
-    return frontendPaths.auth
+    return authPath(frontendPaths.auth, saving)
   }
 
   if (session.requires_onboarding) {
-    return frontendPaths.authOnboarding
+    return authPath(frontendPaths.authOnboarding, saving)
   }
 
-  return frontendPaths.appTrips
+  return signedInPath(saving)
 }
 
-export function authPostSuccessPath(session: SessionResponse) {
-  const defaultPath = authSuccessPath(session)
+export function authPostSuccessPath(session: SessionResponse, saving?: string) {
+  const path = authSuccessPath(session, saving)
 
-  if (!session.authenticated || session.requires_onboarding) {
-    return defaultPath
+  if (session.authenticated && !session.requires_onboarding) {
+    recentAuthDestination = { path, at: Date.now() }
   }
 
-  const path = frontendPaths.appTrips
-  recentAuthDestination = { path, at: Date.now() }
   return path
 }
 
@@ -39,4 +53,28 @@ export function peekRecentAuthDestination(now = Date.now()) {
 
 export function clearRecentAuthDestination() {
   recentAuthDestination = null
+}
+
+// The answer that the sign-in just finished was for. It is saved once, on the
+// answer's own page. It lives in memory, for as long as reading that answer
+// may take. Only a sign-in page that saw the visitor signed out sets it:
+// opening an address while signed in never writes to an account.
+const answerToSaveMs = 60_000
+let answerToSave: { id: string; at: number } | null = null
+
+export function noteAnswerToSave(id: string) {
+  answerToSave = { id, at: Date.now() }
+}
+
+/** Whether this answer is waiting to be saved. */
+export function isAnswerToSave(id: string | undefined, now = Date.now()) {
+  return Boolean(
+    answerToSave &&
+    answerToSave.id === id &&
+    now - answerToSave.at < answerToSaveMs,
+  )
+}
+
+export function clearAnswerToSave() {
+  answerToSave = null
 }

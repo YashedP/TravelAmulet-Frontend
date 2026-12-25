@@ -5,6 +5,8 @@ import {
   QueryObserver,
 } from '@tanstack/react-query'
 
+import { isAnswerToSave, noteAnswerToSave } from '@/lib/auth/routes'
+
 import { uploadAvatar } from './account'
 
 import { signInWithPassword } from './auth'
@@ -364,12 +366,14 @@ describe('refresh rejected for a real reason', () => {
     queryClient.setQueryData(['trips', 'list'], { items: [] })
     queryClient.setQueryData(['account', 'sessions'], { items: [] })
 
+    noteAnswerToSave('ans_lakes')
     const session = await queryClient.fetchQuery({
       ...sessionQueryOptions(),
       staleTime: 0,
     })
 
     expect(session.authenticated).toBe(false)
+    expect(isAnswerToSave('ans_lakes')).toBe(false)
     expect(queryClient.getQueryData(['trips', 'list'])).toBeUndefined()
     expect(queryClient.getQueryData(['account', 'sessions'])).toBeUndefined()
     expect(queryClient.getQueryData<SessionResponse>(sessionQueryKey)).toEqual(

@@ -4,6 +4,7 @@ import Link from 'next/link'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { OAuthButtons } from '@/components/auth/oauth-buttons'
+import { useSignInTitle } from '@/components/auth/saving'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { frontendPaths } from '@/config/paths'
@@ -14,13 +15,14 @@ import { useSessionQuery } from '@/lib/api/session'
  * code, so without one only Google and GitHub can work, when they are on.
  */
 export function SignInClosed() {
+  const title = useSignInTitle()
   const { data: session } = useSessionQuery()
   if (!session) return null
   const { google_oauth_enabled: google, github_oauth_enabled: github } =
     session.public_config
   if (google || github)
     return (
-      <AuthShell title="Welcome" subtitle="Sign in or create your account">
+      <AuthShell title={title} subtitle="Sign in or create your account">
         <FieldGroup>
           <OAuthButtons publicConfig={session.public_config} />
           <p className="small">Sign-in by email is not available yet.</p>
